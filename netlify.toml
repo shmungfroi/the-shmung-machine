@@ -1,0 +1,26 @@
+# Shmung Machine on Netlify — static site, no build step.
+[build]
+  publish = "."
+
+# Cross-origin isolation: unlocks SharedArrayBuffer and precise timers for the
+# lowest-latency audio paths. All assets are same-origin, so nothing is blocked.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Cross-Origin-Opener-Policy = "same-origin"
+    Cross-Origin-Embedder-Policy = "require-corp"
+    Cross-Origin-Resource-Policy = "same-origin"
+
+# Always fetch the newest build.
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
