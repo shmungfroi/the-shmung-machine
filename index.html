@@ -2,6 +2,13 @@
 <html lang="en-AU">
 <head>
 <!--
+EXP 0.3.35 — DAYBREAK (6 Dec 2026, batch 2a of review 1, reviews/spec-machine-review/BATCH-2A-SPEC.md)
+A1 no missed or late hits on slow laptops. A2 "Inside the echoes" draws the real returning sound; fragments get a lane only
+when Transform is in use. A3 + E two machines on the Daybreak page, essentials first: Echo (input, Start, Time, Feedback,
+Echo level) and Transform (Character), each with one "More" fold that remembers whether it was left open. A4 Auto Filter is
+one unit with its switch. A5 Character offsets replace locks ("Reset tweaks"). A6 Repeatable. A7 Character stages describe
+the fragments only.
+
 EXP 0.3.34 — CORRECTIONS (6 Dec 2026, batch 1 of review 1, reviews/spec-machine-review/BATCH-1-SPEC.md)
 B1 live-recorded notes mark the project as changed. B2 opening a save or project file over unsaved work asks first, in the page.
 B3 autosave keeps working while playing: notes and settings only, at a loop boundary, in idle-time steps; sounds are stored once
@@ -258,7 +265,7 @@ Reference SHA256: 7bb539ca4268a833be098e9dfa7015782018a420cf09190e5d8d5909143a50
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <meta name="theme-color" content="#f3c548" />
-  <meta name="description" content="Shmung Machine EXP 0.3.34 Corrections — free browser groovebox: Daybreak live-input delay, pads, sampler, synth, sequencer, mixer and effects." />
+  <meta name="description" content="Shmung Machine EXP 0.3.35 Daybreak — free browser groovebox: Daybreak live-input delay, pads, sampler, synth, sequencer, mixer and effects." />
   <style>
 :root {
   --ink: #222125;
@@ -2447,7 +2454,7 @@ body.transport-size-collapsed{padding-bottom:0!important}
 @media(max-width:900px){.sampler-program-actions{grid-template-columns:repeat(3,1fr)}.sampler-transfer-row{grid-template-columns:1fr 1fr}.sampler-program-readout{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.sampler-program-actions,.sampler-transfer-row,.sampler-program-readout{grid-template-columns:1fr}.sampler-wave-shell canvas{height:132px}}
 </style>
-  <title>Shmung Machine — EXP 0.3.34 Corrections</title>
+  <title>Shmung Machine — EXP 0.3.35 Daybreak</title>
 <style>
 /* Reset 1.18.8 — responsive auto-fit Pad workspace.
    Layout-only checkpoint: the complete 4 × 4 bank and essential waveform workbench
@@ -4382,6 +4389,269 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   :root:not([data-theme="garden"]) nav.tabs .tab::before{width:58px!important;height:44px!important;background-size:58px auto!important}
 }
 </style>
+<style id="daybreak-035">
+/* ===== EXP 0.3.35 DAYBREAK (batch 2a: A2, A3 + E, A4) =====
+   Two machines on one page: Echo, then Transform. Each shows its essentials and keeps the rest in one "More" fold.
+   Everything is built from the Looks' own tokens (ink, paper, lines, wells, module colour), so it belongs to every Look.
+   Rules are scoped to #tab-daybreak and written once here; the older Daybreak rules above are overridden, not edited. */
+:root:root #tab-daybreak{--db-gap:14px;--db-pad:18px;--db-rule:var(--s-line,var(--line));--db-quiet:var(--muted)}
+:root:root #tab-daybreak .daybreak-instrument-panel{background:none!important;border:0!important;padding:0!important;max-width:none}
+:root:root #tab-daybreak .daybreak-instrument-panel::before,:root:root #tab-daybreak .daybreak-instrument-panel::after{content:none!important}
+
+/* --- page line: title, cue, workspace --- */
+:root:root #tab-daybreak .db-top{display:flex;align-items:center;justify-content:space-between;gap:10px 24px;flex-wrap:wrap;margin:2px 2px 12px}
+:root:root #tab-daybreak .daybreak-header-copy{display:flex!important;align-items:center;flex-wrap:wrap;gap:6px 14px;margin:0;max-width:none!important}
+:root:root #tab-daybreak .daybreak-title-line{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+:root:root #tab-daybreak .db-top-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+:root:root #tab-daybreak .db-top-tools .button{min-height:34px!important;width:auto;padding:6px 14px!important;font-size:12px!important}
+:root:root #tab-daybreak .db-top-tools .workspace-switch{width:auto}
+:root:root #tab-daybreak .db-top-tools .workspace-switch-button{min-height:34px;padding:6px 14px;font-size:12px;white-space:nowrap}
+
+/* --- a machine --- */
+:root:root #tab-daybreak .db-machine{position:relative;padding:var(--db-pad) var(--db-pad) 0!important;margin:0 0 var(--db-gap)}
+:root:root #tab-daybreak .db-machine-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px 24px;flex-wrap:wrap;margin:0 0 14px}
+:root:root #tab-daybreak .db-machine-name{display:flex;align-items:baseline;gap:6px 18px;flex-wrap:wrap;min-width:0;flex:1 1 320px}
+:root:root #tab-daybreak .db-title{margin:0!important;font-size:22px!important;line-height:1.1!important;font-weight:500;letter-spacing:.01em;color:var(--s-strong,var(--ink))}
+:root[data-theme="garden"]:root #tab-daybreak .db-title{font-family:"G Poiret",serif!important;font-weight:400!important;font-size:25px!important;letter-spacing:.2em;text-transform:uppercase;color:#f0d48a}
+:root:root #tab-daybreak .db-sub{margin:0;font-size:13px;line-height:1.45;color:var(--db-quiet);flex:1 1 240px;max-width:86ch}
+:root:root #tab-daybreak .db-machine label,
+:root:root #tab-daybreak .db-machine label>span:first-child:not([id]),
+:root:root #tab-daybreak .db-machine [class*="label"]:not(.toggle-row),
+:root:root #tab-daybreak .daybreak-meter>span,
+:root:root #tab-daybreak .status-pill,
+:root:root #tab-daybreak .db-limit-led{text-transform:none!important;letter-spacing:0!important}
+:root:root #tab-daybreak .db-machine label{font-size:12.5px;font-weight:500;color:var(--db-quiet)}
+:root:root #tab-daybreak .daybreak-meter>span{font-size:12px;font-weight:500}
+:root:root #tab-daybreak .status-pill{font-size:12px!important;font-weight:500!important;padding:5px 10px!important}
+:root:root #tab-daybreak .db-limit-led{font:500 12px/1 inherit;font-family:inherit}
+
+/* --- Echo: input + Start, then the picture, then the three --- */
+:root:root #tab-daybreak .daybreak-status-row{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:0}
+:root:root #tab-daybreak .daybreak-tempo-mirror{margin:0 6px 0 0}
+:root:root #tab-daybreak .daybreak-tempo-mirror label{font-size:12.5px;font-weight:500}
+:root:root #tab-daybreak .daybreak-action-row{display:grid!important;grid-template-columns:1.25fr .8fr 1.1fr .95fr .8fr!important;gap:8px!important;margin:0!important}
+:root:root #tab-daybreak .daybreak-action-row>*{grid-column:auto!important;width:100%;min-height:42px!important;margin:0}
+:root:root #tab-daybreak .daybreak-meter-bank{margin:12px 0 0!important}
+
+:root:root #tab-daybreak .exp-daybreak-view{margin:14px 0 0!important;padding:0!important;border:0!important;background:none!important}
+:root:root #tab-daybreak .exp-view-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 6px;font-size:13px}
+:root:root #tab-daybreak .exp-view-heading strong{font-weight:600;color:var(--s-strong,var(--ink))}
+:root:root #tab-daybreak .exp-view-heading>span{font-size:12px;color:var(--db-quiet);font-variant-numeric:tabular-nums}
+:root:root #tab-daybreak #expEchoCanvas{display:block;width:100%!important;height:var(--echo-h,124px)!important;border:1px solid var(--db-rule);background:var(--s-well)!important;transition:height .28s ease}
+:root:root #tab-daybreak .db-view-foot{display:flex;align-items:center;justify-content:space-between;gap:6px 18px;flex-wrap:wrap;min-height:22px;margin:6px 0 0}
+:root:root #tab-daybreak .db-view-hint{margin:0!important;font-size:12.5px!important;line-height:1.4!important;color:var(--db-quiet)}
+:root:root #tab-daybreak .db-fragment-key{display:flex;gap:14px;flex-wrap:wrap;margin:0;padding:0;list-style:none;font-size:12px;color:var(--db-quiet)}
+:root:root #tab-daybreak .db-fragment-key[hidden]{display:none}
+:root:root #tab-daybreak .db-fragment-key li{display:inline-flex;align-items:center;gap:6px}
+:root:root #tab-daybreak .db-fragment-key li::before{content:"";width:14px;height:6px;border-radius:3px!important;background:var(--c-blue)}
+:root:root #tab-daybreak .db-fragment-key li.rev::before{background:var(--c-violet)}
+:root:root #tab-daybreak .db-fragment-key li.stut::before{background:var(--c-orange)}
+:root:root #tab-daybreak .db-fragment-key li.band::before{background:var(--c-pink)}
+
+/* the three: one row, ruled apart, no boxes */
+:root:root #tab-daybreak .daybreak-performance-grid{display:grid!important;grid-template-columns:1.25fr 1fr 1fr!important;gap:0!important;margin:16px 0 0!important;border-top:1px solid var(--db-rule)}
+:root:root #tab-daybreak .daybreak-performance-grid .core-control{display:block!important;min-height:0!important;margin:0!important;padding:14px 96px 16px 18px!important;border:0!important;border-left:1px solid var(--db-rule)!important;border-radius:0!important;background:none!important;grid-column:auto!important;font-size:13px;color:var(--db-quiet)}
+:root:root #tab-daybreak .daybreak-performance-grid .core-control:first-child{border-left:0!important;padding-left:0!important;padding-right:18px!important}
+:root:root #tab-daybreak .daybreak-performance-grid .core-control>strong{font-size:24px!important;line-height:1.15;margin:6px 0 10px!important;font-weight:500!important}
+:root:root #tab-daybreak .daybreak-performance-grid .core-control.has-pro-knob>.pro-knob{right:18px;top:50%;width:64px;height:64px}
+:root:root #tab-daybreak .daybreak-performance-grid .core-control>.pro-help{top:13px;right:18px}
+:root:root #tab-daybreak .daybreak-performance-grid .core-control.has-pro-knob>.pro-help{right:18px}
+:root:root #tab-daybreak .timing-mode-switch{display:inline-flex;vertical-align:middle;margin:0 8px 0 0!important}
+:root:root #tab-daybreak .timing-panel{display:inline-block;vertical-align:middle;min-width:150px;padding:0!important;border:0!important;background:none!important}
+:root:root #tab-daybreak .timing-panel select,:root:root #tab-daybreak .timing-panel input[type="range"]{width:100%;min-height:38px;margin:0}
+:root:root #tab-daybreak .timing-panel[hidden]{display:none}
+:root:root #tab-daybreak .daybreak-hold-btn{min-height:34px!important;padding:5px 16px!important;margin:0 0 8px}
+:root:root #tab-daybreak .daybreak-feedback-cue{display:flex;align-items:center;gap:7px}
+:root:root #tab-daybreak #daybreakStatus{margin:0!important;padding:10px 0 12px!important;border:0!important;border-top:1px solid var(--db-rule)!important;font-size:12.5px!important;line-height:1.45;color:var(--db-quiet)!important}
+
+/* --- More: one fold per machine --- */
+:root:root #tab-daybreak details.db-more{display:block!important;margin:0 calc(var(--db-pad) * -1)!important;padding:0!important;border:0!important;border-top:1px solid var(--db-rule)!important;border-radius:0!important;background:none!important;overflow:visible}
+:root:root #tab-daybreak details.db-more>summary{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;min-height:48px;padding:8px 46px 8px var(--db-pad);cursor:pointer;list-style:none;position:relative;font-size:13px;font-weight:400;color:var(--db-quiet);background:var(--s-2,transparent);border-radius:0!important}
+:root:root #tab-daybreak details.db-more>summary::-webkit-details-marker{display:none}
+:root:root #tab-daybreak details.db-more>summary::after{content:"";position:absolute;right:calc(var(--db-pad) + 4px);top:50%;width:8px;height:8px;margin-top:-7px;border-right:1.5px solid var(--s-strong,var(--ink));border-bottom:1.5px solid var(--s-strong,var(--ink));border-radius:0!important;transform:rotate(45deg);transition:transform .2s ease,margin .2s ease}
+:root:root #tab-daybreak details.db-more[open]>summary::after{transform:rotate(-135deg);margin-top:-2px}
+:root:root #tab-daybreak details.db-more>summary:hover{background:var(--s-3,transparent)}
+:root:root #tab-daybreak details.db-more>summary:focus-visible{outline:2px solid var(--module,var(--gold));outline-offset:-2px}
+:root:root #tab-daybreak .db-more-label{font-size:14px;font-weight:600;color:var(--s-strong,var(--ink))}
+:root:root #tab-daybreak .db-more-list{font-size:12.5px}
+:root:root #tab-daybreak .db-tweak-note{margin-left:auto;font-size:12.5px;color:var(--s-strong,var(--ink));display:inline-flex;align-items:center;gap:7px}
+:root:root #tab-daybreak .db-tweak-note[hidden]{display:none}
+:root:root #tab-daybreak .db-tweak-note::before{content:"";width:6px;height:6px;border-radius:50%!important;background:var(--module,var(--c-blue))}
+:root:root #tab-daybreak .db-more-body{padding:0 var(--db-pad) 6px;border-top:1px solid var(--db-rule)}
+
+/* rows inside Echo's More: name on the left, controls on the right, ruled apart */
+:root:root #tab-daybreak .db-more-body>.input-filter-strip,
+:root:root #tab-daybreak .db-autofilter,
+:root:root #tab-daybreak .db-row{margin:0!important;padding:16px 0!important;border:0!important;border-bottom:1px solid var(--db-rule)!important;border-radius:0!important;background:none!important}
+:root:root #tab-daybreak .db-more-body>*:last-child{border-bottom:0!important}
+:root:root #tab-daybreak .db-more-body>.input-filter-strip{display:grid!important;grid-template-columns:150px repeat(3,minmax(120px,170px)) auto minmax(120px,1fr)!important;gap:10px 22px!important;align-items:center!important}
+:root:root #tab-daybreak .db-more-body>.daybreak-space-strip{grid-template-columns:150px minmax(120px,170px) auto 1fr!important}
+:root:root #tab-daybreak .input-filter-title{display:flex;align-items:center;min-width:0}
+:root:root #tab-daybreak .input-filter-title strong,
+:root:root #tab-daybreak .auto-filter-core-head>span,
+:root:root #tab-daybreak .db-group-title{font-size:14px!important;font-weight:600!important;color:var(--s-strong,var(--ink))!important;text-transform:none!important;letter-spacing:0!important}
+:root:root #tab-daybreak .db-tone-curve{display:block;justify-self:end;width:100%!important;max-width:220px;height:56px!important;border:1px solid var(--db-rule);background:var(--s-well)!important}
+:root:root #tab-daybreak .db-more-body .toggle-row{min-height:40px;padding:6px 12px}
+
+/* Auto Filter: the switch and every control in one unit (A4) */
+:root:root #tab-daybreak .db-autofilter{display:grid!important;grid-template-columns:150px minmax(0,1fr);gap:12px 22px;align-items:start;min-height:0!important;opacity:1!important;filter:none!important}
+:root:root #tab-daybreak .auto-filter-core-head{display:grid!important;grid-template-columns:1fr;gap:8px;justify-items:start;align-items:start;margin:0}
+:root:root #tab-daybreak .auto-filter-core-head>strong{order:3;margin:0!important;font-size:12.5px!important;font-weight:400!important;color:var(--db-quiet)!important;opacity:1!important;filter:none!important}
+:root:root #tab-daybreak .auto-filter-toggle{min-width:64px;min-height:36px!important;padding:5px 16px!important}
+:root:root #tab-daybreak .auto-filter-toggle.active{background:var(--module,var(--gold))!important;border-color:var(--module,var(--gold))!important;color:var(--s-on-accent,#141416)!important}
+:root:root #tab-daybreak .db-autofilter-body{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 22px;align-items:start;min-width:0;transition:opacity .2s ease}
+:root:root #tab-daybreak .db-autofilter.is-off .db-autofilter-body{opacity:.45}
+:root:root #tab-daybreak .db-autofilter .auto-filter-core-grid,
+:root:root #tab-daybreak .db-autofilter #daybreakAutoFilterPanel{display:contents!important}
+:root:root #tab-daybreak .db-autofilter #daybreakAutoFilterPanel>*,
+:root:root #tab-daybreak .db-autofilter .auto-filter-core-grid>*{opacity:1!important;filter:none!important;grid-column:auto!important;min-width:0;margin:0}
+:root:root #tab-daybreak .db-autofilter label{display:block}
+:root:root #tab-daybreak .db-autofilter label>select,:root:root #tab-daybreak .db-autofilter label>input,:root:root #tab-daybreak .transform-details .control-grid>label:not(.toggle-row)>select,:root:root #tab-daybreak .transform-details .control-grid>label:not(.toggle-row)>input{display:block;min-height:38px;margin:4px 0 0}
+:root:root #tab-daybreak .db-autofilter label>span,:root:root #tab-daybreak .transform-details .control-grid>label>span{margin-left:6px}
+:root:root #tab-daybreak .db-autofilter label[hidden],
+:root:root #tab-daybreak .db-autofilter .auto-filter-placement{display:none!important}
+:root:root #tab-daybreak .db-autofilter label>span{color:var(--s-strong,var(--ink));font-variant-numeric:tabular-nums}
+:root:root #tab-daybreak .db-autofilter select,
+:root:root #tab-daybreak .db-autofilter input[type="range"]{width:100%;min-width:0}
+:root:root #tab-daybreak .db-autofilter #daybreakAutoFilterPanel>.auto-filter-motion{grid-column:1/-1!important;max-width:none!important;width:auto!important;padding:4px 0 0!important;border:0!important;background:none!important;display:grid!important;grid-template-columns:1fr;gap:9px;align-content:end;justify-self:stretch;opacity:1!important}
+:root:root #tab-daybreak .auto-filter-motion-head{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--db-quiet)}
+:root:root #tab-daybreak .auto-filter-motion-head strong{font-weight:500;color:var(--db-quiet)}
+:root:root #tab-daybreak .auto-filter-track{position:relative;height:6px;margin:0 0 9px;background:var(--s-well)!important;border:1px solid var(--db-rule);border-radius:3px!important}
+:root:root #tab-daybreak .auto-filter-dot{position:absolute;top:50%;width:12px;height:12px;border:0!important;box-shadow:none!important;border-radius:50%!important;background:var(--module,var(--gold))!important}
+
+/* Return level and input set-up */
+:root:root #tab-daybreak .db-row{display:grid!important;grid-template-columns:150px minmax(0,1fr);gap:12px 22px;align-items:center}
+:root:root #tab-daybreak .db-row.db-output{grid-template-columns:150px minmax(200px,300px) minmax(0,1fr)}
+:root:root #tab-daybreak .db-row.db-input-setup{align-items:start}
+:root:root #tab-daybreak .db-row.db-input-setup>.db-group-title{padding-top:26px}
+:root:root #tab-daybreak .daybreak-return-control{display:grid!important;grid-template-columns:1fr auto;gap:6px 12px;align-items:baseline;min-width:0!important;padding:0!important;border:0!important;background:none!important;grid-column:auto!important}
+:root:root #tab-daybreak .daybreak-return-control>strong{margin:0;font-size:13px;font-weight:500;color:var(--s-strong,var(--ink));font-variant-numeric:tabular-nums}
+:root:root #tab-daybreak .daybreak-return-control>input{grid-column:1/-1;width:100%!important;margin:0}
+:root:root #tab-daybreak .daybreak-safety{font-size:12.5px;color:var(--db-quiet);line-height:1.45;margin:0;max-width:60ch}
+:root:root #tab-daybreak .daybreak-safety::before{content:none!important}
+:root:root #tab-daybreak .db-input-fields{min-width:0}
+:root:root #tab-daybreak .daybreak-input-routing{display:grid!important;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto minmax(150px,.7fr)!important;gap:10px 16px!important;align-items:end;margin:0!important;padding:0!important;border:0!important;background:none!important}
+:root:root #tab-daybreak .daybreak-input-routing label{display:grid;gap:6px}
+:root:root #tab-daybreak .daybreak-input-routing>*{grid-column:auto!important}
+:root:root #tab-daybreak #daybreakInputSafety{margin:10px 0 0!important;padding:0!important;border:0!important;font-size:12px!important;line-height:1.45;color:var(--db-quiet)!important}
+
+/* --- Transform: Character leads --- */
+:root:root #tab-daybreak .daybreak-character-panel{display:grid!important;grid-template-columns:minmax(230px,.62fr) minmax(0,1.6fr)!important;gap:14px 34px!important;align-items:center;margin:0!important;padding:4px 0 18px!important;border:0!important;border-radius:0!important;background:none!important}
+:root:root #tab-daybreak .daybreak-character-copy{min-width:0}
+:root:root #tab-daybreak #daybreakCharacterName{display:block;font-size:24px!important;line-height:1.15;font-weight:500!important;color:var(--s-strong,var(--ink))}
+:root:root #tab-daybreak #daybreakCharacterDescription{margin:6px 0 0!important;font-size:13px!important;line-height:1.5!important;color:var(--db-quiet)!important;min-height:3em;max-width:44ch}
+:root:root #tab-daybreak .daybreak-character-control{display:grid!important;gap:8px;min-width:0;padding:0!important;border:0!important;background:none!important;font-size:12.5px;color:var(--db-quiet)}
+:root:root #tab-daybreak .daybreak-character-control input[type="range"]{width:100%!important;min-height:34px;margin:0}
+/* the scale under the slider is ruled where the stages really change (2.5, 18, 46, 72 and 91 of 100) */
+:root:root #tab-daybreak .daybreak-spectrum-labels{display:grid!important;grid-template-columns:18fr 28fr 26fr 19fr 9fr;width:100%!important;margin:0;font-size:12px!important;color:var(--db-quiet);text-transform:none;letter-spacing:0}
+:root:root #tab-daybreak .daybreak-spectrum-labels>span{min-width:0;padding:5px 0 0 6px;border-left:1px solid var(--s-line-strong,var(--line));white-space:nowrap;font-size:12px!important;font-weight:400!important;color:var(--db-quiet)!important}
+:root:root #tab-daybreak .daybreak-spectrum-labels>span:last-child{direction:rtl;text-align:right;padding:5px 6px 0 0;border-left:0;border-right:1px solid var(--s-line-strong,var(--line));overflow:visible;justify-self:end;width:max-content}
+:root:root #tab-daybreak .daybreak-character-panel[data-stage="dawn"] .daybreak-spectrum-labels>span:nth-child(1),
+:root:root #tab-daybreak .daybreak-character-panel[data-stage="daybreak"] .daybreak-spectrum-labels>span:nth-child(2),
+:root:root #tab-daybreak .daybreak-character-panel[data-stage="fracture"] .daybreak-spectrum-labels>span:nth-child(3),
+:root:root #tab-daybreak .daybreak-character-panel[data-stage="rupture"] .daybreak-spectrum-labels>span:nth-child(4),
+:root:root #tab-daybreak .daybreak-character-panel[data-stage="collapse"] .daybreak-spectrum-labels>span:nth-child(5){color:var(--s-strong,var(--ink))!important;font-weight:600!important}
+:root:root #tab-daybreak .db-readout{margin:0!important;padding:0 0 14px;font-size:12.5px!important;line-height:1.45;color:var(--db-quiet)!important;font-variant-numeric:tabular-nums}
+:root:root #tab-daybreak .db-readout:empty{display:none}
+
+:root:root #tab-daybreak .transform-details .transform-inner{display:block;padding-top:14px;padding-bottom:14px}
+:root:root #tab-daybreak .daybreak-transform-bar{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;gap:10px 14px;align-items:center;margin:0 0 16px!important;padding:0 0 14px;border-bottom:1px solid var(--db-rule)}
+:root:root #tab-daybreak .daybreak-layer-note{grid-column:1/-1;margin:0!important;padding:0!important;border:0!important;background:none!important;font-size:13px!important;color:var(--s-strong,var(--ink))!important}
+:root:root #tab-daybreak .daybreak-layer-note[hidden]{display:none}
+:root:root #tab-daybreak .db-tweak-help{margin:0;font-size:12.5px;line-height:1.45;color:var(--db-quiet)}
+:root:root #tab-daybreak .daybreak-transform-bar .button{min-height:40px!important;width:auto}
+:root:root #tab-daybreak .db-repeatable{min-height:40px;padding:6px 14px;margin:0}
+:root:root #tab-daybreak .transform-mix-control{display:grid;grid-template-columns:150px auto minmax(0,1fr);gap:6px 22px;align-items:center;margin:0 0 14px;padding:0!important;border:0!important;background:none!important}
+:root:root #tab-daybreak .transform-mix-control>strong{font-size:18px;font-weight:500;color:var(--s-strong,var(--ink));min-width:3ch}
+:root:root #tab-daybreak .transform-mix-control>p{grid-column:1/-1;margin:0;font-size:12.5px;line-height:1.45;color:var(--db-quiet);text-transform:none;letter-spacing:0;font-weight:400}
+:root:root #tab-daybreak .transform-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+:root:root #tab-daybreak .transform-actions>*{min-height:40px;margin:0}
+:root:root #tab-daybreak .transform-details .control-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 22px;align-items:start;margin:0 0 16px}
+:root:root #tab-daybreak .transform-details .control-grid>label{display:block;min-width:0;padding:0 14px 0 0;border:0;background:none}
+:root:root #tab-daybreak .transform-details .control-grid>label.toggle-row{display:flex;padding:6px 12px;align-self:end;min-height:40px;margin-bottom:0}
+:root:root #tab-daybreak .transform-details .control-grid>label>span{color:var(--s-strong,var(--ink));font-variant-numeric:tabular-nums}
+:root:root #tab-daybreak .transform-details .control-grid input[type="range"],:root:root #tab-daybreak .transform-details .control-grid select{width:100%;min-width:0}
+:root:root #tab-daybreak .transform-details label.is-tweaked::after{top:4px;right:0}
+:root:root #tab-daybreak .daybreak-extreme-panel{margin:0!important;padding:16px 0 0!important;border:0!important;border-top:1px solid var(--db-rule)!important;border-radius:0!important;background:none!important}
+:root:root #tab-daybreak .daybreak-extreme-head{display:flex;align-items:baseline;gap:6px 16px;flex-wrap:wrap;margin:0 0 14px}
+:root:root #tab-daybreak .daybreak-extreme-head h3{margin:0;font-size:14px!important;font-weight:600;color:var(--s-strong,var(--ink))}
+:root:root #tab-daybreak .daybreak-extreme-head>span,:root:root #tab-daybreak .daybreak-extreme-panel>p{margin:0;font-size:12.5px;line-height:1.45;color:var(--db-quiet)}
+
+/* --- one layout for everyone: Daybreak Focus no longer hides parts of the page --- */
+:root:root body.daybreak-focus-mode #tab-daybreak #daybreakCharacterPanel{display:grid!important}
+:root:root body.daybreak-focus-mode #tab-daybreak .transform-details{display:block!important}
+:root:root body.daybreak-focus-mode #tab-daybreak .reset-delay-panel{padding:0!important}
+
+/* --- narrower screens --- */
+@media(max-width:1100px){
+  :root:root #tab-daybreak .db-more-body>.input-filter-strip{grid-template-columns:150px repeat(3,minmax(0,1fr))!important}
+  :root:root #tab-daybreak .db-more-body>.input-filter-strip>.tone-slope-switch{grid-column:2}
+  :root:root #tab-daybreak .db-more-body>.input-filter-strip>.db-tone-curve{grid-column:3/-1;max-width:none}
+  :root:root #tab-daybreak .db-more-body>.daybreak-space-strip{grid-template-columns:150px minmax(0,1fr) auto!important}
+  :root:root #tab-daybreak .db-autofilter-body,:root:root #tab-daybreak .transform-details .control-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  :root:root #tab-daybreak .daybreak-input-routing{grid-template-columns:1fr 1fr!important}
+}
+@media(max-width:860px){
+  :root:root #tab-daybreak .daybreak-action-row{grid-template-columns:1fr 1fr 1fr!important}
+  :root:root #tab-daybreak .daybreak-action-row>#daybreakMicBtn{grid-column:1/-1!important}
+  :root:root #tab-daybreak .daybreak-character-panel{grid-template-columns:1fr!important}
+  :root:root #tab-daybreak #daybreakCharacterDescription{min-height:0;max-width:none}
+}
+@media(max-width:760px){
+  :root:root #tab-daybreak{--db-pad:14px;--db-gap:12px}
+  :root:root #tab-daybreak .db-top{margin-bottom:10px}
+  :root:root #tab-daybreak .db-title{font-size:20px!important}
+  :root[data-theme="garden"]:root #tab-daybreak .db-title{font-size:22px!important}
+  :root:root #tab-daybreak .daybreak-status-row{justify-content:flex-start;width:100%}
+  :root:root #tab-daybreak .daybreak-action-row{grid-template-columns:1fr 1fr!important}
+  :root:root #tab-daybreak .daybreak-action-row>#daybreakDelayBtn{grid-column:auto!important}
+  :root:root #tab-daybreak .daybreak-action-row>*{min-height:46px!important}
+  :root:root #tab-daybreak .daybreak-performance-grid{grid-template-columns:1fr!important}
+  :root:root #tab-daybreak .daybreak-performance-grid .core-control,
+  :root:root #tab-daybreak .daybreak-performance-grid .core-control:first-child{min-height:0!important;padding:14px 92px 14px 0!important;border-left:0!important;border-top:1px solid var(--db-rule)!important}
+  :root:root #tab-daybreak .daybreak-performance-grid .core-control:first-child{border-top:0!important;padding-right:0!important}
+  :root:root #tab-daybreak .daybreak-performance-grid .core-control.has-pro-knob>.pro-knob{right:4px}
+  :root:root #tab-daybreak .daybreak-performance-grid .core-control>.pro-help{right:0}
+  :root:root #tab-daybreak .daybreak-performance-grid .core-control.has-pro-knob>.pro-help{right:84px}
+  :root:root #tab-daybreak .timing-mode-switch{display:flex;margin:0 0 8px!important}
+  :root:root #tab-daybreak .timing-panel{display:block}
+  :root:root #tab-daybreak .db-top-tools{flex-wrap:nowrap;width:100%}
+  :root:root #tab-daybreak .db-top-tools .button{flex:0 0 auto;min-height:42px!important;padding:6px 12px!important}
+  :root:root #tab-daybreak .db-top-tools .workspace-switch{flex:1 1 auto;display:flex}
+  :root:root #tab-daybreak .db-top-tools .workspace-switch-button{flex:1;min-height:42px;padding:6px 8px}
+  :root:root #tab-daybreak .timing-mode-button{flex:1;min-height:42px}
+  :root:root #tab-daybreak .timing-panel select{width:100%;min-height:44px}
+  :root:root #tab-daybreak .daybreak-hold-btn{min-height:42px!important;min-width:96px}
+  :root:root #tab-daybreak details.db-more>summary{min-height:56px}
+  :root:root #tab-daybreak .db-more-list{flex:1 1 100%;order:3}
+  :root:root #tab-daybreak .db-tweak-note{margin-left:0}
+  :root:root #tab-daybreak .db-more-body>.input-filter-strip,
+  :root:root #tab-daybreak .db-more-body>.daybreak-space-strip{display:grid!important;grid-template-columns:1fr 1fr!important;gap:14px 16px!important}
+  :root:root #tab-daybreak .db-more-body>.input-filter-strip>.input-filter-title,
+  :root:root #tab-daybreak .db-more-body>.input-filter-strip>.db-tone-curve{grid-column:1/-1!important}
+  :root:root #tab-daybreak .db-more-body>.input-filter-strip>.tone-slope-switch{grid-column:auto;align-self:center}
+  :root:root #tab-daybreak .db-autofilter,:root:root #tab-daybreak .db-row,:root:root #tab-daybreak .db-row.db-output{grid-template-columns:1fr}
+  :root:root #tab-daybreak .db-row.db-input-setup>.db-group-title{padding-top:0}
+  :root:root #tab-daybreak .auto-filter-core-head{grid-template-columns:1fr auto;align-items:center}
+  :root:root #tab-daybreak .auto-filter-core-head>strong{grid-column:1/-1}
+  :root:root #tab-daybreak .db-autofilter-body,:root:root #tab-daybreak .transform-details .control-grid{grid-template-columns:1fr 1fr;gap:16px}
+  :root:root #tab-daybreak .db-autofilter select,:root:root #tab-daybreak .daybreak-input-routing select,:root:root #tab-daybreak .transform-details select{min-height:44px}
+  :root:root #tab-daybreak .daybreak-input-routing{grid-template-columns:1fr!important}
+  :root:root #tab-daybreak .daybreak-input-routing .button{min-height:44px;width:100%}
+  :root:root #tab-daybreak .daybreak-transform-bar{grid-template-columns:1fr 1fr}
+  :root:root #tab-daybreak .db-tweak-help{grid-column:1/-1}
+  :root:root #tab-daybreak .daybreak-transform-bar .button,:root:root #tab-daybreak .db-repeatable{min-height:44px!important;width:100%}
+  :root:root #tab-daybreak .transform-mix-control{grid-template-columns:1fr auto}
+  :root:root #tab-daybreak .transform-mix-control>input{grid-column:1/-1;width:100%}
+  :root:root #tab-daybreak .transform-actions>*{flex:1 1 100%;min-height:44px}
+  :root:root #tab-daybreak .daybreak-spectrum-labels>span:nth-child(n+2):nth-child(-n+4){font-size:0!important}
+  :root:root #tab-daybreak .daybreak-character-panel .daybreak-spectrum-labels>span:nth-child(n+2):nth-child(-n+4){color:transparent!important}
+  :root:root #tab-daybreak .daybreak-character-control input[type="range"]{min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){
+  :root:root #tab-daybreak #expEchoCanvas,:root:root #tab-daybreak details.db-more>summary::after,:root:root #tab-daybreak .db-autofilter-body{transition:none}
+}
+</style>
 </head>
 <body class="daybreak-focus-mode">
   <div class="ambient ambient-a"></div>
@@ -4389,7 +4659,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
 
   <header class="topbar">
     <div>
-      <div class="eyebrow">SHMUNG MACHINE · EXP 0.3.34 Corrections</div>
+      <div class="eyebrow">SHMUNG MACHINE · EXP 0.3.35 Daybreak</div>
       <h1>Shmung Machine</h1>
       <p class="subtitle">Interactive instrument · drum machine · sampler · synth · sequencer · Daybreak</p>
     </div>
@@ -5087,14 +5357,30 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     </section>
 
     <section id="tab-daybreak" class="tab-page active">
-      <article class="panel reset-delay-panel daybreak-instrument-panel">
-        <div class="daybreak-performance-header">
+      <article class="reset-delay-panel daybreak-instrument-panel">
+        <!-- EXP 0.3.35 Daybreak (batch 2a: A2, A3 + E, A4, A7). Two machines on one page, essentials first:
+             Echo (input, Start, the picture, Time / Feedback / Echo level, then one More fold) and
+             Transform (Character, then one More fold). Every control keeps the id it had in 0.3.34. -->
+        <header class="db-top">
           <div class="daybreak-header-copy">
-            <div class="eyebrow">01 · INPUT → ECHO → EXPLORE</div>
             <div class="daybreak-title-line"><h2>Daybreak delay</h2><span id="daybreakPerformanceCue" class="daybreak-live-cue">Ready to connect</span></div>
-            <p class="lead">Begin with the live input and three core controls. Open Sound Design only when you want the deeper instrument.</p>
+            <p class="lead">Turn on your input and start the delay. Time, Feedback and Echo level shape the echoes; Character breaks them into fragments. Everything else waits under More.</p>
           </div>
-          <div class="daybreak-header-right">
+          <div class="db-top-tools" aria-label="Daybreak workspace controls">
+            <button id="daybreakSoundDesignBtn" class="button ghost" type="button" aria-expanded="false">Show all controls</button>
+            <div id="workspaceSwitch" class="workspace-switch" role="group" aria-label="Choose Shmung workspace">
+              <button id="workspaceDaybreakBtn" class="workspace-switch-button active" type="button" aria-pressed="true">Daybreak Focus</button>
+              <button id="workspaceFullBtn" class="workspace-switch-button" type="button" aria-pressed="false">Full Machine</button>
+            </div>
+          </div>
+        </header>
+
+        <section class="panel db-machine db-echo" aria-labelledby="dbEchoTitle">
+          <div class="db-machine-head">
+            <div class="db-machine-name">
+              <h3 id="dbEchoTitle" class="db-title">Echo</h3>
+              <p class="db-sub">Your sound, coming back.</p>
+            </div>
             <div class="daybreak-status-row">
               <div class="daybreak-tempo-mirror" aria-label="Tempo and time signature (shared with the Sequencer transport)">
                 <label>Tempo <input id="daybreakTempoInput" type="number" min="40" max="220" value="100" aria-label="Tempo in BPM" /></label>
@@ -5103,178 +5389,206 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
               <span id="daybreakInputStatus" class="status-pill neutral">Input disconnected</span>
               <span id="daybreakDelayStatus" class="status-pill neutral">Delay stopped</span>
             </div>
-            <div class="delay-actions daybreak-action-row">
-              <button id="daybreakMicBtn" class="button primary">Enable input</button>
-              <label class="toggle-row reset-toggle"><input id="daybreakMonitor" type="checkbox" /> Monitor</label>
-              <button id="daybreakDelayBtn" class="button" disabled>Start delay</button>
-              <button id="daybreakClearBtn" class="button ghost" disabled>Clear echoes</button>
-              <button id="daybreakTestBtn" class="button ghost">Test sound</button>
-            </div>
-            <div class="daybreak-startup-actions" aria-label="Daybreak startup and workspace controls">
-              <button id="daybreakSoundDesignBtn" class="button ghost" type="button" aria-expanded="false">Explore sound design</button>
-              <div id="workspaceSwitch" class="workspace-switch" role="group" aria-label="Choose Shmung workspace">
-        <button id="workspaceDaybreakBtn" class="workspace-switch-button active" type="button" aria-pressed="true">Daybreak Focus</button>
-        <button id="workspaceFullBtn" class="workspace-switch-button" type="button" aria-pressed="false">Full Machine</button>
-      </div>
-            </div>
-            <div class="daybreak-input-routing" aria-label="Audio input routing">
-              <label>Input device
-                <select id="daybreakInputDevice"><option value="">Automatic / system default</option></select>
-              </label>
-              <label>Input channel
-                <select id="daybreakInputChannel"><option value="auto">Automatic · first channel</option></select>
-              </label>
-              <button id="daybreakRefreshInputs" class="button ghost" type="button">Refresh inputs</button>
-              <label>Input trim <strong id="daybreakInputTrimValue">0 dB</strong>
-                <input id="daybreakInputTrim" type="range" min="-24" max="6" step="1" value="0" />
-              </label>
-            </div>
-            <div class="daybreak-meter-bank" aria-label="Input and output levels">
-              <div class="daybreak-meter"><span>Input</span><div class="meter-wrap"><div id="micMeter" class="meter-bar"></div></div></div>
-              <div class="daybreak-meter"><span>Return</span><div class="meter-wrap"><div id="daybreakOutputMeter" class="meter-bar"></div></div></div>
-            </div>
-            <p id="daybreakInputSafety" class="daybreak-focus-help">Choose any laptop microphone, USB microphone or audio interface. Automatic uses one discrete input channel rather than summing a stereo pair.</p>
           </div>
-        </div>
 
-        <div class="delay-core-grid daybreak-performance-grid">
-          <label class="core-control">Echo timing
-            <strong id="daybreakSubdivisionValue">Sync · 1/4 · 600 ms</strong>
-            <span class="timing-mode-switch" role="group" aria-label="Daybreak delay timing mode">
-              <button id="daybreakSyncModeBtn" class="timing-mode-button active" type="button" aria-pressed="true">Tempo sync</button>
-              <button id="daybreakFreeModeBtn" class="timing-mode-button" type="button" aria-pressed="false">Free time</button>
-            </span>
-            <span id="daybreakSyncPanel" class="timing-panel">
-              <select id="daybreakSubdivision" aria-label="Tempo-synchronised delay subdivision"><option value="0.25">1/16 note</option><option value="0.333333333333">1/8 triplet</option><option value="0.5">1/8 note</option><option value="0.666666666667">1/4 triplet</option><option value="0.75">Dotted 1/8</option><option value="1" selected>1/4 note</option><option value="2">1/2 note</option><option value="bar">1 bar</option></select>
-            </span>
-            <span id="daybreakFreePanel" class="timing-panel" hidden><input id="daybreakFreeTime" type="range" min="0" max="100" step="1" value="64" aria-label="Free delay time from 20 to 4000 milliseconds" /></span>
-            <span class="daybreak-core-caption">Rhythmic placement and repeat spacing.</span>
-          </label>
-          <label class="core-control">Repeats / feedback
-            <strong id="daybreakFeedbackValue">38%</strong>
-            <input id="daybreakFeedback" type="range" min="0" max="100" value="38" />
-            <button id="daybreakHoldBtn" class="button ghost daybreak-hold-btn" type="button" aria-pressed="false" title="Hold: repeat what is in the delay forever and stop new sound entering">Hold</button>
-            <span id="daybreakFeedbackCue" class="daybreak-feedback-cue"><i></i><span>Stable echoes</span></span>
-            <span class="daybreak-core-caption">Musically spread from a short echo to a long, bounded decay.</span>
-          </label>
-          <label class="core-control">Echo level
-            <strong id="daybreakMixValue">52%</strong>
-            <input id="daybreakMix" type="range" min="0" max="100" value="52" />
-            <span id="daybreakLimitLed" class="db-limit-led" title="Lights when the safety limiter is catching peaks — turning up further will not get louder">Limit</span>
-            <span class="daybreak-core-caption">Additive echo return; Dry Monitor remains independent.</span>
-          </label>
-          <div class="core-control daybreak-auto-core">
-            <div class="auto-filter-core-head"><span>Auto Filter</span><button id="daybreakAutoFilterToggle" class="button ghost auto-filter-toggle" type="button" aria-pressed="false">Off</button></div>
-            <strong id="daybreakAutoFilterSummary">Low-pass · 1/2</strong>
-            <div class="auto-filter-core-grid">
-              <label>Type<select id="daybreakAutoFilterType"><option value="lowpass" selected>Low-pass</option><option value="highpass">High-pass</option><option value="bandpass">Band-pass</option></select></label>
-              <label>Motion<select id="daybreakAutoFilterMode"><option value="sync" selected>Tempo sync</option><option value="free">Free rate</option><option value="envelope">Input envelope</option></select></label>
-              <label class="auto-filter-depth">Depth <span id="daybreakAutoFilterDepthValue">38%</span><input id="daybreakAutoFilterDepth" type="range" min="0" max="100" value="38" /></label>
+          <div class="delay-actions daybreak-action-row">
+            <button id="daybreakMicBtn" class="button primary">Enable input</button>
+            <label class="toggle-row reset-toggle"><input id="daybreakMonitor" type="checkbox" /> Monitor</label>
+            <button id="daybreakDelayBtn" class="button" disabled>Start delay</button>
+            <button id="daybreakClearBtn" class="button ghost" disabled>Clear echoes</button>
+            <button id="daybreakTestBtn" class="button ghost">Test sound</button>
+          </div>
+          <div class="daybreak-meter-bank" aria-label="Input and output levels">
+            <div class="daybreak-meter"><span>Input</span><div class="meter-wrap"><div id="micMeter" class="meter-bar"></div></div></div>
+            <div class="daybreak-meter"><span>Return</span><div class="meter-wrap"><div id="daybreakOutputMeter" class="meter-bar"></div></div></div>
+          </div>
+
+          <div class="exp-daybreak-view" id="expDaybreakView" data-mode="echo">
+            <div class="exp-view-heading"><strong>Inside the echoes</strong><span id="expEchoSummary"></span></div>
+            <canvas id="expEchoCanvas" width="900" height="124" role="img" aria-label="Moving picture of the sound going into the delay and each echo coming back, newest on the right"></canvas>
+            <div class="db-view-foot">
+              <p id="expEchoHint" class="db-view-hint">Start the delay, then play or press Test sound.</p>
+              <ul id="expFragmentKey" class="db-fragment-key" hidden aria-label="Fragment colours">
+                <li class="fwd">Forward</li><li class="rev">Reversed</li><li class="stut">Stutter</li><li class="band">Filtered</li>
+              </ul>
             </div>
+            <small class="pro-help-small">The picture is the real sound: what goes into the delay and every echo that comes back, newest on the right. The numbered marks sit one Time apart. A sound returns each time it slides past a mark, and Feedback sets how much quieter it is each time. When Transform is on, its fragments appear in a second lane underneath: across is when they played, up and down is pitch.</small>
           </div>
-        </div>
 
-        <div class="input-filter-strip" aria-label="Daybreak feedback filters">
-          <div class="input-filter-title"><strong>Repeat tone</strong><span>Each echo passes through these non-resonant filters again; Character may darken it further</span></div>
-          <label class="input-filter-control">HPF<strong id="daybreakHPFValue">90 Hz</strong><input id="daybreakHPF" type="range" min="0" max="100" step="1" value="33" aria-label="Daybreak feedback high-pass filter" /></label>
-          <label class="input-filter-control">LPF<strong id="daybreakLPFValue">7.2 kHz</strong><input id="daybreakLPF" type="range" min="0" max="100" step="1" value="72" aria-label="Daybreak feedback low-pass filter" /></label>
-          <label class="input-filter-control tone-res-control">Resonance<strong id="daybreakToneResValue">0%</strong><input id="daybreakToneRes" type="range" min="0" max="100" step="1" value="0" aria-label="Repeat tone resonance" /></label>
-          <span class="timing-mode-switch tone-slope-switch" role="group" aria-label="Repeat tone slope"><button id="daybreakSlope12" class="timing-mode-button active" type="button" aria-pressed="true" title="Gentle: 12 dB per octave">12 dB</button><button id="daybreakSlope24" class="timing-mode-button" type="button" aria-pressed="false" title="Steep: 24 dB per octave">24 dB</button></span>
-        </div>
-
-        <div class="input-filter-strip daybreak-space-strip" aria-label="Daybreak stereo space">
-          <div class="input-filter-title"><strong>Space</strong><span>Width spreads the echoes across left and right. Ping-pong delays the right side by half the echo time so repeats bounce between speakers.</span></div>
-          <label class="input-filter-control">Width<strong id="daybreakSpreadValue">0%</strong><input id="daybreakSpread" type="range" min="0" max="100" step="1" value="0" aria-label="Echo stereo width" /></label>
-          <label class="toggle-row"><input id="daybreakPingPong" type="checkbox" /> Ping-pong</label>
-        </div>
-
-        <div id="daybreakAutoFilterPanel" class="daybreak-auto-filter-panel is-off" aria-label="Daybreak Auto Filter">
-          <div class="auto-filter-motion">
-            <div class="auto-filter-motion-head"><strong>Filter movement</strong><output id="daybreakAutoFilterMotionText">Inactive</output></div>
-            <div class="auto-filter-track"><i id="daybreakAutoFilterDot" class="auto-filter-dot"></i></div>
-          </div>
-          <label>Centre <span id="daybreakAutoFilterCenterValue">3.20 kHz</span><input id="daybreakAutoFilterCenter" type="range" min="0" max="100" value="57" /></label>
-          <label id="daybreakAutoFilterSyncWrap" class="daybreak-auto-rate-wrap">Rate<select id="daybreakAutoFilterSubdivision"><option value="0.25">1/16</option><option value="0.5">1/8</option><option value="1">1/4</option><option value="2" selected>1/2</option><option value="4">1 bar</option><option value="8">2 bars</option></select></label>
-          <label id="daybreakAutoFilterFreeWrap" class="daybreak-auto-rate-wrap" hidden>Rate <span id="daybreakAutoFilterRateValue">0.35 Hz</span><input id="daybreakAutoFilterRate" type="range" min="0.05" max="8" step="0.05" value="0.35" /></label>
-          <label>Resonance <span id="daybreakAutoFilterQValue">1.4</span><input id="daybreakAutoFilterQ" type="range" min="0.1" max="16" step="0.1" value="1.4" /></label>
-          <label>Position<select id="daybreakAutoFilterPosition"><option value="pre">Before Daybreak (into the delay)</option><option value="return" selected>Echo return only</option><option value="post">After Daybreak (echoes + fragments)</option></select></label>
-          <label>Direction<select id="daybreakAutoFilterDirection"><option value="alternate" selected>Alternating</option><option value="up">Upward</option><option value="down">Downward</option></select></label>
-        </div>
-
-        <div id="daybreakCharacterPanel" class="daybreak-character-panel" data-stage="dawn" aria-label="Daybreak character spectrum">
-          <div class="daybreak-character-copy">
-            <div class="eyebrow">DAYBREAK CHARACTER</div>
-            <strong id="daybreakCharacterName">Total Dawn</strong>
-            <p id="daybreakCharacterDescription">Pure single-loop delay. Fragment, filter-motion and rupture layers are inactive.</p>
-            <span class="daybreak-safety">Output safety limiter active</span>
-          </div>
-          <label class="daybreak-character-control">Subtle atmosphere to extreme glitch
-            <input id="daybreakCharacter" type="range" min="0" max="100" step="1" value="0" />
-            <span class="daybreak-spectrum-labels"><span>Dawn</span><span>Daybreak</span><span>Fracture</span><span>Collapse</span></span>
-          </label>
-          <label class="daybreak-return-control">Return level<strong id="daybreakReturnLevelValue">-4 dB</strong><input id="daybreakReturnLevel" type="range" min="-12" max="12" step="1" value="-4" /></label>
-        </div>
-
-        <div class="exp-daybreak-view" id="expDaybreakView">
-          <div class="exp-view-heading"><strong>Inside the echoes</strong><span id="expEchoSummary"></span></div>
-          <canvas id="expEchoCanvas" width="900" height="150" role="img" aria-label="Echo spacing and decay model, with live fragment events"></canvas>
-          <p id="expCharacterReadout"></p>
-          <small class="pro-help-small">Upper lane: repeat model · Lower lane: scheduled fragments (may contain silence) · Input and Return meters above show signal level.</small>
-        </div>
-        <p id="daybreakStatus" class="delay-instruction">Enable one shared input, choose its channel, then monitor or record it dry. Start the delay only when you want echoes.</p>
-
-        <details class="transform-details">
-          <summary>Transform the echoes</summary>
-          <div class="transform-inner">
-            <label class="transform-mix-control">Transform mix
-              <strong id="transformMixValue">0%</strong>
-              <input id="transformMix" type="range" min="0" max="100" value="0" />
-              <p>Blends the fragment transformations over the normal delay. At 0% the core delay remains untouched.</p>
+          <div class="delay-core-grid daybreak-performance-grid">
+            <label class="core-control">Time
+              <strong id="daybreakSubdivisionValue">Sync · 1/4 · 600 ms</strong>
+              <span class="timing-mode-switch" role="group" aria-label="Daybreak delay timing mode">
+                <button id="daybreakSyncModeBtn" class="timing-mode-button active" type="button" aria-pressed="true">Tempo sync</button>
+                <button id="daybreakFreeModeBtn" class="timing-mode-button" type="button" aria-pressed="false">Free time</button>
+              </span>
+              <span id="daybreakSyncPanel" class="timing-panel">
+                <select id="daybreakSubdivision" aria-label="Tempo-synchronised delay subdivision"><option value="0.25">1/16 note</option><option value="0.333333333333">1/8 triplet</option><option value="0.5">1/8 note</option><option value="0.666666666667">1/4 triplet</option><option value="0.75">Dotted 1/8</option><option value="1" selected>1/4 note</option><option value="2">1/2 note</option><option value="bar">1 bar</option></select>
+              </span>
+              <span id="daybreakFreePanel" class="timing-panel" hidden><input id="daybreakFreeTime" type="range" min="0" max="100" step="1" value="64" aria-label="Free delay time from 20 to 4000 milliseconds" /></span>
+              <span class="daybreak-core-caption">How far apart the echoes are. Tempo sync keeps them in time with the beat; Free time sets the gap in milliseconds.</span>
             </label>
-            <div class="transform-actions">
-              <label class="toggle-row"><input id="fragmentLayerCheck" type="checkbox" /> Enable fragment layer</label>
-              <button id="daybreakCaptureBtn" class="button" disabled>Trigger fragment</button>
-              <label class="toggle-row"><input id="daybreakFreeze" type="checkbox" /> Freeze recent sound</label>
-            </div>
-            <div class="control-grid daybreak-fragment-routing">
-              <label>Feed into echoes <span id="fragmentFeedValue">0%</span><input id="fragmentFeed" type="range" min="0" max="100" step="1" value="0" /></label>
-              <label>Capture from<select id="fragmentSource"><option value="input">Input only</option><option value="both">Input + echoes</option></select></label>
-              <label class="toggle-row"><input id="fragmentLock" type="checkbox" /> Lock fragments to tempo (1/16)</label>
-              <label class="toggle-row" title="Same input and settings give the same fragments every time the delay starts"><input id="daybreakRepeatable" type="checkbox" /> Repeatable</label>
-            </div>
-            <div class="control-grid">
-              <label>Fragment size <span id="grainSizeValue">350 ms</span>
-                <input id="grainSize" type="range" min="80" max="1800" step="10" value="350" />
-              </label>
-              <label>Activity <span id="grainDensityValue">18 / min</span>
-                <input id="grainDensity" type="range" min="2" max="90" step="1" value="18" />
-              </label>
-              <label>Scatter <span id="grainScatterValue">35%</span>
-                <input id="grainScatter" type="range" min="0" max="100" step="1" value="35" />
-              </label>
-              <label>Pitch variation <span id="grainPitchValue">±7 st</span>
-                <input id="grainPitch" type="range" min="0" max="24" step="1" value="7" />
-              </label>
-              <label>Stereo movement <span id="grainStereoValue">70%</span>
-                <input id="grainStereo" type="range" min="0" max="100" step="1" value="70" />
-              </label>
-              <label>Tape colour <span id="grainColourValue">45%</span>
-                <input id="grainColour" type="range" min="0" max="100" step="1" value="45" />
-              </label>
-              <label class="toggle-row"><input id="grainReverse" type="checkbox" /> Allow reverse fragments</label>
-            </div>
-            <section class="daybreak-extreme-panel" aria-label="Daybreak rupture controls">
-              <div class="daybreak-extreme-head"><div><div class="eyebrow">RUPTURE DETAIL</div><h3>Extreme behaviours</h3></div><span>Fine control beneath the Character macro</span></div>
-              <div class="control-grid daybreak-extreme-grid">
-                <label>Shred / stutter <span id="grainShredValue">18%</span><input id="grainShred" type="range" min="0" max="100" step="1" value="18" /></label>
-                <label>Digital crush <span id="grainCrushValue">6%</span><input id="grainCrush" type="range" min="0" max="100" step="1" value="6" /></label>
-                <label>Ring modulation <span id="grainRingValue">4%</span><input id="grainRing" type="range" min="0" max="100" step="1" value="4" /></label>
-                <label>Burst multiplicity <span id="grainBurstValue">1 voice</span><input id="grainBurst" type="range" min="1" max="6" step="1" value="1" /></label>
-              </div>
-              <p>These controls can push Daybreak far beyond the macro while the existing output limiter remains active.</p>
-            </section>
+            <label class="core-control">Feedback
+              <strong id="daybreakFeedbackValue">38%</strong>
+              <input id="daybreakFeedback" type="range" min="0" max="100" value="38" />
+              <button id="daybreakHoldBtn" class="button ghost daybreak-hold-btn" type="button" aria-pressed="false" title="Hold: repeat what is in the delay forever and stop new sound entering">Hold</button>
+              <span id="daybreakFeedbackCue" class="daybreak-feedback-cue"><i></i><span>Stable echoes</span></span>
+              <span class="daybreak-core-caption">How many times the sound repeats before it fades away. Hold keeps what is in the delay going round and lets no new sound in.</span>
+            </label>
+            <label class="core-control">Echo level
+              <strong id="daybreakMixValue">52%</strong>
+              <input id="daybreakMix" type="range" min="0" max="100" value="52" />
+              <span id="daybreakLimitLed" class="db-limit-led" title="Lights when the safety limiter is catching peaks — turning up further will not get louder">Limit</span>
+              <span class="daybreak-core-caption">How loud the echoes are. Your own sound (Monitor) is not changed by this.</span>
+            </label>
           </div>
-        </details>
+          <p id="daybreakStatus" class="delay-instruction">Enable one shared input, choose its channel, then monitor or record it dry. Start the delay only when you want echoes.</p>
+
+          <details id="daybreakEchoMore" class="db-more" data-fold="echo">
+            <summary><span class="db-more-label">More</span><span class="db-more-list">Tone · Space · Auto Filter · Return level · Input set-up</span></summary>
+            <div class="db-more-body">
+              <div class="input-filter-strip" aria-label="Daybreak feedback filters">
+                <div class="input-filter-title"><strong>Repeat tone</strong><span>Each echo passes through these filters again, so every repeat loses a little more low and high sound. The small curve shows what is kept.</span></div>
+                <label class="input-filter-control">HPF<strong id="daybreakHPFValue">90 Hz</strong><input id="daybreakHPF" type="range" min="0" max="100" step="1" value="33" aria-label="Daybreak feedback high-pass filter" /></label>
+                <label class="input-filter-control">LPF<strong id="daybreakLPFValue">7.2 kHz</strong><input id="daybreakLPF" type="range" min="0" max="100" step="1" value="72" aria-label="Daybreak feedback low-pass filter" /></label>
+                <label class="input-filter-control tone-res-control">Resonance<strong id="daybreakToneResValue">0%</strong><input id="daybreakToneRes" type="range" min="0" max="100" step="1" value="0" aria-label="Repeat tone resonance" /></label>
+                <span class="timing-mode-switch tone-slope-switch" role="group" aria-label="Repeat tone slope"><button id="daybreakSlope12" class="timing-mode-button active" type="button" aria-pressed="true" title="Gentle: 12 dB per octave">12 dB</button><button id="daybreakSlope24" class="timing-mode-button" type="button" aria-pressed="false" title="Steep: 24 dB per octave">24 dB</button></span>
+                <canvas id="expToneCanvas" class="db-tone-curve" width="220" height="56" role="img" aria-label="Repeat tone curve: which part of the sound each echo keeps, from low on the left to high on the right"></canvas>
+              </div>
+
+              <div class="input-filter-strip daybreak-space-strip" aria-label="Daybreak stereo space">
+                <div class="input-filter-title"><strong>Space</strong><span>Width spreads the echoes across left and right. Ping-pong delays the right side by half the echo time so repeats bounce between speakers.</span></div>
+                <label class="input-filter-control">Width<strong id="daybreakSpreadValue">0%</strong><input id="daybreakSpread" type="range" min="0" max="100" step="1" value="0" aria-label="Echo stereo width" /></label>
+                <label class="toggle-row"><input id="daybreakPingPong" type="checkbox" /> Ping-pong</label>
+              </div>
+
+              <div id="daybreakAutoFilterUnit" class="db-autofilter daybreak-auto-core is-off" role="group" aria-label="Auto Filter">
+                <div class="auto-filter-core-head"><span>Auto Filter</span><strong id="daybreakAutoFilterSummary">Low-pass · 1/2</strong><button id="daybreakAutoFilterToggle" class="button ghost auto-filter-toggle" type="button" aria-pressed="false">Off</button></div>
+                <div class="db-autofilter-body">
+                  <div class="auto-filter-core-grid">
+                    <label>Type<select id="daybreakAutoFilterType"><option value="lowpass" selected>Low-pass</option><option value="highpass">High-pass</option><option value="bandpass">Band-pass</option></select></label>
+                    <label>Motion<select id="daybreakAutoFilterMode"><option value="sync" selected>Tempo sync</option><option value="free">Free rate</option><option value="envelope">Input envelope</option></select></label>
+                    <label class="auto-filter-depth">Depth <span id="daybreakAutoFilterDepthValue">38%</span><input id="daybreakAutoFilterDepth" type="range" min="0" max="100" value="38" /></label>
+                  </div>
+                  <div id="daybreakAutoFilterPanel" class="daybreak-auto-filter-panel is-off" aria-label="Daybreak Auto Filter">
+                    <label>Centre <span id="daybreakAutoFilterCenterValue">3.20 kHz</span><input id="daybreakAutoFilterCenter" type="range" min="0" max="100" value="57" /></label>
+                    <label id="daybreakAutoFilterSyncWrap" class="daybreak-auto-rate-wrap">Rate<select id="daybreakAutoFilterSubdivision"><option value="0.25">1/16</option><option value="0.5">1/8</option><option value="1">1/4</option><option value="2" selected>1/2</option><option value="4">1 bar</option><option value="8">2 bars</option></select></label>
+                    <label id="daybreakAutoFilterFreeWrap" class="daybreak-auto-rate-wrap" hidden>Rate <span id="daybreakAutoFilterRateValue">0.35 Hz</span><input id="daybreakAutoFilterRate" type="range" min="0.05" max="8" step="0.05" value="0.35" /></label>
+                    <label>Resonance <span id="daybreakAutoFilterQValue">1.4</span><input id="daybreakAutoFilterQ" type="range" min="0.1" max="16" step="0.1" value="1.4" /></label>
+                    <label>Position<select id="daybreakAutoFilterPosition"><option value="pre">Before Daybreak (into the delay)</option><option value="return" selected>Echo return only</option><option value="post">After Daybreak (echoes + fragments)</option></select></label>
+                    <label>Direction<select id="daybreakAutoFilterDirection"><option value="alternate" selected>Alternating</option><option value="up">Upward</option><option value="down">Downward</option></select></label>
+                    <div class="auto-filter-motion">
+                      <div class="auto-filter-motion-head"><strong>Filter movement</strong><output id="daybreakAutoFilterMotionText">Inactive</output></div>
+                      <div class="auto-filter-track"><i id="daybreakAutoFilterDot" class="auto-filter-dot"></i></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="db-row db-output" aria-label="Daybreak output">
+                <div class="db-group-title">Return level</div>
+                <label class="daybreak-return-control">Whole Daybreak output<strong id="daybreakReturnLevelValue">-4 dB</strong><input id="daybreakReturnLevel" type="range" min="-12" max="12" step="1" value="-4" /></label>
+                <span class="daybreak-safety">Sets how loud everything from Daybreak is in the mix: echoes and fragments together. The output safety limiter is always on.</span>
+              </div>
+              <div class="db-row db-input-setup" aria-label="Input set-up">
+                <div class="db-group-title">Input set-up</div>
+                <div class="db-input-fields">
+                  <div class="daybreak-input-routing" aria-label="Audio input routing">
+                    <label>Input device
+                      <select id="daybreakInputDevice"><option value="">Automatic / system default</option></select>
+                    </label>
+                    <label>Input channel
+                      <select id="daybreakInputChannel"><option value="auto">Automatic · first channel</option></select>
+                    </label>
+                    <button id="daybreakRefreshInputs" class="button ghost" type="button">Refresh inputs</button>
+                    <label>Input trim <strong id="daybreakInputTrimValue">0 dB</strong>
+                      <input id="daybreakInputTrim" type="range" min="-24" max="6" step="1" value="0" />
+                    </label>
+                  </div>
+                  <p id="daybreakInputSafety" class="daybreak-focus-help">Choose any laptop microphone, USB microphone or audio interface. Automatic uses one discrete input channel rather than summing a stereo pair.</p>
+                </div>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <section class="panel db-machine db-transform" aria-labelledby="dbTransformTitle">
+          <div class="db-machine-head">
+            <div class="db-machine-name">
+              <h3 id="dbTransformTitle" class="db-title">Transform</h3>
+              <p class="db-sub">Character cuts the echoes into fragments and plays them back. It sets every control in this panel.</p>
+            </div>
+          </div>
+          <div id="daybreakCharacterPanel" class="daybreak-character-panel" data-stage="dawn" aria-label="Daybreak character spectrum">
+            <div class="daybreak-character-copy">
+              <strong id="daybreakCharacterName">Total Dawn</strong>
+              <p id="daybreakCharacterDescription">No fragments. You hear the echoes just as the Echo panel makes them.</p>
+            </div>
+            <label class="daybreak-character-control">Character
+              <input id="daybreakCharacter" type="range" min="0" max="100" step="1" value="0" />
+              <span class="daybreak-spectrum-labels"><span>Dawn</span><span>Daybreak</span><span>Fracture</span><span>Rupture</span><span>Collapse</span></span>
+            </label>
+          </div>
+          <p id="expCharacterReadout" class="db-readout"></p>
+
+          <details id="daybreakTransformMore" class="transform-details db-more" data-fold="transform">
+            <summary><span class="db-more-label">More</span><span class="db-more-list">Fine controls · Reset tweaks · Repeatable</span><span id="daybreakTweakNote" class="db-tweak-note" hidden></span></summary>
+            <div class="transform-inner db-more-body">
+              <div class="daybreak-transform-bar">
+                <p id="daybreakLayerNote" class="daybreak-layer-note">The fragment layer is off. Raise Character above Total Dawn, or tick <b>Enable fragment layer</b> below.</p>
+                <p class="db-tweak-help">Move any control here and it becomes your tweak: a nudge that still rides along when Character moves.</p>
+                <button id="daybreakResetTweaks" class="button ghost" type="button" disabled>Reset tweaks</button>
+                <label class="toggle-row db-repeatable" title="Same input and settings give the same fragments every time the delay starts"><input id="daybreakRepeatable" type="checkbox" /> Repeatable</label>
+              </div>
+              <label class="transform-mix-control">Transform mix
+                <strong id="transformMixValue">0%</strong>
+                <input id="transformMix" type="range" min="0" max="100" value="0" />
+                <p>Blends the fragments over the normal delay. At 0% the echoes are left untouched.</p>
+              </label>
+              <div class="transform-actions">
+                <label class="toggle-row"><input id="fragmentLayerCheck" type="checkbox" /> Enable fragment layer</label>
+                <button id="daybreakCaptureBtn" class="button" disabled>Trigger fragment</button>
+                <label class="toggle-row"><input id="daybreakFreeze" type="checkbox" /> Freeze recent sound</label>
+              </div>
+              <div class="control-grid daybreak-fragment-routing">
+                <label>Feed into echoes <span id="fragmentFeedValue">0%</span><input id="fragmentFeed" type="range" min="0" max="100" step="1" value="0" /></label>
+                <label>Capture from<select id="fragmentSource"><option value="input">Input only</option><option value="both">Input + echoes</option></select></label>
+                <label class="toggle-row"><input id="fragmentLock" type="checkbox" /> Lock fragments to tempo (1/16)</label>
+              </div>
+              <div class="control-grid">
+                <label>Fragment size <span id="grainSizeValue">350 ms</span>
+                  <input id="grainSize" type="range" min="80" max="1800" step="10" value="350" />
+                </label>
+                <label>Activity <span id="grainDensityValue">18 / min</span>
+                  <input id="grainDensity" type="range" min="2" max="90" step="1" value="18" />
+                </label>
+                <label>Scatter <span id="grainScatterValue">35%</span>
+                  <input id="grainScatter" type="range" min="0" max="100" step="1" value="35" />
+                </label>
+                <label>Pitch variation <span id="grainPitchValue">±7 st</span>
+                  <input id="grainPitch" type="range" min="0" max="24" step="1" value="7" />
+                </label>
+                <label>Stereo movement <span id="grainStereoValue">70%</span>
+                  <input id="grainStereo" type="range" min="0" max="100" step="1" value="70" />
+                </label>
+                <label>Tape colour <span id="grainColourValue">45%</span>
+                  <input id="grainColour" type="range" min="0" max="100" step="1" value="45" />
+                </label>
+                <label class="toggle-row"><input id="grainReverse" type="checkbox" /> Allow reverse fragments</label>
+              </div>
+              <section class="daybreak-extreme-panel" aria-label="Daybreak rupture controls">
+                <div class="daybreak-extreme-head"><div><h3>Extreme behaviours</h3></div><span>Fine control beneath Character</span></div>
+                <div class="control-grid daybreak-extreme-grid">
+                  <label>Shred / stutter <span id="grainShredValue">18%</span><input id="grainShred" type="range" min="0" max="100" step="1" value="18" /></label>
+                  <label>Digital crush <span id="grainCrushValue">6%</span><input id="grainCrush" type="range" min="0" max="100" step="1" value="6" /></label>
+                  <label>Ring modulation <span id="grainRingValue">4%</span><input id="grainRing" type="range" min="0" max="100" step="1" value="4" /></label>
+                  <label>Burst multiplicity <span id="grainBurstValue">1 voice</span><input id="grainBurst" type="range" min="1" max="6" step="1" value="1" /></label>
+                </div>
+                <p>These controls can push Daybreak far beyond Character. The output limiter stays on.</p>
+              </section>
+            </div>
+          </details>
+        </section>
       </article>
     </section>
 
@@ -5598,7 +5912,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   </main>
 
   <footer>
-    <span>Shmung Machine · EXP 0.3.34 Corrections</span>
+    <span>Shmung Machine · EXP 0.3.35 Daybreak</span>
     <span>No login · no cloud upload · audio remains on the device</span>
   </footer>
 
@@ -5607,7 +5921,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   <script>
 (() => {
   "use strict";
-  const SHMUNG_VERSION = "Shmung Machine EXP 0.3.34 Corrections"; /* EXP 0.3.34 B9: one version label everywhere */
+  const SHMUNG_VERSION = "Shmung Machine EXP 0.3.35 Daybreak"; /* EXP 0.3.34 B9: one version label everywhere */
 
   const $ = (id) => document.getElementById(id);
   const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -8284,7 +8598,10 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
         return;
       }
       const dot=$("daybreakAutoFilterDot"),text=$("daybreakAutoFilterMotionText");
-      if(dot&&text){
+      if(dot&&text&&$("daybreakEchoMore")?.open===false){db.autoFilterDotIdle=false;}
+      else if(dot&&text&&!db.autoFilterEnabled&&db.autoFilterDotIdle){/* already showing "Inactive" */}
+      else if(dot&&text){
+        db.autoFilterDotIdle=!db.autoFilterEnabled;
         let position=.5;
         if(db.autoFilterEnabled){
           if(db.autoFilterMode==="envelope")position=clamp(db.autoFilterEnvelope,0,1);
@@ -8299,94 +8616,129 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   }
 
   const expFragmentEvents=[];
-  /* EXP 0.3.15 — Inside the echoes: echo train on top, fragments drawn as their real waveform shapes.
-     x = time (last 6 s, NOW at the right), y = pitch shift, shape = the captured audio's envelope,
-     colour = forward / reverse / stutter, thin arc = where in the recent past the fragment was taken from. */
+  /* EXP 0.3.35 A2 — Inside the echoes: the REAL sound, not a model.
+     One analyser (db.viewAnalyser) hears what goes into the delay plus the echo return. Each frame takes one reading, keeps the
+     loudest moment of every 10 ms in a small ring, and draws the last few seconds with NOW on the right. So every repeat appears
+     as it happens and shrinks as it decays. The numbered marks are one Time apart: a sound returns each time it slides past a mark,
+     and each mark is as strong as Feedback says that repeat should be. Fragments get a second lane only while Transform is in use.
+     Kept cheap for slow laptops (A1): about 30 frames a second at most, nothing read from the page layout per frame, Look colours
+     cached, no drawing while the tab, the page or the picture is out of sight or while nothing has changed, and a slow redraw
+     (twice a second) when the device asks for reduced motion. */
   function startExpDaybreakVisual(){
-    const canvas=$('expEchoCanvas'),g=canvas.getContext('2d');let last=0;
-    const H=260;
+    const canvas=$('expEchoCanvas'),view=$('expDaybreakView'),page=$('tab-daybreak'),g=canvas.getContext('2d');
+    const BIN=.01,N=1200,hist=new Float32Array(N),FLOOR_DB=-42;
+    let lastBin=-1,buf=null,lastFrame=0,lastPaint=0,width=canvas.clientWidth||0,mode='',col=null,grad=null,sig='',lastLoud=-99,onScreen=true,text={},toneSig='';
+    const reduce=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+    const stale=()=>{col=null;grad=null;sig='';toneSig='';};
+    if(window.ResizeObserver)new ResizeObserver(entries=>{width=entries[0].contentRect.width;grad=null;sig='';}).observe(canvas);
+    else addEventListener('resize',()=>{width=canvas.clientWidth;grad=null;sig='';});
+    if(window.IntersectionObserver)new IntersectionObserver(entries=>{onScreen=entries[entries.length-1].isIntersecting;sig='';}).observe(view);
+    new MutationObserver(stale).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});
+    const setText=(id,value)=>{if(text[id]!==value){text[id]=value;const el=$(id);if(el)el.textContent=value;}};
+    const solid=value=>{g.fillStyle='#888';g.fillStyle=value||'#888';return g.fillStyle;};
+    const rgba=(hex,a)=>/^#[0-9a-f]{6}$/i.test(hex)?`rgba(${parseInt(hex.slice(1,3),16)},${parseInt(hex.slice(3,5),16)},${parseInt(hex.slice(5,7),16)},${a})`:hex;
+    const readColours=()=>{const css=getComputedStyle(page),v=n=>css.getPropertyValue(n).trim();
+      col={ink:solid(v('--s-strong')||v('--ink')),muted:solid(v('--muted')),mark:solid(v('--gold')||v('--module')),fwd:solid(v('--c-blue')||v('--teal')),rev:solid(v('--c-violet')||v('--purple')),stut:solid(v('--c-orange')||v('--coral')),band:solid(v('--c-pink')||v('--coral')),warm:solid(v('--c-orange')||v('--coral')),font:getComputedStyle(document.body).fontFamily||'sans-serif'};};
+    const height=v=>{if(v<=0)return 0;const d=20*Math.log10(v);return d<=FLOOR_DB?0:Math.min(1,(d-FLOOR_DB)/-FLOOR_DB);};
+    const drawTone=(db,ratio)=>{
+      const c=$('expToneCanvas');if(!c)return;const w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
+      if(c.width!==Math.round(w*ratio)||c.height!==Math.round(h*ratio)){c.width=Math.round(w*ratio);c.height=Math.round(h*ratio);}
+      const t=c.getContext('2d');t.setTransform(ratio,0,0,ratio,0,0);t.clearRect(0,0,w,h);
+      const yOf=d=>4+clamp((12-d)/48,0,1)*(h-8),fs=state.ctx?.sampleRate||48000;
+      t.strokeStyle=col.ink;t.globalAlpha=.16;t.lineWidth=1;t.beginPath();t.moveTo(0,yOf(0));t.lineTo(w,yOf(0));t.stroke();
+      t.globalAlpha=.9;t.lineWidth=1.4;t.beginPath();for(let i=0;i<=60;i++){const f=20*Math.pow(1000,i/60),y=yOf(20*Math.log10(Math.max(1e-5,daybreakToneResponse(f))));i?t.lineTo(w*i/60,y):t.moveTo(w*i/60,y);}t.stroke();
+      if(db.autoFilterEnabled){const type=db.autoFilterType||'lowpass',centre=clamp(db.autoFilterCenter,80,16000),q=clamp(db.autoFilterQ,.1,16);t.globalAlpha=.6;t.lineWidth=1;t.strokeStyle=col.warm;t.setLineDash([2,3]);t.beginPath();for(let i=0;i<=60;i++){const f=20*Math.pow(1000,i/60),y=yOf(20*Math.log10(Math.max(1e-5,biquadMag(type,centre,q,f,fs))));i?t.lineTo(w*i/60,y):t.moveTo(w*i/60,y);}t.stroke();t.setLineDash([]);}
+      t.globalAlpha=1;
+    };
     const tick=timestamp=>{
       requestAnimationFrame(tick);
-      if(document.hidden||!$('tab-daybreak').classList.contains('active')||timestamp-last<33)return;
-      last=timestamp;
-      const db=state.daybreak,now=state.ctx?.currentTime||0,delay=daybreakDelaySeconds(),feedback=db.effectiveFeedback??daybreakFeedbackGainFromControl(db.feedback);
-      // limiter light
-      const led=$('daybreakLimitLed');if(led){const red=db.outputLimiter?Number(db.outputLimiter.reduction)||0:0;led.classList.toggle('on',red<-1);led.classList.toggle('hot',red<-6);}
-      const rect=canvas.getBoundingClientRect();if(!rect.width)return;
-      const ratio=Math.min(window.devicePixelRatio||1,2),w=rect.width,h=H;
-      if(canvas.width!==Math.round(w*ratio)||canvas.height!==h*ratio){canvas.width=Math.round(w*ratio);canvas.height=h*ratio;}
+      if(document.hidden||timestamp-lastFrame<32||!page.classList.contains('active'))return;
+      lastFrame=timestamp;
+      const db=state.daybreak,ctx=state.ctx,now=ctx?ctx.currentTime:0;
+      // limiter light (sits on Echo level, so it runs even when the picture is scrolled away)
+      const led=$('daybreakLimitLed');if(led){const red=db.outputLimiter?Number(db.outputLimiter.reduction)||0:0,on=red<-1,hot=red<-6;if(led._on!==on||led._hot!==hot){led._on=on;led._hot=hot;led.classList.toggle('on',on);led.classList.toggle('hot',hot);}}
+      if(!onScreen||!width)return;
+      // ---- hear: one reading per frame ----
+      const cur=Math.floor(now/BIN),an=db.viewAnalyser;
+      if(an&&ctx.state==='running'){
+        if(!buf||buf.length!==an.fftSize)buf=new Float32Array(an.fftSize);
+        an.getFloatTimeDomainData(buf);
+        const per=Math.max(1,Math.round(ctx.sampleRate*BIN)),fresh=lastBin<0?0:cur-lastBin,bins=Math.min(fresh,Math.floor(buf.length/per));
+        if(fresh>N)hist.fill(0);else for(let b=lastBin+1;b<=cur-bins;b++)hist[b%N]=0;   // a stretch we never heard (a very slow frame) stays empty rather than guessed
+        for(let k=0;k<bins;k++){const end=buf.length-k*per;let peak=0;for(let i=end-per;i<end;i++){const a=buf[i]<0?-buf[i]:buf[i];if(a>peak)peak=a;}hist[(cur-k)%N]=peak;if(peak>.008)lastLoud=now;}
+        lastBin=cur;
+      }
+      // ---- what are we showing ----
+      const delay=daybreakDelaySeconds(),feedback=db.effectiveFeedback??daybreakFeedbackGainFromControl(db.feedback),running=!!db.delayEnabled,holding=!!(db.hold&&running);
+      const transform=!!(db.fragmentLayer&&db.transformMix>.001),phone=width<520,span=phone?4:6;
+      for(let i=expFragmentEvents.length-1;i>=0;i--)if(now-expFragmentEvents[i].when>span+.6)expFragmentEvents.splice(i,1);
+      const nextMode=transform?'transform':'echo',h=transform?236:124;
+      if(nextMode!==mode){mode=nextMode;view.dataset.mode=mode;canvas.style.setProperty('--echo-h',h+'px');const key=$('expFragmentKey');if(key)key.hidden=!transform;sig='';}
+      const lively=now-lastLoud<span+.3||(transform&&expFragmentEvents.length>0);
+      setText('expEchoSummary',`${Math.round(delay*1000)} ms apart · ${holding?'Holding':running?'Running':'Stopped'}`);
+      setText('expEchoHint',!running?'Start the delay, then play or press Test sound.':holding?'Holding. The same echoes go round until you let go of Hold.':lively?'Each bump is your sound or one of its echoes. The marks are one Time apart.':'Listening. Play something, or press Test sound.');
+      const lastFragment=expFragmentEvents.length?expFragmentEvents[expFragmentEvents.length-1]:null;
+      setText('expCharacterReadout',transform?`Fragments about ${Math.round(db.fragmentMs)} ms long, around ${Math.round(db.density)} a minute.${lastFragment&&now>=lastFragment.when?` Last one: ${lastFragment.stutter?'a stutter':lastFragment.reverse?'backwards':'forwards'}${Math.abs(lastFragment.pitch)>=.5?`, ${lastFragment.pitch>0?'up':'down'} ${Math.abs(lastFragment.pitch).toFixed(0)} semitone${Math.abs(lastFragment.pitch).toFixed(0)==='1'?'':'s'}`:''}.`:''}`:'');
+      if(!col)readColours();
+      const ratio=Math.min(window.devicePixelRatio||1,2);
+      // repeat tone curve lives in the Echo panel's More fold: redrawn only when a tone setting changes and the fold is open
+      if($('daybreakEchoMore')?.open){const ts=`${db.hpfHz}|${db.lpfHz}|${db.toneRes}|${db.toneSlope}|${db.autoFilterEnabled}|${db.autoFilterType}|${db.autoFilterCenter}|${db.autoFilterQ}|${holding}`;if(ts!==toneSig){toneSig=ts;drawTone(db,ratio);}}else toneSig='';
+      const nowSig=`${Math.round(width)}|${mode}|${Math.round(delay*1000)}|${Math.round(feedback*200)}|${holding}|${running}|${ratio}`;
+      if(nowSig===sig&&(!lively||(reduce.matches&&timestamp-lastPaint<500)))return;   // nothing new to show
+      sig=nowSig;lastPaint=timestamp;
+      // ---- draw ----
+      const w=width;
+      if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);}
       g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,w,h);
-      const css=getComputedStyle(document.documentElement),cv=n=>css.getPropertyValue(n).trim();
-      const ink=cv('--s-strong')||cv('--ink'),muted=cv('--muted'),fwd=cv('--c-blue')||cv('--teal'),rev=cv('--c-violet')||cv('--purple'),stut=cv('--c-orange')||cv('--coral'),band=cv('--c-pink')||cv('--coral'),echo=cv('--c-teal')||cv('--teal'),hot=cv('--c-red')||cv('--coral');
-      const left=34,right=w-150,laneW=right-left;
-      g.font='600 10px system-ui,sans-serif';g.textBaseline='alphabetic';
-      // ---- echo train ----
-      g.fillStyle=muted;g.fillText('ECHOES',8,14);
-      const holding=db.hold&&db.delayEnabled,span=Math.max(2,delay*8),base=58;
-      g.strokeStyle=ink;g.globalAlpha=.12;g.beginPath();g.moveTo(left,base);g.lineTo(right,base);g.stroke();g.globalAlpha=1;
-      // repeat-tone response: how much the resonance lifts each repeat
-      let tonePeakDb=-99,tonePeakF=1000;const tonePts=[];for(let i=0;i<=60;i++){const f=20*Math.pow(1000,i/60),m=daybreakToneResponse(f),dbv=20*Math.log10(Math.max(1e-5,m));tonePts.push(dbv);if(dbv>tonePeakDb){tonePeakDb=dbv;tonePeakF=f;}}
-      const ringAmt=clamp((tonePeakDb-.5)/9,0,1);
-      for(let i=1;i<=8;i++){
-        const x=left+laneW*i*delay/span;if(x>right)break;
-        const amp=Math.min(1,(holding?1:Math.pow(feedback,i-1))*Math.max(.35,db.mix)*1.25),hh=40*amp;
-        g.fillStyle=holding?hot:echo;g.globalAlpha=db.delayEnabled?.25+.7*amp:.18;
-        g.strokeStyle=holding?hot:echo;g.lineWidth=1;g.globalAlpha=db.delayEnabled?.2+.5*amp:.15;g.beginPath();g.moveTo(x-6,base);g.quadraticCurveTo(x,base-hh*2.1,x+6,base);if(ringAmt>.02){const rl=Math.min(laneW*delay/span-10,10+ringAmt*34),cyc=3+ringAmt*5;for(let k=0;k<=36;k++){const t=k/36,yy=base-Math.sin(t*cyc*2*Math.PI)*Math.exp(-t*3.2)*hh*.9*ringAmt;g.lineTo(x+6+t*rl,yy);}}g.stroke();
+      const left=phone?8:14,right=w-(phone?10:16),laneW=right-left,pxSec=laneW/span,cy=50,half=40,rule=100;
+      canvas.dataset.lane=`${left},${right},${span},${cy},${half}`;
+      if(!grad){grad=g.createLinearGradient(left,0,right,0);grad.addColorStop(0,rgba(col.ink,.2));grad.addColorStop(.55,rgba(col.ink,.62));grad.addColorStop(1,rgba(col.ink,.96));}
+      g.lineWidth=1;g.textBaseline='alphabetic';g.font=`500 12px ${col.font}`;
+      // marks: one Time apart, counted back from now; strength = how loud Feedback says that repeat is
+      const gap=delay*pxSec,every=gap>=5?1:Math.ceil(5/Math.max(.2,gap));
+      g.strokeStyle=col.ink;g.globalAlpha=.16;g.beginPath();g.moveTo(left,rule+.5);g.lineTo(right,rule+.5);g.stroke();
+      g.textAlign='center';
+      for(let k=every;k<400;k+=every){
+        const x=Math.round(right-k*gap)+.5;if(x<left)break;
+        const level=holding?1:Math.pow(feedback,k-1),a=running?.2+.8*Math.min(1,level):.22;
+        g.globalAlpha=a;g.strokeStyle=col.mark;g.beginPath();g.moveTo(x,rule-5);g.lineTo(x,rule+6);g.stroke();
+        g.globalAlpha=a*.16;g.beginPath();g.moveTo(x,cy-half);g.lineTo(x,rule-5);g.stroke();
+        if(gap>=18&&every===1){g.globalAlpha=Math.max(.45,a);g.fillStyle=col.mark;g.fillText(String(k),x,rule+20);}
       }
-      g.globalAlpha=1;g.fillStyle=muted;
-      g.fillText(holding?'HOLD ∞':`${Math.round(feedback*100)}% loop · ${Math.round(delay*1000)} ms`,right-150,14);
-      // ---- repeat tone panel ----
-      {const tx=right+14,tw=w-tx-8,ty=4,th=62,yOf=d=>ty+16+clamp((12-d)/48,0,1)*(th-16);
-        g.fillStyle=muted;g.font='600 10px system-ui,sans-serif';g.fillText('REPEAT TONE',tx,ty+8);
-        g.strokeStyle=ink;g.globalAlpha=.12;g.beginPath();g.moveTo(tx,yOf(0));g.lineTo(tx+tw,yOf(0));g.stroke();
-        g.globalAlpha=.75;g.strokeStyle=echo;g.lineWidth=1.1;g.beginPath();tonePts.forEach((d,i)=>{const xx=tx+tw*i/60;i?g.lineTo(xx,yOf(d)):g.moveTo(xx,yOf(d));});g.stroke();g.lineWidth=1;
-        if(db.autoFilterEnabled){const fs=state.ctx?.sampleRate||48000,at=db.autoFilterType||'lowpass',ac=clamp(db.autoFilterCenter,80,16000),aq=at==='bandpass'?clamp(db.autoFilterQ,.1,16):clamp(db.autoFilterQ,.1,16);g.globalAlpha=.4;g.setLineDash([2,3]);g.strokeStyle=cv('--c-orange')||hot;g.beginPath();for(let i=0;i<=60;i++){const f=20*Math.pow(1000,i/60),dd=20*Math.log10(Math.max(1e-5,biquadMag(at,ac,aq,f,fs)));const xx=tx+tw*i/60;i?g.lineTo(xx,yOf(dd)):g.moveTo(xx,yOf(dd));}g.stroke();g.setLineDash([]);}
-        if(tonePeakDb>.8){const px=tx+tw*Math.log(tonePeakF/20)/Math.log(1000);g.globalAlpha=.9;g.fillStyle=echo;g.beginPath();g.arc(px,yOf(tonePeakDb),2.4,0,Math.PI*2);g.fill();g.fillStyle=muted;g.font='9px system-ui,sans-serif';g.fillText(`+${tonePeakDb.toFixed(1)} dB`,px>tx+tw*.6?px-40:px+5,Math.max(ty+22,yOf(tonePeakDb)+3));}
-        g.globalAlpha=.5;g.fillStyle=muted;g.font='8px system-ui,sans-serif';g.fillText('20 Hz',tx,ty+th+9);g.fillText('20k',tx+tw-14,ty+th+9);g.globalAlpha=1;}
-      // ---- fragment lane ----
-      const top=92,bottom=h-14,mid=(top+bottom)/2,pxSt=(bottom-top)/2/24;
-      g.fillStyle=muted;g.fillText('FRAGMENTS',8,top-6);
-      g.font='9px system-ui,sans-serif';
-      for(const st of [24,12,0,-12,-24]){const y=mid-st*pxSt;g.strokeStyle=ink;g.globalAlpha=st===0?.22:.08;g.setLineDash(st===0?[]:[2,4]);g.beginPath();g.moveTo(left,y);g.lineTo(right,y);g.stroke();g.setLineDash([]);g.globalAlpha=.55;g.fillStyle=muted;g.fillText(st>0?`+${st}`:String(st),8,y+3);}
-      g.globalAlpha=.35;g.strokeStyle=ink;g.beginPath();g.moveTo(right,top-2);g.lineTo(right,bottom);g.stroke();g.globalAlpha=.6;g.fillStyle=muted;g.fillText('NOW',right-22,bottom+9);
-      g.globalAlpha=1;
-      for(let i=expFragmentEvents.length-1;i>=0;i--)if(now-expFragmentEvents[i].when>6.5)expFragmentEvents.splice(i,1);
-      const shapePts=(ev,x0,x1,amp)=>{const env=ev.env||[],n=env.length||1,reps=ev.stutter?Math.max(1,Math.min(14,Math.round(1/Math.max(.07,ev.loopFrac||1)))):1,pts=[];for(let k=0;k<=64;k++){const t=k/64,xx=x0+(x1-x0)*t;let e;if(ev.stutter){const local=(t*reps)%1;e=(env[Math.min(n-1,Math.floor(local*(ev.loopFrac||1)*n))]||0)*(1-.55*local);}else{e=env[Math.min(n-1,Math.floor(t*n))]||0;}const edge=Math.min(1,t*16,(1-t)*16);pts.push([xx,Math.max(.08,e)*amp*edge]);}return pts;};
-      const fillShape=(pts,cy)=>{g.beginPath();g.moveTo(pts[0][0],cy);for(const [xx,a] of pts)g.lineTo(xx,cy-a);for(let k=pts.length-1;k>=0;k--)g.lineTo(pts[k][0],cy+pts[k][1]);g.closePath();};
-      const pxSec=laneW/6;let latest=null,shown=0;
-      for(const ev of expFragmentEvents){
-        const age=now-ev.when;if(age<-.05)continue;latest=ev;
-        const dur=Math.max(.03,ev.duration),x0=right-age*pxSec,x1=Math.min(right,x0+dur*pxSec),cy=mid-clamp(ev.pitch,-24,24)*pxSt;
-        if(x1<left)continue;
-        const playing=age>=0&&age<=dur,fade=playing?1:Math.max(.12,1-(age-dur)/5);
-        const col=ev.stutter?stut:ev.band?band:ev.reverse?rev:fwd;
-        // where it came from
-        const srcX=right-(age+ev.sourceAgo)*pxSec;
-        shown++;if(age<2.5&&srcX>left-40){g.strokeStyle=col;g.globalAlpha=.1*fade;g.setLineDash([2,4]);g.beginPath();g.moveTo(Math.max(left,srcX),bottom);g.quadraticCurveTo((Math.max(left,srcX)+x0)/2,bottom-4,x0,cy);g.stroke();g.setLineDash([]);}
-        // waveform silhouette — the captured audio's real envelope
-        const amp=(7+13*(ev.level??.6)),pts=shapePts(ev,x0,x1,amp);
-        g.strokeStyle=col;g.lineWidth=playing?1.25:.85;g.globalAlpha=(playing?.85:.42)*fade;fillShape(pts,cy);g.stroke();g.lineWidth=1;
-        if(playing){g.globalAlpha=.5;g.strokeStyle=ink;const px=x0+(x1-x0)*Math.min(1,age/dur);g.beginPath();g.moveTo(px,cy-amp-2);g.lineTo(px,cy+amp+2);g.stroke();}
+      g.globalAlpha=.7;g.strokeStyle=col.ink;g.beginPath();g.moveTo(Math.round(right)+.5,cy-half);g.lineTo(Math.round(right)+.5,rule+6);g.stroke();
+      g.textAlign='right';g.globalAlpha=.85;g.fillStyle=col.muted;if(gap>=44||every>1)g.fillText('now',right-5,rule+20);
+      // the sound itself
+      g.globalAlpha=.16;g.strokeStyle=col.ink;g.beginPath();g.moveTo(left,cy+.5);g.lineTo(right,cy+.5);g.stroke();
+      if(lastBin>=0&&lively){
+        const count=Math.min(N-2,Math.ceil(span/BIN)),pxBin=pxSec*BIN,slide=(now/BIN-cur)*pxBin,ys=[];let any=false;
+        for(let i=0;i<=count;i++){const v=height(hist[(((lastBin-i)%N)+N)%N])*half;ys.push(v);if(v>0)any=true;}
+        if(any){g.globalAlpha=1;g.fillStyle=grad;g.beginPath();g.moveTo(right,cy);
+          for(let i=0;i<=count;i++){const x=right-(cur-lastBin+i)*pxBin-slide;if(x<left)break;g.lineTo(x,cy-Math.max(.5,ys[i]));}
+          for(let i=count;i>=0;i--){const x=right-(cur-lastBin+i)*pxBin-slide;if(x<left)continue;g.lineTo(x,cy+Math.max(.5,ys[i]));}
+          g.closePath();g.fill();}
+      }
+      g.textAlign='left';
+      if(transform){
+        // ---- fragments: same clock as the echoes above; up and down is pitch ----
+        const top=132,bottom=h-8,mid=(top+bottom)/2,pxSt=(bottom-top)/2/26;
+        g.globalAlpha=.9;g.fillStyle=col.muted;g.fillText('Echoes',left,14);g.fillText('Fragments',left,top+4);
+        for(const st of [12,0,-12]){const y=Math.round(mid-st*pxSt)+.5;g.strokeStyle=col.ink;g.globalAlpha=st===0?.16:.08;g.setLineDash(st===0?[]:[2,5]);g.beginPath();g.moveTo(left,y);g.lineTo(right,y);g.stroke();}
+        g.setLineDash([]);g.globalAlpha=.7;g.strokeStyle=col.ink;g.beginPath();g.moveTo(Math.round(right)+.5,top+10);g.lineTo(Math.round(right)+.5,bottom);g.stroke();
+        const first=Math.max(0,expFragmentEvents.length-48);
+        for(let n=first;n<expFragmentEvents.length;n++){
+          const ev=expFragmentEvents[n],age=now-ev.when;if(age<-.02)continue;
+          const dur=Math.max(.03,ev.duration),x0=right-age*pxSec,x1=Math.min(right,x0+dur*pxSec);if(x1<left)continue;
+          const y=mid-clamp(ev.pitch,-24,24)*pxSt,playing=age<=dur,fade=playing?1:Math.max(.16,1-(age-dur)/(span*.8)),colour=ev.stutter?col.stut:ev.band?col.band:ev.reverse?col.rev:col.fwd;
+          const env=ev.env||[],m=env.length||1,amp=7+11*(ev.level??.6),reps=ev.stutter?Math.max(1,Math.min(12,Math.round(1/Math.max(.08,ev.loopFrac||1)))):1,steps=Math.max(6,Math.min(28,Math.round((x1-x0)/3))),xa=Math.max(left,x0),ta=(xa-x0)/Math.max(1,x1-x0),ups=[];
+          for(let s=0;s<=steps;s++){const t=ta+(1-ta)*s/steps;let e;if(ev.stutter){const local=(t*reps)%1;e=(env[Math.min(m-1,Math.floor(local*(ev.loopFrac||1)*m))]||0)*(1-.5*local);}else e=env[Math.min(m-1,Math.floor(t*m))]||0;ups.push(Math.max(.22,e)*amp*Math.min(1,t*14,(1-t)*14+.15));}
+          g.beginPath();g.moveTo(xa,y);for(let s=0;s<=steps;s++)g.lineTo(xa+(x1-xa)*s/steps,y-ups[s]);for(let s=steps;s>=0;s--)g.lineTo(xa+(x1-xa)*s/steps,y+ups[s]);g.closePath();
+          g.fillStyle=colour;g.globalAlpha=(playing?.78:.4)*fade;g.fill();
+        }
       }
       g.globalAlpha=1;
-      // ---- last gesture, enlarged ----
-      const bx=right+14,bw=w-bx-8,by=top-2,bh=bottom-by;
-      g.strokeStyle=ink;g.globalAlpha=.15;g.strokeRect(bx,by,bw,bh);g.globalAlpha=1;g.fillStyle=muted;g.font='600 10px system-ui,sans-serif';g.fillText('LAST GESTURE',bx,by-6);
-      if(latest&&latest.env){
-        const ev=latest,col=ev.stutter?stut:ev.band?band:ev.reverse?rev:fwd,cy=by+bh*.42,amp=bh*.3,n=ev.env.length,age=now-ev.when,fresh=Math.max(.35,1-age/3);
-        g.strokeStyle=col;g.lineWidth=1.1;g.globalAlpha=.75*fresh;fillShape(shapePts(ev,bx+6,bx+bw-6,amp),cy);g.stroke();g.lineWidth=1;g.globalAlpha=.18*fresh;g.beginPath();g.moveTo(bx+6,cy);g.lineTo(bx+bw-6,cy);g.stroke();
-        if(ev.reverse){g.globalAlpha=.55;g.fillStyle=muted;g.fillText('reversed',bx+6,by+14);}
-        g.globalAlpha=1;g.fillStyle=ink;g.font='600 10px system-ui,sans-serif';
-        const lines=[`${ev.reverse?'Reverse':'Forward'}${ev.stutter?' · stutter':''}${ev.band?' · band':''}`,`${ev.pitch>0?'+':''}${ev.pitch.toFixed(1)} st · ${Math.round(ev.duration*1000)} ms`,`Pan ${Math.abs(ev.pan)<.05?'C':(ev.pan<0?'L':'R')+Math.round(Math.abs(ev.pan)*100)} · from ${ev.sourceAgo.toFixed(1)} s ago`];
-        lines.forEach((t,i)=>{g.globalAlpha=i?.55:.8;g.fillText(t,bx+4,by+bh*.76+i*13);});
-      }else{g.globalAlpha=.6;g.fillStyle=muted;g.font='10px system-ui,sans-serif';g.fillText(db.fragmentLayer?(db.delayEnabled?'Waiting for a fragment…':'Start the delay'):'Fragment layer off',bx+4,by+bh/2);}
-      g.globalAlpha=1;
-      $('expEchoSummary').textContent=`${Math.round(delay*1000)} ms · ${holding?'Holding':db.delayEnabled?'Running':'Stopped'}`;
-      const stage=daybreakCharacterStage(db.character);
-      $('expCharacterReadout').textContent=`${stage.name} · ${Math.round(db.character*100)}% — ${db.fragmentLayer?`${db.fragmentMs} ms fragments · about ${Math.round(db.density)} gestures/min`:'pure filtered echoes'}`;
     };requestAnimationFrame(tick);
   }
-  function daybreakCharacterStage(value=state.daybreak.character){const v=clamp(Number(value)||0,0,1);if(v<.025)return{name:"Total Dawn",key:"dawn",description:"Pure filtered delay. Fragment, filter-motion and rupture layers are inactive."};if(v<.18)return{name:"Dawn",key:"dawn",description:"Barely-there widening, darker echoes and rare fragments."};if(v<.46)return{name:"Daybreak",key:"daybreak",description:"Soft fragmentation moving around a clearly audible musical delay."};if(v<.72)return{name:"Fracture",key:"fracture",description:"Rhythmic cuts, pitch displacement, reverse gestures and stereo scatter."};if(v<.91)return{name:"Rupture",key:"rupture",description:"Dense stutters, saturated echoes and aggressive spatial movement."};return{name:"Collapse",key:"collapse",description:"Maximum controlled glitch: rapid bursts, reverse shards and strongly coloured repeats."};}
+  function daybreakCharacterStage(value=state.daybreak.character){const v=clamp(Number(value)||0,0,1);/* Batch 2a A7: Character changes the fragment layer only, so each stage describes the fragments and nothing else. */if(v<.025)return{name:"Total Dawn",key:"dawn",description:"No fragments. You hear the echoes just as the Echo panel makes them."};if(v<.18)return{name:"Dawn",key:"dawn",description:"Now and then a long, quiet piece of your sound is played again over the echoes."};if(v<.46)return{name:"Daybreak",key:"daybreak",description:"Fragments come more often. They start to change pitch and drift between left and right."};if(v<.72)return{name:"Fracture",key:"fracture",description:"Shorter fragments, some played backwards, jump to new pitches and scatter across the speakers."};if(v<.91)return{name:"Rupture",key:"rupture",description:"Short fragments arrive in quick bursts: stuttering, gritty and thrown from side to side."};return{name:"Collapse",key:"collapse",description:"As far as it goes. Tiny fragments pile up several at a time, stuttering, backwards and heavily crushed."};}
   function syncDaybreakControls(){
     const db=state.daybreak;
     if($("daybreakInputTrim"))$("daybreakInputTrim").value=Math.round(clamp(db.inputTrimDb??0,-24,6));
@@ -8609,6 +8961,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
       db.processor=c.createScriptProcessor(1024,1,1);
       db.processor.onaudioprocess=ev=>{const input=ev.inputBuffer.getChannelData(0);let sum=0;for(let i=0;i<input.length;i++)sum+=input[i]*input[i];writeDaybreakRing(input,Math.sqrt(sum/Math.max(1,input.length)));};
     }
+    /* A2: the picture hears what goes into the delay and (in connectDaybreakTail) the echo return */db.viewAnalyser=c.createAnalyser();db.viewAnalyser.fftSize=8192;db.viewAnalyser.smoothingTimeConstant=0;db.delayInputGain.connect(db.viewAnalyser);
     db.captureEchoGain.connect(db.processor);db.delayInputGain.connect(db.processor).connect(db.zeroGain).connect(c.destination);
     connectDaybreakTail();connectMixerEffectSends();applyDaybreakCharacter(db.character,{writeParameters:false});updateDaybreakGraph();
   }
@@ -8631,7 +8984,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     db.delayNode.connect(db.feedbackHPF).connect(db.feedbackLPF).connect(db.feedbackHPF2).connect(db.feedbackLPF2).connect(db.feedbackSaturatorPre).connect(db.feedbackSaturator);
     db.feedbackSaturator.connect(db.feedbackGain).connect(db.delayNode);
     db.feedbackSaturator.connect(db.autoFilterReturn).connect(db.wetGain);
-    db.stereoChain=daybreakStereoChain(c,db.wetGain,db.outputBus);
+    db.stereoChain=daybreakStereoChain(c,db.wetGain,db.outputBus);if(db.viewAnalyser)db.wetGain.connect(db.viewAnalyser);
     db.echoEnvAnalyser=c.createAnalyser();db.echoEnvAnalyser.fftSize=512;db.feedbackSaturator.connect(db.echoEnvAnalyser);
     if(db.captureEchoGain)db.feedbackSaturator.connect(db.captureEchoGain);
     if(db.fragmentFeed)db.fragmentFeed.connect(db.delayNode);
@@ -9762,7 +10115,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     document.querySelectorAll(".daybreak-auto-core,#daybreakAutoFilterPanel").forEach(el=>el.classList.toggle("is-off",!db.autoFilterEnabled));
     // which Transform values carry a hand-set nudge (they still move with Character)
     for(const [id,key] of Object.entries(DAYBREAK_LOCK_MAP)){const el=$(id);const host=el?.closest("label");if(host){const t=Object.prototype.hasOwnProperty.call(tweaks,key);host.classList.toggle("is-tweaked",t);if(t)host.title="Nudged by you — still moves with Character";else host.removeAttribute("title");}}
-    const reset=$("daybreakResetTweaks");if(reset)reset.disabled=!daybreakTweakCount();
+    const reset=$("daybreakResetTweaks"),tweakCount=daybreakTweakCount();if(reset)reset.disabled=!tweakCount;const tweakNote=$("daybreakTweakNote");if(tweakNote){tweakNote.hidden=!tweakCount;tweakNote.textContent=tweakCount?`${tweakCount} tweak${tweakCount===1?"":"s"} of yours`:"";}
     const details=document.querySelector(".transform-details");if(details)details.classList.toggle("layer-off",!db.fragmentLayer);
     const note=$("daybreakLayerNote");if(note)note.hidden=!!db.fragmentLayer;
     daybreakEngineSync();
@@ -9777,14 +10130,8 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   }
   function initDaybreakProControls(){
     const db=state.daybreak;
-    // Transform panel: note + release button
-    const inner=document.querySelector(".transform-inner");
-    if(inner&&!$("daybreakLayerNote")){
-      const bar=document.createElement("div");bar.className="daybreak-transform-bar";
-      bar.innerHTML='<p id="daybreakLayerNote" class="daybreak-layer-note">Fragment layer is off. Raise Character above Total Dawn, or tick <b>Enable fragment layer</b> below.</p><button id="daybreakResetTweaks" class="button ghost" type="button" disabled>Reset tweaks</button>';
-      inner.prepend(bar);
-      $("daybreakResetTweaks").addEventListener("click",()=>{state.daybreak.characterOffsets={};applyDaybreakCharacter(state.daybreak.character,{writeParameters:true});toast("Tweaks reset: Character sets every fragment control");});
-    }
+    // Transform panel: the note, Reset tweaks and Repeatable sit in the markup at the head of the panel's More fold (A3)
+    $("daybreakResetTweaks")?.addEventListener("click",()=>{state.daybreak.characterOffsets={};applyDaybreakCharacter(state.daybreak.character,{writeParameters:true});toast("Tweaks reset: Character sets every fragment control");});
     // hand edits become a nudge relative to Character (A5) and play a fragment straight away.
     // The nudge is worked out here, before the control's own handler and before undo records the change, from the control's value.
     const handValue={grainSize:el=>Number(el.value),grainDensity:el=>Number(el.value),grainScatter:el=>Number(el.value)/100,grainPitch:el=>Number(el.value),grainStereo:el=>Number(el.value)/100,grainColour:el=>Number(el.value)/100,grainReverse:el=>!!el.checked,grainShred:el=>Number(el.value)/100,grainCrush:el=>Number(el.value)/100,grainRing:el=>Number(el.value)/100,grainBurst:el=>clamp(Number(el.value),1,6),transformMix:el=>Number(el.value)/100,fragmentLayerCheck:el=>!!el.checked};
@@ -10288,20 +10635,36 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     workspaceFullBtn?.classList.toggle('active', !enabled);
     workspaceFullBtn?.setAttribute('aria-pressed', String(!enabled));
     if (enabled) {
-      body.classList.remove('daybreak-sound-design-open');
-      if (soundDesignBtn) {
-        soundDesignBtn.textContent = 'Explore sound design';
-        soundDesignBtn.setAttribute('aria-expanded', 'false');
-      }
       openDaybreakTab();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }
-  function toggleSoundDesign() {
-    const open = body.classList.toggle('daybreak-sound-design-open');
-    soundDesignBtn.textContent = open ? 'Hide sound design' : 'Explore sound design';
+  /* EXP 0.3.35 A3: one layout for everyone. Each Daybreak panel has one "More" fold that remembers whether it was left open
+     (on this device, under its own key). The old "Explore sound design" button now opens or closes both folds at once. */
+  const FOLD_KEY = 'shmungDaybreakFolds';
+  const folds = [...document.querySelectorAll('#tab-daybreak details[data-fold]')];
+  const readFolds = () => { try { const saved = JSON.parse(localStorage.getItem(FOLD_KEY) || '{}'); return saved && typeof saved === 'object' ? saved : {}; } catch (_) { return {}; } };
+  function syncSoundDesignBtn() {
+    if (!soundDesignBtn) return;
+    const open = folds.length > 0 && folds.every(fold => fold.open);
+    soundDesignBtn.textContent = open ? 'Show essentials only' : 'Show all controls';
     soundDesignBtn.setAttribute('aria-expanded', String(open));
-    if (open) byId('daybreakCharacterPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    body.classList.toggle('daybreak-sound-design-open', open);
+  }
+  const savedFolds = readFolds();
+  folds.forEach(fold => {
+    if (savedFolds[fold.dataset.fold] === true) fold.open = true;
+    fold.addEventListener('toggle', () => {
+      const next = readFolds(); next[fold.dataset.fold] = fold.open;
+      try { localStorage.setItem(FOLD_KEY, JSON.stringify(next)); } catch (_) {}
+      syncSoundDesignBtn();
+    });
+  });
+  syncSoundDesignBtn();
+  function toggleSoundDesign() {
+    const open = !folds.every(fold => fold.open);
+    folds.forEach(fold => { fold.open = open; });
+    syncSoundDesignBtn();
   }
 
   workspaceDaybreakBtn?.addEventListener('click', () => setFocusMode(true));

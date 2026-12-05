@@ -19,7 +19,7 @@ REPORT_DIR = ROOT / "tests" / "reports" / os.environ.get("REPORT_BATCH", "batch-
 CHROME = os.environ.get("CHROME", "/usr/bin/google-chrome")
 ARGS = ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"]
 INSTRUMENT = (ROOT / "tests" / "instrument.js").read_text()
-VERSION = "EXP 0.3.34 Corrections"
+VERSION = "EXP 0.3.35 Daybreak"
 QUICK = "--quick" in sys.argv
 
 
@@ -902,9 +902,9 @@ def t_b9(br, srv):
         found = {"title": title, "meta": meta, "header": eyebrow, "footer": footer, "project file": data["app"]}
         for k, v in found.items():
             check(VERSION.lower() in v.lower(), f"{k} says '{v}'")
-            check(not re.search(r"0\.3\.(?!34)\d", v), f"{k} carries another version: {v}")
-        check("EXP-0.3.34-Corrections" in sw, "service worker cache name not versioned")
-        return "title, header, footer, description, project file and offline cache all say EXP 0.3.34 Corrections"
+            check(not re.search(r"0\.3\.(?!35)\d", v), f"{k} carries another version: {v}")
+        check("EXP-0.3.35-Daybreak" in sw, "service worker cache name not versioned")
+        return "title, header, footer, description, project file and offline cache all say " + VERSION
     finally:
         a.close(); shutil.rmtree(tmp, ignore_errors=True)
 
@@ -928,7 +928,7 @@ def t_b10(br, _srv):
         a.reload()
         check(a.js("navigator.serviceWorker.controller!==null"), "service worker not controlling the page")
         keys = a.js("caches.keys()")
-        check("shmung-EXP-0.3.34-Corrections" in keys, f"no current cache: {keys}")
+        check("shmung-EXP-0.3.35-Daybreak" in keys, f"no current cache: {keys}")
         check("shmung-EXP-0.3.33" not in keys, f"old app cache not cleared: {keys}")
         check("other-app" in keys, f"another app's cache was wiped: {keys}")
         # a new deploy is served on the next load
