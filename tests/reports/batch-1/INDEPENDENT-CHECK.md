@@ -111,3 +111,53 @@ Screenshots: `tests/reports/batch-1/check-shots/` (Garden, Studio and Sky on a 1
 - **A genuinely full disk.** Storage failure was simulated.
 - **Long sessions** (hours) and very long loops.
 - My probe scripts were run from this session's scratch space and are not in the repo. They can be added to `tests/` if wanted.
+
+---
+
+# Re-check after fixes
+
+- Commit checked: `d22cdd6` (app commit `7ddf3f8`). Date: 6 Dec 2026. Same independent checker (Claude Fable 5.2), who did not build the fixes. Only the Must, the five Shoulds and B3 were re-checked; this was not a second full audit.
+- Nothing pushed to `main`. No app file changed by this re-check.
+
+## The short answer
+
+**Ready for Justin's preview, and for "push" when he says so.** The Must is fixed, all five Shoulds are fixed, and the B3 guarantee still holds in my timing runs. One honest note on B3 and two small leftovers are below; none of them blocks.
+
+**Suite, re-run by me:** `python3 tests/run.py` → **27 of 27 PASS** on `d22cdd6`.
+
+| # | item | result | evidence |
+|---|---|---|---|
+| 1 | **Must: two tabs, saves keep their sounds** | **PASS** | Two tabs in one browser profile, a kit and a save in each, more saves and play/stop autosaves in both. Storage afterwards: 9 saves, 144 sound links, **0 missing**, and **0 sounds deleted** while two tabs were open. After a reload both of tab A's saves open with 16 of 16 sounds. |
+| 1b | No stored sound is deleted while a save still lists it | **PASS** | With one tab only (when tidying is allowed): a kit that only old autosaves pointed to **was** tidied away once those autosaves were gone (16 sounds removed), and every remaining save still had every sound (0 missing), including the save made by the other tab. Older named saves reopened with 16 of 16 sounds after the tidy-up and a reload. |
+| 2 | "Save as…" while playing after a new sound | **PASS** | Recorded a sample while the loop played, then Save as…: the save is made, the loop keeps playing, the message reads "Saved “QA · with capture”. Its new sounds are stored when you stop.", no failure box, status line normal, no sound written while playing. After stop the sound is stored; after a reload the save opens with 16 of 16 sounds. |
+| 3 | Phone: 16 px fields, Save and Cancel on one row | **PASS** | Phone-sized window (390 wide): both fields measure 16 px; Save and Cancel sit side by side at equal width; nothing spills off screen. Screenshot: `check-shots/recheck-phone-garden-save-box.png`. A second Look cannot be shown at phone width: the app switches to the phone layout and the Garden Look for every window up to about 700 px wide. See leftover 1 for the next size up. |
+| 4 | One wording, "Save project file" | **PASS** | No "Download project file" or "download your project file" left on the page, in any button, message, status line or the Guide. |
+| 5 | Host redirect of `/index.html` | **PASS** | With my test server redirecting `/index.html` to `/`, the page now opens (it failed before the fix), and the plain address still opens afterwards. The rest of my B10 probe gave the same results as before (newest on next load, offline copy, old cache cleared, future version takes over). Still not checked on Netlify itself. |
+| 6 | **B3 timing, again** | **PASS** | See below. |
+| 7 | Full suite | **PASS** | 27 of 27 on `d22cdd6`. |
+
+## B3 timing after the fixes
+
+Same test as before, my own measuring code: loop of 16th notes at 120 BPM, fake MIDI hits with Live Record on, autosave forced to every 2 seconds against identical runs with autosave off, 40 seconds each.
+
+| computer speed | autosave | runs | steps played / expected | late | saves while playing |
+|---|---|---|---|---|---|
+| normal | off | 2 | 642 / 642 | 0 | 0 |
+| normal | **on** | 2 | **642 / 642** | **0** | 38 |
+| 4× slower | off | 6 | 1933 / 1936 (3 missed) | 0 | 0 |
+| 4× slower | **on** | 6 | **1930 / 1932 (2 missed)** | **0** | 107 |
+
+- At normal speed: nothing late, nothing missed, with or without autosave. The longest pause a save caused was 1.5 ms.
+- At 4× slower: the odd step is missed **with or without** autosave, at the same rate (3 in 1936 off, 2 in 1932 on). No hit was late in any run. The longest pause a save caused was 7.8 ms. In every autosave run the hits scheduled just after a save had a bigger safety margin than the run's worst hit, and no slow moment on the main thread contained a save.
+- **Honest note:** both misses with autosave on came in one run, and one of them had a save 0.11 s away from it. I added closer measuring after that and ran four more pairs: no further miss with autosave on (the one miss in those runs was with autosave off, after a 115 ms pause with no save anywhere). So I cannot tie any miss to saving, and I cannot completely rule that one out either.
+- **My judgement:** the guarantee holds. Saving does not make a late or missed hit more likely; the slow computer does. As before, this is measured from the audio clock in a simulated slowdown, not listened to on a real school laptop.
+
+## Leftovers (none blocks)
+
+1. **Could:** in a narrow computer window (about 820 px wide, Studio Look) Cancel still drops under Save in the save box: `check-shots/recheck-narrow-studio-save-box.png`. Phones and laptops are fine.
+2. **Known, older:** with two tabs open, a save made in one tab may not show in the other tab's list (builder's note 7). Its sounds and notes are safe in storage; only the listing is affected.
+3. The Coulds from the first check are unchanged (error page instead of the offline copy when the host itself fails, the refused-code hint, and so on).
+
+## Still not tested
+
+A real iPhone (including whether 16 px does stop the zoom), a real MIDI keyboard, listening, a real school laptop, Firefox, and the Netlify and GitHub Pages hosts themselves (not reachable from this session).
