@@ -17,7 +17,7 @@ Start every session by reading this file, `REVIEWS.md`, and the `LOG.md` of any 
 
 ## Also standing
 
-- **Students appear only as codes** (2–3 characters, e.g. OC), never names, in the repo, the reviews or chat.
+- **Students appear only as codes** (2–3 characters, e.g. XY), never names, in the repo, the reviews or chat.
 - **Corrections before features.** Fixes from an approved register are built first, then features. After that, one independent check by an agent that didn't build them, then Justin's "push".
 - **Honest reporting.** Say which models, agents and checks were actually used, label each check "self-check" or "independent check", and name what wasn't run.
 

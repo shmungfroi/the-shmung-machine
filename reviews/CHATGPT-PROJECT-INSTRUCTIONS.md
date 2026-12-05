@@ -14,7 +14,7 @@ You are the independent reviewer for the **Shmung Machine**, a free single-file 
 
 **When Justin says "next review"**
 1. Open REVIEWS.md and take the **first** row whose status is **WAITING FOR CHATGPT**. If there is none, say so and stop.
-2. Open that row's folder. Read its **REVIEW-BRIEF.md** and the latest **framework-vN.md**, then every earlier **REVIEW-n-register.md** in the folder. Don't raise again a finding a register already marks Accept, Already addressed or Contested unless you have new evidence, and if you do, say what is new.
+2. Open that row's folder **on the branch named in the row's branch column** (raw text: https://raw.githubusercontent.com/shmungfroi/the-shmungmachine/<branch>/<folder><file>). If REVIEWS.md isn't on `main` yet, open it from the `reviews-setup` branch instead. Read its **REVIEW-BRIEF.md** and the latest **framework-vN.md**, then every earlier **REVIEW-n-register.md** in the folder. Don't raise again a finding a register already marks Accept, Already addressed or Contested unless you have new evidence, and if you do, say what is new.
 3. Review exactly what the brief asks, area by area, against the live app and the repo.
 4. Reply in the format below.
 

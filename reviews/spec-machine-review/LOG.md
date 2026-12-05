@@ -13,7 +13,7 @@ Newest at the bottom. Justin's words are quoted exactly. Open questions stay ope
 
 | id | raised | question | status |
 |---|---|---|---|
-| Q1 | 6 Dec 2026 | Which link is the canonical student link: GitHub Pages (current, free, already sent to students) or Netlify (paid, linked for lowest latency on 28 Nov)? Justin: "not sure, whihc is best for the app to be used universally, i've recently been sending out a github link for it." For now the brief names GitHub Pages as the live app and asks the review (area 10) for evidence. Claude's recommendation comes with the register. | OPEN |
+| Q1 | 6 Dec 2026 | Which link is the canonical student link: GitHub Pages (current, free, already sent to students) or Netlify (chosen on 28 Nov for the lowest latency)? Justin: "not sure, whihc is best for the app to be used universally, i've recently been sending out a github link for it." For now the brief names GitHub Pages as the live app and asks the review (area 10) for evidence. Claude's recommendation comes with the register. | OPEN |
 
 ## Findings to report, not fix (noticed during setup)
 - The page's search description says "EXP 0.3.13.1" while the app says EXP 0.3.33 Looks.

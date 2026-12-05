@@ -34,7 +34,7 @@ Sections: **Daybreak** (a live-input delay and character effect, and the default
 - The code contains swing, Web MIDI input, an AudioWorklet audio path and a low-latency audio request. It doesn't contain any setting called "quantise" or "quantize". Check whether auto-quantise exists under another name, and how malleable it is.
 - The section tabs in the code are Daybreak, Pads, Synth, Keyboard, Sequencer, Mixer, Effects and Guide. Sampler has no tab of its own. Check where sampling and slicing live, and whether a student would find them.
 - Slicing has "snap markers to zero crossings" and undo. WAV export exists.
-- Work is saved in the browser (local storage). Check what is saved, what survives a reload, and whether work can be exported to a file and brought back.
+- Projects are kept in the browser's own database, with an autosave every 30 seconds, five rolling autosave slots, and a Project menu (Save as, Open, Delete). Smaller settings (the Look, panels, tips) are kept separately. Check what is saved, what survives a reload or a cleared browser, and whether work can be exported to a file and brought back on another device.
 - The service worker deliberately keeps no offline copy, so the installed app needs the internet. There is no install prompt of its own.
 - The page's search description still says "EXP 0.3.13.1" while the app says 0.3.33.
 
