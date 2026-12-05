@@ -11,3 +11,11 @@ Order: A1 first (correction, Opus), then A2 + A3 together (design, Fable). One i
 | A3 | **Essentials first** on Daybreak, one layout for everyone: input and Start at the top; **Time, Feedback, Echo level** as the big three; Character beneath; everything else (transform layers, advanced input, safety detail, extra readouts) inside one "More" fold that remembers whether it was left open. Nothing removed; experienced users can still reach all of it. Must look genuinely designed and belong to every Look — not AI-made. Daybreak only in this batch. | A first-timer sees only the essentials at first; every existing control is still reachable; the fold state persists; screenshots in Garden and one other Look, at laptop and phone size, look intentional. |
 
 Regression: the full suite (27 tests) plus new tests for A1–A3, recorded in tests/reports/batch-2a/RESULTS.md against the commit.
+
+## Build notes — A1 (6 Dec 2026, builder: Opus agent; for the independent check)
+
+- Cause: the sequencer queued only 0.1 s ahead on a main-thread timer; at 4× slowdown screen redraws (mainly the "Inside the echoes" canvas) woke it 100–125 ms late, and stalls over ~0.15 s made the catch-up skip steps. Not autosave.
+- Fix (index.html): queue 0.2 s ahead, self-deepening to 0.5 s when the scheduler is woken late; catch-up skips a step only if its swung time is more than 50 ms gone; queued hits cancelled on Stop and on tempo/metre realign; choke groups cut at the new hit's time (the old code cut 58–78 ms early at 220 BPM, an existing fault); metronome uses the same depth and cancels queued clicks on Stop/realign.
+- One audible difference: chokes now land on the beat instead of slightly early. Trade-off: step/mute edits in the next 0.2 s (up to 0.5 s on a struggling machine) take effect next time round.
+- Not changed: the echo canvas (A2 redesigns it; A2 should cache Look colours and avoid per-frame layout reads). No Worker or AudioWorklet clock (explained in the report).
+- Tests: `a1.no_missed_or_late_hits_slow_machine_daybreak`, `a1.queued_hits_stop_choke_and_tempo_change`. Report: tests/reports/batch-2a/A1-REPORT.md; results: tests/reports/batch-2a/RESULTS.md.
