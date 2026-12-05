@@ -5,7 +5,7 @@ Status is always one of: **WAITING FOR CHATGPT** · **WAITING FOR CLAUDE** · **
 
 | item | folder | branch | status | next |
 |---|---|---|---|---|
-| Whole-machine review of function and efficacy (EXP 0.3.33 Looks) | reviews/spec-machine-review/ | reviews-setup | WAITING FOR JUSTIN | Justin approves REVIEW-1-register.md (or amends it) and answers its 8 decisions; then Claude builds batch 1 corrections |
+| Whole-machine review of function and efficacy (EXP 0.3.33 Looks) | reviews/spec-machine-review/ | reviews-setup | WAITING FOR CLAUDE | Register approved 6 Dec. Claude builds batch 1 (BATCH-1-SPEC.md) on branch batch-1-corrections, independent check, preview link for Justin |
 
 ## Done
 
