@@ -2,6 +2,15 @@
 <html lang="en-AU">
 <head>
 <!--
+EXP 0.3.34 — CORRECTIONS (6 Dec 2026, batch 1 of review 1, reviews/spec-machine-review/BATCH-1-SPEC.md)
+B1 live-recorded notes mark the project as changed. B2 opening a save or project file over unsaved work asks first, in the page.
+B3 autosave keeps working while playing: notes and settings only, at a loop boundary, in idle-time steps; sounds are stored once
+each and only while stopped; every stop (button or space bar) saves. B4 a failed save shows an in-page message with "Download
+project file". B5 saves start with a 2–3 character student code (never a name), same name asks before replacing, the single
+"Save locally" slot is retired (its last save joins the list). B6 persistent storage is requested; a gentle download reminder.
+B7 live hits land on the nearest step. B8 MIDI pad strength is kept as Soft / Medium / Hard. B9 one version label everywhere.
+B10 service worker: newest version when online, last good copy when offline.
+
 EXP 0.3.33 — CROWNS FOR EVERY LOOK (22 Nov 2026)
 Every Look now has the Garden's structure: a skyline of eight crowns as the tab bar, the module's figure as line work behind
 each page, the module colour pouring from its crown, Daybreak's crown on the start screen, and a figure on each of the 16 pads.
@@ -249,7 +258,7 @@ Reference SHA256: 7bb539ca4268a833be098e9dfa7015782018a420cf09190e5d8d5909143a50
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <meta name="theme-color" content="#f3c548" />
-  <meta name="description" content="Shmung Machine EXP 0.3.13.1 — free browser groovebox: Daybreak live-input delay, pads, sampler, synth, sequencer, mixer and effects." />
+  <meta name="description" content="Shmung Machine EXP 0.3.34 Corrections — free browser groovebox: Daybreak live-input delay, pads, sampler, synth, sequencer, mixer and effects." />
   <style>
 :root {
   --ink: #222125;
@@ -2438,7 +2447,7 @@ body.transport-size-collapsed{padding-bottom:0!important}
 @media(max-width:900px){.sampler-program-actions{grid-template-columns:repeat(3,1fr)}.sampler-transfer-row{grid-template-columns:1fr 1fr}.sampler-program-readout{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.sampler-program-actions,.sampler-transfer-row,.sampler-program-readout{grid-template-columns:1fr}.sampler-wave-shell canvas{height:132px}}
 </style>
-  <title>Shmung Machine — EXP 0.3.33 Looks</title>
+  <title>Shmung Machine — EXP 0.3.34 Corrections</title>
 <style>
 /* Reset 1.18.8 — responsive auto-fit Pad workspace.
    Layout-only checkpoint: the complete 4 × 4 bank and essential waveform workbench
@@ -3457,6 +3466,16 @@ body:not(.daybreak-focus-mode) .daybreak-guide-look{display:none!important}
 :root .pro-saves select{width:100%;min-height:96px!important;font-size:12px!important}
 :root .pro-saves small{font-size:11px;color:var(--muted)}
 :root .pro-recover{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:200;display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--s-tip);color:var(--s-tip-text);border:1px solid var(--s-line-strong);border-left:3px solid var(--c-yellow);font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.35)!important}
+/* EXP 0.3.34: in-page questions (save name, "are you sure?") and save notices wear the recovery bar's look in every Look */
+:root .pro-ask{flex-wrap:wrap;max-width:min(640px,calc(100vw - 24px));z-index:210}
+:root .pro-ask-text{flex-basis:100%;font-weight:600}
+:root .pro-ask-fields{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;flex:1 1 260px}
+:root .pro-ask-fields label{display:grid;gap:3px;font-size:11px;color:var(--s-tip-text);flex:1 1 140px}
+:root .pro-ask-fields input{min-height:32px;font-size:13px;width:100%}
+:root .pro-ask-fields label:has(.pro-ask-code){flex:0 0 5.5em}
+:root .pro-ask-fields .pro-ask-code{text-transform:uppercase;letter-spacing:.08em}
+:root .pro-ask small{flex-basis:100%;font-size:11px;opacity:.85}
+:root .pro-saves small.warn{color:var(--c-yellow);font-weight:600}
 :root .pro-transport .pro-tp-rec{color:var(--c-red)!important}
 :root .pro-transport .pro-tp-rec.on{background:var(--c-red)!important;border-color:var(--c-red)!important;color:#fff!important;animation:proRecPulse 1.2s ease-in-out infinite}
 @keyframes proRecPulse{50%{opacity:.6}}
@@ -4362,7 +4381,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
 
   <header class="topbar">
     <div>
-      <div class="eyebrow">SHMUNG MACHINE · EXP 0.3.33 LOOKS</div>
+      <div class="eyebrow">SHMUNG MACHINE · EXP 0.3.34 Corrections</div>
       <h1>Shmung Machine</h1>
       <p class="subtitle">Interactive instrument · drum machine · sampler · synth · sequencer · Daybreak</p>
     </div>
@@ -4398,8 +4417,6 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     <button id="saveFileBtn" class="button" disabled>Save project file</button>
     <button id="loadFileBtn" class="button">Load project file</button>
     <input id="loadFileInput" type="file" accept=".ovslab,application/json" hidden />
-    <button id="saveLocalBtn" class="button" disabled>Save locally</button>
-    <button id="loadLocalBtn" class="button">Load local</button>
 
     <div id="metronomeGlobal" class="metronome-global" aria-label="Global metronome">
       <button id="metronomeBtn" class="button metronome-button" type="button" aria-pressed="false">Metronome off</button>
@@ -4920,7 +4937,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
           <span><i class="velocity-dot hard"></i><b>Hard</b></span>
           <small>Tap a drum step repeatedly to cycle: off → soft → medium → hard.</small>
         </div>
-        <p id="sequencerHelp" class="lead">Drums: each row controls one pad. Tap repeatedly for three velocity levels, or arm Live Record, press Play, and play pads to write medium-velocity steps.</p>
+        <p id="sequencerHelp" class="lead">Drums: each row controls one pad. Tap repeatedly for three velocity levels, or arm Live Record, press Play, and play pads: each hit lands on the nearest step, and MIDI pads keep how hard you hit (soft, medium or hard).</p>
         <div id="sequencerGrid" class="sequencer-grid"></div>
       </article>
     </section>
@@ -5515,7 +5532,8 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
           <div class="sg-body">
             <ul>
               <li><b>Saves on this device</b> (Project menu): <b>Save as…</b>, <b>Open</b>, <b>Delete</b>. Autosave runs every 30 seconds.</li>
-              <li><b>Save locally / Load local</b>: a quick single slot on this device.</li>
+              <li><b>Student code</b>: every save on this device starts with your 2–3 character code (never your name). Same name again? It asks before replacing.</li>
+              <li><b>Download project file</b> at the end of each session to keep a copy; shared computers can lose browser storage.</li>
               <li><b>Save project file</b> downloads your project to keep anywhere; <b>Load project file</b> opens one again.</li>
               <li><b>Export pattern WAV</b> renders the sequencer pattern to audio. <b>Export length</b> chooses how many bars. The metronome is only included if you tick that in the Sequencer's ••• menu.</li>
               <li><b>● Record</b> in the top bar captures everything you hear as a WAV.</li>
@@ -5571,7 +5589,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   </main>
 
   <footer>
-    <span>Shmung Machine · EXP 0.3.33 Looks</span>
+    <span>Shmung Machine · EXP 0.3.34 Corrections</span>
     <span>No login · no cloud upload · audio remains on the device</span>
   </footer>
 
@@ -5580,6 +5598,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   <script>
 (() => {
   "use strict";
+  const SHMUNG_VERSION = "Shmung Machine EXP 0.3.34 Corrections"; /* EXP 0.3.34 B9: one version label everywhere */
 
   const $ = (id) => document.getElementById(id);
   const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -5837,7 +5856,8 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   function redoGlobal(){const item=editHistory.redo.pop();if(!item)return;editHistory.undo.push(item);restoreHistoryState(item.after);toast(`Redid ${item.label}`);}
   function readableControlLabel(el){const map={tempoInput:"tempo",daybreakTempoInput:"tempo",daybreakTimeSignature:"time signature",performanceTarget:"MIDI target",metronomeLevel:"metronome level",globalTimeSignature:"time signature",metronomeInExport:"metronome export",daybreakCharacter:"Daybreak character",daybreakReturnLevel:"Daybreak return level",daybreakFeedback:"Daybreak feedback",daybreakMix:"Daybreak echo level",daybreakHPF:"Daybreak feedback high-pass filter",daybreakLPF:"Daybreak feedback low-pass filter",transformMix:"Daybreak transform mix",padNameInput:"pad name",padGainRange:"pad gain",padPitchRange:"pad pitch",padPanRange:"pad pan",padModeSelect:"pad playback mode"};if(map[el.id])return map[el.id];const label=el.closest("label");const raw=label?Array.from(label.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join(" ").trim():"";return raw||el.getAttribute("aria-label")||el.id||"change";}
   function historyButtonLabel(button){if(HISTORY_BUTTON_LABELS[button.id])return HISTORY_BUTTON_LABELS[button.id];if(button.classList.contains("seq-step"))return "sequencer step";if(button.classList.contains("slice-mode-button"))return "slice mode";if(button.classList.contains("mixer-mini"))return button.classList.contains("mute")?"channel mute":"channel solo";if(button.matches(".prepost-switch button"))return "effect send position";return null;}
-  function initGlobalHistory(){$("undoBtn").addEventListener("click",undoGlobal);$("redoBtn").addEventListener("click",redoGlobal);document.addEventListener("pointerdown",ev=>{const target=ev.target;if(!(target instanceof Element)||target.closest(".history-controls"))return;const button=target.closest("button");if(button){if(HISTORY_EXCLUDED_IDS.has(button.id))return;const label=historyButtonLabel(button);if(label){if(editHistory.pending)commitHistory();beginHistory(label);}return;}const control=target.closest("input,select");if(!control||control.type==="file"||control.disabled)return;if(editHistory.pending)commitHistory();beginHistory(readableControlLabel(control));},{capture:true});document.addEventListener("click",ev=>{const button=ev.target instanceof Element?ev.target.closest("button"):null;if(button&&historyButtonLabel(button))commitHistory();});document.addEventListener("focusin",ev=>{const control=ev.target instanceof Element?ev.target.closest("input,select"):null;if(control&&control.type!=="file"&&!control.disabled)beginHistory(readableControlLabel(control));});document.addEventListener("focusout",ev=>{const control=ev.target instanceof Element?ev.target.closest("input,select"):null;if(control&&control.type!=="file")commitHistory();});document.addEventListener("pointerup",ev=>{const control=ev.target instanceof Element?ev.target.closest("input[type=range]"):null;if(control)commitHistory();},{capture:true});document.addEventListener("change",ev=>{const control=ev.target instanceof Element?ev.target.closest("input,select"):null;if(control&&control.type!=="file")commitHistory();},{capture:false});document.addEventListener("keydown",ev=>{const active=document.activeElement,typing=active&&["INPUT","TEXTAREA"].includes(active.tagName)&&(!active.type||["text","number","search","email","url"].includes(active.type));if(typing)return;if((ev.ctrlKey||ev.metaKey)&&!ev.shiftKey&&ev.key.toLowerCase()==="z"){ev.preventDefault();undoGlobal();}else if((ev.ctrlKey||ev.metaKey)&&((ev.shiftKey&&ev.key.toLowerCase()==="z")||ev.key.toLowerCase()==="y")){ev.preventDefault();redoGlobal();}});updateHistoryUI();}
+  /* EXP 0.3.34: choosing a save in the list or typing a save name is not an edit to the music (it used to count as one) */
+  function initGlobalHistory(){$("undoBtn").addEventListener("click",undoGlobal);$("redoBtn").addEventListener("click",redoGlobal);document.addEventListener("pointerdown",ev=>{const target=ev.target;if(!(target instanceof Element)||target.closest(".history-controls"))return;const button=target.closest("button");if(button){if(HISTORY_EXCLUDED_IDS.has(button.id))return;const label=historyButtonLabel(button);if(label){if(editHistory.pending)commitHistory();beginHistory(label);}return;}const control=target.closest("input,select");if(!control||control.type==="file"||control.disabled||control.closest(".pro-saves,.pro-ask"))return;if(editHistory.pending)commitHistory();beginHistory(readableControlLabel(control));},{capture:true});document.addEventListener("click",ev=>{const button=ev.target instanceof Element?ev.target.closest("button"):null;if(button&&historyButtonLabel(button))commitHistory();});document.addEventListener("focusin",ev=>{const control=ev.target instanceof Element?ev.target.closest("input,select"):null;if(control&&control.type!=="file"&&!control.closest(".pro-saves,.pro-ask")&&!control.disabled)beginHistory(readableControlLabel(control));});document.addEventListener("focusout",ev=>{const control=ev.target instanceof Element?ev.target.closest("input,select"):null;if(control&&control.type!=="file"&&!control.closest(".pro-saves,.pro-ask"))commitHistory();});document.addEventListener("pointerup",ev=>{const control=ev.target instanceof Element?ev.target.closest("input[type=range]"):null;if(control)commitHistory();},{capture:true});document.addEventListener("change",ev=>{const control=ev.target instanceof Element?ev.target.closest("input,select"):null;if(control&&control.type!=="file"&&!control.closest(".pro-saves,.pro-ask"))commitHistory();},{capture:false});document.addEventListener("keydown",ev=>{const active=document.activeElement,typing=active&&["INPUT","TEXTAREA"].includes(active.tagName)&&(!active.type||["text","number","search","email","url"].includes(active.type));if(typing)return;if((ev.ctrlKey||ev.metaKey)&&!ev.shiftKey&&ev.key.toLowerCase()==="z"){ev.preventDefault();undoGlobal();}else if((ev.ctrlKey||ev.metaKey)&&((ev.shiftKey&&ev.key.toLowerCase()==="z")||ev.key.toLowerCase()==="y")){ev.preventDefault();redoGlobal();}});updateHistoryUI();}
 
   function ensureFxSendState(data) {
     if (!data || typeof data !== "object") return data;
@@ -6065,7 +6085,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
       updateMixerRouting();
       startMixerMeterLoop();
       syncAudioStatus();
-      ["playBtn", "stopBtn", "exportWavBtn", "saveFileBtn", "saveLocalBtn", "daybreakDelayBtn", "daybreakClearBtn", "daybreakCaptureBtn"].forEach(id => $(id).disabled = false);
+      ["playBtn", "stopBtn", "exportWavBtn", "saveFileBtn", "daybreakDelayBtn", "daybreakClearBtn", "daybreakCaptureBtn"].forEach(id => $(id).disabled = false);
       refreshPadLatencyDiagnostic();
     })();
     try {
@@ -7068,13 +7088,26 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     });
   }
 
-  function recordLiveEvent(type, value, deferVisual = false) {
+  /* EXP 0.3.34 B7: a live hit goes to the NEAREST step (swing-aware), not the step before.
+     B8: a drum hit keeps its strength, mapped to the existing Soft / Medium / Hard levels.
+     B1: every recorded note marks the project as changed.
+     All of this runs after the sound has already been started, never in front of a note-on. */
+  const LIVE_SKIP=new Set();
+  function liveRecordStep(eventTime){
+    const origin=ensureGlobalTransportState().origin,sps=secondsPerStep(),len=state.sequence.length,raw=(eventTime-origin)/sps;
+    let best=Math.max(0,Math.round(raw)),bestD=Infinity;
+    for(let k=Math.max(0,Math.floor(raw)-1);k<=Math.floor(raw)+2;k++){const d=Math.abs(eventTime-(origin+k*sps+seqSwingOffset(k%len,sps)));if(d<bestD){bestD=d;best=k;}}
+    // a hit played just ahead of a step that the sequencer has not queued yet must not sound twice (live hit + this pass)
+    const pending=origin+best*sps>=state.nextStepTime-1e-6;
+    return {index:expSequenceIndex(best%len),pending};
+  }
+  function liveVelocityLevel(v){if(v==null||!Number.isFinite(Number(v)))return 1;const x=Number(v);return x<.45?.65:x<.8?1:1.25;}
+  function recordLiveEvent(type, value, deferVisual = false, eventTime = null, liveVelocity = null) {
     if (!state.sequence.record || !state.sequencerTimer) return;
-    const audibleStep = Math.max(0,Math.floor((state.ctx.currentTime-ensureGlobalTransportState().origin)/secondsPerStep())) % state.sequence.length;
-    const step = expSequenceIndex(audibleStep);
-    if (type === "drums" && state.sequence.target === "drums") state.pattern[value][step] = 1;
-    if (type === "sampler" && state.sequence.target === "sampler") state.sequence.sampler[step] = value;
-    if (type === "synth" && state.sequence.target === "synth") state.sequence.synth[step] = value;
+    const {index:step,pending} = liveRecordStep(eventTime ?? state.ctx.currentTime);
+    if (type === "drums" && state.sequence.target === "drums") { state.pattern[value][step] = liveVelocityLevel(liveVelocity); if (pending) LIVE_SKIP.add(`d${value}:${step}`); markProjectDirty(); }
+    if (type === "sampler" && state.sequence.target === "sampler") { state.sequence.sampler[step] = value; if (pending) LIVE_SKIP.add(`s:${step}`); markProjectDirty(); }
+    if (type === "synth" && state.sequence.target === "synth") { state.sequence.synth[step] = value; if (pending) LIVE_SKIP.add(`y:${step}`); markProjectDirty(); }
     if (deferVisual) queueSequencerRender();
     else renderSequencer();
   }
@@ -7085,11 +7118,9 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     const eventTime = state.ctx?.currentTime ?? 0;
     const run = () => {
       if (!state.sequence.record || !state.sequencerTimer || !state.ctx) return;
-      const origin = ensureGlobalTransportState().origin;
-      const audibleStep = Math.max(0,Math.floor((eventTime-origin)/secondsPerStep())) % state.sequence.length;
-      const step = expSequenceIndex(audibleStep);
-      if (type === "sampler" && state.sequence.target === "sampler") state.sequence.sampler[step] = value;
-      if (type === "synth" && state.sequence.target === "synth") state.sequence.synth[step] = value;
+      const {index:step,pending} = liveRecordStep(eventTime);
+      if (type === "sampler" && state.sequence.target === "sampler") { state.sequence.sampler[step] = value; if (pending) LIVE_SKIP.add(`s:${step}`); markProjectDirty(); }
+      if (type === "synth" && state.sequence.target === "synth") { state.sequence.synth[step] = value; if (pending) LIVE_SKIP.add(`y:${step}`); markProjectDirty(); }
       queueSequencerRender();
     };
     if (typeof queueMicrotask === "function") queueMicrotask(run); else Promise.resolve().then(run);
@@ -7153,7 +7184,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
       scheduleFadeEnvelope(gain.gain,level,t,duration,fadeInSec,fadeOutSec,{in:ensureFadeCurveState(pad).fadeInCurve,out:pad.fadeOutCurve});
       source.start(t, startOffset, duration);
     }
-    if (!options.fromSequencer) recordLiveEvent("drums", index, !!options.performance);
+    if (!options.fromSequencer) recordLiveEvent("drums", index, !!options.performance, t, options.liveVelocity);
     state.padVoiceData.set(source,{gain,padIndex:index,mode:source.loop?"loop":pad.mode,released:false});
     if (options.performance) {
       if (state.sampleEditorRAF) cancelAnimationFrame(state.sampleEditorRAF);
@@ -7624,7 +7655,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   }
 
   function secondsPerStep(){return 60/state.tempo/4;}
-  function scheduleStep(step,time){const generation=expSequenceGeneration,index=expSequenceIndex(step);const swing=seqSwingOffset(step,secondsPerStep()),t=time+swing;state.pattern.forEach((row,padIndex)=>{const velocity=normaliseStepVelocity(row[index]);if(velocity>0)playPad(padIndex,t,null,{fromSequencer:true,gainDb:20*Math.log10(velocity)});});const samplerMidi=state.sequence.sampler[index],synthMidi=state.sequence.synth[index],gate=secondsPerStep()*.78;if(samplerMidi!=null&&state.sampler.voiceMode==="poly"&&state.samplerProgram.buffer){seqScheduleSample(samplerMidi,t,gate);}else if(samplerMidi!=null){const delay=Math.max(0,(t-state.ctx.currentTime)*1000);setTimeout(()=>{if(generation!==expSequenceGeneration||!state.sequencerTimer)return;const v=startSampleNote(samplerMidi,.9,null,true);if(state.sampler.playMode!=="oneshot")setTimeout(()=>stopSampleNote(samplerMidi,v),gate*1000);},delay);}if(synthMidi!=null&&state.synth.voiceMode==="poly"){seqScheduleSynth(synthMidi,t,gate);}else if(synthMidi!=null){const delay=Math.max(0,(t-state.ctx.currentTime)*1000);setTimeout(()=>{if(generation!==expSequenceGeneration||!state.sequencerTimer)return;startSynthNote(synthMidi,.88,null,true);setTimeout(()=>{if(generation===expSequenceGeneration)stopSynthNote(synthMidi);},gate*1000);},delay);}const delay=Math.max(0,(t-state.ctx.currentTime)*1000);setTimeout(()=>{if(generation!==expSequenceGeneration||!state.sequencerTimer)return;state.sequence.currentPlayStep=step;expPaintSequencePosition(step);},delay);}
+  function scheduleStep(step,time){const generation=expSequenceGeneration,index=expSequenceIndex(step);const swing=seqSwingOffset(step,secondsPerStep()),t=time+swing;state.pattern.forEach((row,padIndex)=>{const velocity=normaliseStepVelocity(row[index]);if(velocity>0&&!(LIVE_SKIP.size&&LIVE_SKIP.delete(`d${padIndex}:${index}`)))playPad(padIndex,t,null,{fromSequencer:true,gainDb:20*Math.log10(velocity)});});const samplerMidi=LIVE_SKIP.size&&LIVE_SKIP.delete(`s:${index}`)?null:state.sequence.sampler[index],synthMidi=LIVE_SKIP.size&&LIVE_SKIP.delete(`y:${index}`)?null:state.sequence.synth[index],gate=secondsPerStep()*.78;if(samplerMidi!=null&&state.sampler.voiceMode==="poly"&&state.samplerProgram.buffer){seqScheduleSample(samplerMidi,t,gate);}else if(samplerMidi!=null){const delay=Math.max(0,(t-state.ctx.currentTime)*1000);setTimeout(()=>{if(generation!==expSequenceGeneration||!state.sequencerTimer)return;const v=startSampleNote(samplerMidi,.9,null,true);if(state.sampler.playMode!=="oneshot")setTimeout(()=>stopSampleNote(samplerMidi,v),gate*1000);},delay);}if(synthMidi!=null&&state.synth.voiceMode==="poly"){seqScheduleSynth(synthMidi,t,gate);}else if(synthMidi!=null){const delay=Math.max(0,(t-state.ctx.currentTime)*1000);setTimeout(()=>{if(generation!==expSequenceGeneration||!state.sequencerTimer)return;startSynthNote(synthMidi,.88,null,true);setTimeout(()=>{if(generation===expSequenceGeneration)stopSynthNote(synthMidi);},gate*1000);},delay);}const delay=Math.max(0,(t-state.ctx.currentTime)*1000);setTimeout(()=>{if(generation!==expSequenceGeneration||!state.sequencerTimer)return;state.sequence.currentPlayStep=step;expPaintSequencePosition(step);},delay);}
 
   async function exportPatternWav() {
     await initAudio();
@@ -7893,7 +7924,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     for (const key of ["drumBus","sampler","synth","live","daybreakReturn"]) ensureFxSendState(state.mixer[key]);
     return {
       version: 1,
-      app: "Shmung Machine EXP 0.3.13.1",
+      app: SHMUNG_VERSION,
       savedAt: new Date().toISOString(),
       tempo: state.tempo,
       selectedPad: state.selectedPad,
@@ -8085,7 +8116,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     const project = await serialiseProject(true);
     const json = JSON.stringify(project);
     downloadBlob(new Blob([json], { type: "application/json" }), `${safeFileName("other_voices_sound_lab")}.ovslab`);
-    markProjectClean();
+    markProjectClean(); fileSaved();
     toast("Project file downloaded");
   }
 
@@ -8097,29 +8128,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
       request.onerror = () => reject(request.error);
     });
   }
-  async function saveLocal() {
-    const project = await serialiseProject(true);
-    const db = await openDatabase();
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction("projects", "readwrite");
-      tx.objectStore("projects").put(project, "latest");
-      tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
-    });
-    db.close(); markProjectClean(); toast("Saved locally on this browser");
-  }
-  async function loadLocal() {
-    try {
-      const db = await openDatabase();
-      const project = await new Promise((resolve, reject) => {
-        const tx = db.transaction("projects", "readonly");
-        const req = tx.objectStore("projects").get("latest");
-        req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
-      });
-      db.close();
-      if (!project) { toast("No local save was found"); return; }
-      await applyProject(project); markProjectClean();
-    } catch (err) { console.error(err); toast("Could not load the local save"); }
-  }
+  /* EXP 0.3.34 B5: the single "Save locally" slot is retired; its last save appears in "Saves on this device". */
 
   function syncEffectUI() {
     const e = state.effects;
@@ -9232,7 +9241,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
         if(target==="pads"){
           const index=((d1-36)%16+16)%16,mode=state.pads[index].mode;
           let source=null;
-          source=playPad(index,state.ctx.currentTime,null,{velocity:vel,performance:true,onended:()=>forgetMidiPadVoice(d1,source)});
+          source=playPad(index,state.ctx.currentTime,null,{velocity:vel,liveVelocity:vel,performance:true,onended:()=>forgetMidiPadVoice(d1,source)});
           if(source&&mode!=="oneshot"){
             if(!state.midiPadVoices.has(d1))state.midiPadVoices.set(d1,new Set());
             state.midiPadVoices.get(d1).add(source);
@@ -9302,12 +9311,11 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     $("loadFileBtn").addEventListener("click", () => $("loadFileInput").click());
     $("loadFileInput").addEventListener("change", async e => {
       const file = e.target.files?.[0]; if (!file) return;
-      try { await applyProject(JSON.parse(await file.text())); markProjectClean(); }
-      catch (err) { console.error(err); toast("That project file could not be loaded"); }
       e.target.value = "";
+      // EXP 0.3.34 B2: ask first (in the page) before a project file replaces unsaved work
+      try { if (!await confirmReplaceWork(`“${file.name}”`)) return; await applyProject(JSON.parse(await file.text())); markProjectClean(); SAVE_STATE.fileDirty = false; soonStoreSounds(); }
+      catch (err) { console.error(err); toast("That project file could not be loaded"); }
     });
-    $("saveLocalBtn").addEventListener("click", saveLocal);
-    $("loadLocalBtn").addEventListener("click", loadLocal);
 
     $$(".tab").forEach(tab => tab.addEventListener("click", () => {
       $$(".tab").forEach(t => t.classList.toggle("active", t === tab));
@@ -9548,6 +9556,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   // EXP 0.3.10 — restore sequencer-only transport engine removed accidentally in CLEAN CORE.
   function startSequencerEngine(when){
     expSequenceGeneration++;
+    LIVE_SKIP.clear();
     ensureMeterSequenceShape();
     state.sequence.currentPlayStep=0;
     if(state.sequencerTimer)clearInterval(state.sequencerTimer);
@@ -9558,6 +9567,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   }
   function stopSequencerEngine(){
     expSequenceGeneration++;
+    LIVE_SKIP.clear();
     if(state.sequencerTimer)clearInterval(state.sequencerTimer);
     state.sequencerTimer=null;
     state.sequencerStep=0;
@@ -9612,7 +9622,8 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     const tr=ensureGlobalTransportState();if(tr.running)return tr.origin;if(tr.pending)return tr.pending;tr.pending=(async()=>{await initAudio();const t=Math.max(state.ctx.currentTime+.055,Number(when)||0);tr.running=true;tr.stopping=false;tr.origin=t;tr.generation++;tr.lastBeat=-1;startSequencerEngine(t);alignMetronomeClock(t);updateGlobalTransportUI();updateMetronomeUI();return t;})();try{return await tr.pending;}finally{tr.pending=null;}
   }
   function stopGlobalTransport(){
-    const tr=ensureGlobalTransportState();tr.running=false;tr.stopping=false;tr.origin=0;tr.generation++;stopSequencerEngine();stopMetronomeClock();state.metronome.currentVisualBeat=-1;tr.lastBeat=-1;tr.lastReadout="";updateGlobalTransportUI();updateMetronomeUI();
+    const tr=ensureGlobalTransportState(),wasRunning=tr.running;tr.running=false;tr.stopping=false;tr.origin=0;tr.generation++;stopSequencerEngine();stopMetronomeClock();state.metronome.currentVisualBeat=-1;tr.lastBeat=-1;tr.lastReadout="";updateGlobalTransportUI();updateMetronomeUI();
+    if(wasRunning)onTransportStopped();
   }
   function realignGlobalTransport(){
     const tr=ensureGlobalTransportState();if(!tr.running||!state.ctx)return;const t=state.ctx.currentTime+.075;tr.origin=t;tr.generation++;startSequencerEngine(t);alignMetronomeClock(t);updateGlobalTransportUI();updateMetronomeUI();
@@ -9854,29 +9865,121 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   function seqScheduleSample(midi,t,gate){if(!state.audioReady||!state.samplerProgram.buffer)return;const v=makeSampleVoice(midi,.9,midi,t);if(!v)return;if(state.sampler.playMode!=="oneshot")releaseSampleVoice(v,t+gate);seqTrack("sample",v,t+gate+5);}
   function seqReleaseAll(){if(!state.ctx)return;const now=state.ctx.currentTime;for(const r of SEQ_VOICES){try{if(r.kind==="synth")releaseSynthVoice(r.v,now);else{holdParamAt(r.v.gain.gain,now,.0001);r.v.gain.gain.setTargetAtTime(.0001,now,.01);try{r.v.source.stop(now+.08);}catch(_){}}}catch(_){}}SEQ_VOICES.clear();}
 
-  /* ===== EXP 0.3.18 — 2. autosave, recovery and named saves ===== */
+  /* ===== EXP 0.3.18 — 2. autosave, recovery and named saves (reworked in EXP 0.3.34: B2–B6) ===== */
   const AUDIO_B64_CACHE=new WeakMap();
   function cachedAudioB64(buffer){if(!buffer)return null;let v=AUDIO_B64_CACHE.get(buffer);if(!v){v=arrayBufferToBase64(audioBufferToWav(buffer));AUDIO_B64_CACHE.set(buffer,v);}return v;}
-  const SAVE_STATE={dirty:false,unsavedSinceExplicit:false,lastAutosave:0,busy:false,index:null};
-  function markProjectDirty(){if(editHistory&&editHistory.applying)return;SAVE_STATE.dirty=true;SAVE_STATE.unsavedSinceExplicit=true;}
+  /* EXP 0.3.34 B3: each sound is stored once ("audio:<id>") and saves point to it, so a save made while playing writes
+     only notes and settings. Sounds are written only while stopped. Older saves with the sound inside them still open. */
+  const AUDIO_IDS=new WeakMap(),AUDIO_STORED=new Set();let audioIdCounter=0;
+  function audioIdFor(buffer){let id=AUDIO_IDS.get(buffer);if(!id){id=`${Date.now().toString(36)}-${(++audioIdCounter).toString(36)}-${Math.random().toString(36).slice(2,7)}`;AUDIO_IDS.set(buffer,id);}return id;}
+  const SAVE_STATE={dirty:false,unsavedSinceExplicit:false,lastAutosave:0,busy:false,index:null,audioPending:false,failed:false,failNoticePending:false,lightTimer:null,soonTimer:null,fileDirty:false,workSince:0,reminderSnoozeUntil:0,persistAsked:false};
+  const DOWNLOAD_REMINDER={afterMs:10*60*1000,snoozeMs:15*60*1000};
+  const SAVE_POSTPONED=new Error("Save postponed while playing");
+  let saveChain=Promise.resolve();
+  function queueSave(fn){const run=saveChain.then(fn,fn);saveChain=run.catch(()=>{});return run;}
+  function idleStep(){return new Promise(r=>{if(typeof requestIdleCallback==="function")requestIdleCallback(()=>r(),{timeout:400});else setTimeout(r,0);});}
+  function transportBusy(){return ensureGlobalTransportState().running||REC.on;}
+  function markProjectDirty(){if(editHistory&&editHistory.applying)return;SAVE_STATE.dirty=true;SAVE_STATE.unsavedSinceExplicit=true;if(!SAVE_STATE.fileDirty){SAVE_STATE.fileDirty=true;SAVE_STATE.workSince=Date.now();}if(!state.transport?.running)soonStoreSounds();}
+  /* B3: a new sound (kit, capture, loaded file) is stored shortly after it arrives while stopped, so saves made while playing can point to it */
+  function hasUnstoredSound(){for(const p of state.pads)if(p.buffer&&!AUDIO_STORED.has(audioIdFor(p.buffer)))return true;const b=state.samplerProgram.buffer;return !!(b&&!AUDIO_STORED.has(audioIdFor(b)));}
+  function soonStoreSounds(){if(SAVE_STATE.soonTimer)return;SAVE_STATE.soonTimer=setTimeout(()=>{SAVE_STATE.soonTimer=null;if(transportBusy()||!hasUnstoredSound())return;SAVE_STATE.audioPending=true;autosaveNow("sounds");},1500);}
   function markProjectClean(){SAVE_STATE.dirty=false;SAVE_STATE.unsavedSinceExplicit=false;saveIndexUpdate(ix=>{ix.lastExplicit=Date.now();});refreshSavesUI();}
-  function idbDo(mode,fn){return openDatabase().then(db=>new Promise((res,rej)=>{const tx=db.transaction("projects",mode),st=tx.objectStore("projects");let out;Promise.resolve(fn(st,v=>out=v)).catch(rej);tx.oncomplete=()=>{db.close();res(out);};tx.onerror=()=>{db.close();rej(tx.error);};}));}
+  function idbDo(mode,fn){return openDatabase().then(db=>new Promise((res,rej)=>{const tx=db.transaction("projects",mode),st=tx.objectStore("projects");let out;Promise.resolve(fn(st,v=>out=v)).catch(rej);tx.oncomplete=()=>{db.close();res(out);};tx.onerror=()=>{db.close();rej(tx.error);};tx.onabort=()=>{db.close();rej(tx.error||new Error("Storage transaction aborted"));};}));}
   function idbGet(key){return idbDo("readonly",(st,set)=>{const r=st.get(key);r.onsuccess=()=>set(r.result);});}
   function idbPut(key,val){return idbDo("readwrite",st=>{st.put(val,key);});}
   function idbDel(key){return idbDo("readwrite",st=>{st.delete(key);});}
   async function saveIndex(){if(!SAVE_STATE.index){try{SAVE_STATE.index=(await idbGet("shmung-index"))||{items:[],lastExplicit:0};}catch(_){SAVE_STATE.index={items:[],lastExplicit:0};}}return SAVE_STATE.index;}
   async function saveIndexUpdate(fn){const ix=await saveIndex();fn(ix);try{await idbPut("shmung-index",ix);}catch(_){}}
-  async function writeSave(kind,name){
-    const project=await serialiseProject(true),time=Date.now(),key=kind==="auto"?`autosave:${time}`:`named:${name}`;
+  async function writeSave(kind,name,{light=false}={}){
+    const project=await serialiseProject(false),refs=[];let pending=false;
+    const slots=state.pads.map((p,i)=>[p.buffer,project.pads[i]]);slots.push([state.samplerProgram.buffer,project.samplerProgram]);
+    for(const [buf,dst] of slots){
+      if(!buf||!dst)continue;const id=audioIdFor(buf);dst.audioRef=id;if(!refs.includes(id))refs.push(id);
+      if(AUDIO_STORED.has(id))continue;
+      if(light){pending=true;continue;}                      // while playing: never encode or write sound
+      if(transportBusy())throw SAVE_POSTPONED;
+      await idleStep();if(transportBusy())throw SAVE_POSTPONED;
+      await idbPut(`audio:${id}`,cachedAudioB64(buf));AUDIO_STORED.add(id);
+    }
+    project.audioStore=1;
+    if(light)await idleStep();
+    const time=Date.now(),key=kind==="auto"?`autosave:${time}`:`named:${name}`;
     await idbPut(key,project);
-    const ix=await saveIndex();ix.items=ix.items.filter(it=>it.key!==key);ix.items.push({key,kind,name:name||"",time});
+    if(light)await idleStep();
+    const ix=await saveIndex();ix.items=ix.items.filter(it=>it.key!==key);ix.items.push({key,kind,name:name||"",time,refs});
     const autos=ix.items.filter(it=>it.kind==="auto").sort((a,b)=>b.time-a.time);for(const old of autos.slice(5)){ix.items=ix.items.filter(it=>it.key!==old.key);try{await idbDel(old.key);}catch(_){}}
-    await idbPut("shmung-index",ix);return time;
+    await idbPut("shmung-index",ix);
+    if(!light&&!transportBusy())await collectUnusedAudio(ix);
+    return {time,pending};
   }
+  async function collectUnusedAudio(ix){try{const used=new Set();for(const it of ix.items)for(const r of it.refs||[])used.add(r);const keys=await idbDo("readonly",(st,set)=>{const r=st.getAllKeys();r.onsuccess=()=>set(r.result);});for(const k of keys||[]){if(typeof k==="string"&&k.startsWith("audio:")&&!used.has(k.slice(6))){await idbDel(k);AUDIO_STORED.delete(k.slice(6));}}}catch(_){}}
   async function autosaveNow(reason){
-    if(SAVE_STATE.busy||!SAVE_STATE.dirty)return;if(ensureGlobalTransportState().running||REC.on)return;
-    SAVE_STATE.busy=true;try{SAVE_STATE.lastAutosave=await writeSave("auto");SAVE_STATE.dirty=false;}catch(err){console.warn("Autosave failed",err);}finally{SAVE_STATE.busy=false;refreshSavesUI();}
+    if(SAVE_STATE.busy||REC.on)return;
+    if(ensureGlobalTransportState().running){if(SAVE_STATE.dirty)scheduleLightSave();return;}
+    if(!SAVE_STATE.dirty&&!SAVE_STATE.audioPending)return;
+    SAVE_STATE.busy=true;const wasDirty=SAVE_STATE.dirty;SAVE_STATE.dirty=false;
+    try{const r=await queueSave(()=>writeSave("auto"));SAVE_STATE.lastAutosave=r.time;SAVE_STATE.audioPending=r.pending;saveSucceeded();}
+    catch(err){if(wasDirty)SAVE_STATE.dirty=true;if(err!==SAVE_POSTPONED)saveFailed(err);}
+    finally{SAVE_STATE.busy=false;refreshSavesUI();}
   }
+  /* B3: while playing, a save waits for the next loop boundary and then runs in small idle-time steps (notes and settings only). */
+  function scheduleLightSave(){
+    if(SAVE_STATE.lightTimer||!state.ctx)return;const tr=ensureGlobalTransportState();if(!tr.running)return;
+    const loop=Math.max(.05,state.sequence.length*secondsPerStep()),now=state.ctx.currentTime,n=Math.max(1,Math.ceil((now-tr.origin)/loop+1e-6)),boundary=tr.origin+n*loop,gen=tr.generation;
+    SAVE_STATE.lightTimer=setTimeout(()=>{SAVE_STATE.lightTimer=null;if(!tr.running||REC.on)return;if(tr.generation!==gen){scheduleLightSave();return;}lightSaveNow();},Math.max(0,(boundary-now)*1000)+40);
+  }
+  async function lightSaveNow(){
+    if(SAVE_STATE.busy||!SAVE_STATE.dirty)return;SAVE_STATE.busy=true;SAVE_STATE.dirty=false;
+    try{await idleStep();const r=await queueSave(()=>writeSave("auto",null,{light:true}));SAVE_STATE.lastAutosave=r.time;if(r.pending)SAVE_STATE.audioPending=true;saveSucceeded();}
+    catch(err){SAVE_STATE.dirty=true;saveFailed(err);}
+    finally{SAVE_STATE.busy=false;idleStep().then(refreshSavesUI);}
+  }
+  /* B3: any stop (button, space bar or anything else) is a natural moment to save; B6: and to suggest downloading */
+  function onTransportStopped(){if(SAVE_STATE.lightTimer){clearTimeout(SAVE_STATE.lightTimer);SAVE_STATE.lightTimer=null;}setTimeout(()=>{autosaveNow("stop");if(SAVE_STATE.failNoticePending)showSaveProblem();maybeRemindDownload("stop");},400);}
+  /* in-page bars and questions: the recovery bar's look, in every Look; never a browser pop-up */
+  function makeSaveBar(cls,text,buttons){
+    const bar=document.createElement("div");bar.className=`pro-recover ${cls}`;bar.setAttribute("role","status");const span=document.createElement("span");span.textContent=text;bar.appendChild(span);
+    for(const [label,kind,fn] of buttons){const b=document.createElement("button");b.type="button";b.className=`button${kind?" "+kind:""}`;b.textContent=label;b.addEventListener("click",()=>{bar.remove();if(fn)fn();});bar.appendChild(b);}
+    document.body.appendChild(bar);return bar;
+  }
+  function askInPage({text,buttons,fields=null,hint=""}){
+    return new Promise(resolve=>{
+      document.querySelector(".pro-ask")?.__cancel?.();
+      const box=document.createElement("div");box.className="pro-recover pro-ask";box.setAttribute("role","alertdialog");
+      const msg=document.createElement("span");msg.className="pro-ask-text";msg.textContent=text;box.appendChild(msg);
+      const inputs={};
+      if(fields){const row=document.createElement("div");row.className="pro-ask-fields";for(const f of fields){const lab=document.createElement("label");const cap=document.createElement("span");cap.textContent=f.label;lab.appendChild(cap);const inp=document.createElement("input");inp.type="text";inp.value=f.value||"";inp.maxLength=f.maxLength||60;inp.placeholder=f.placeholder||"";inp.autocomplete="off";inp.spellcheck=false;inp.name=f.id;if(f.className)inp.className=f.className;lab.appendChild(inp);row.appendChild(lab);inputs[f.id]=inp;}box.appendChild(row);}
+      const values=()=>Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value]));
+      const done=choice=>{if(!box.isConnected)return;box.remove();document.removeEventListener("keydown",onKey,true);resolve({choice,values:values()});};
+      box.__cancel=()=>done("cancel");
+      const btns=[];for(const b of buttons){const el=document.createElement("button");el.type="button";el.className=`button${b.kind?" "+b.kind:""}`;el.textContent=b.label;el.dataset.choice=b.value;el.addEventListener("click",()=>done(b.value));box.appendChild(el);btns.push([b,el]);}
+      if(hint){const small=document.createElement("small");small.textContent=hint;box.appendChild(small);}
+      const onKey=e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();done("cancel");}else if(e.key==="Enter"&&e.target instanceof HTMLInputElement&&box.contains(e.target)){e.preventDefault();const def=buttons.find(b=>b.enter);if(def)done(def.value);}};
+      document.addEventListener("keydown",onKey,true);
+      document.body.appendChild(box);
+      const first=fields?Object.values(inputs).find(i=>!i.value)||Object.values(inputs)[0]:(btns.find(([b])=>b.focus)||btns[0])?.[1];try{first?.focus({preventScroll:true});}catch(_){}
+    });
+  }
+  async function confirmReplaceWork(what){
+    if(!SAVE_STATE.unsavedSinceExplicit)return true;
+    const {choice}=await askInPage({text:`Your current work has unsaved changes. Open ${what} and replace it?`,buttons:[{label:"Open it",value:"open"},{label:"Cancel",value:"cancel",kind:"ghost",focus:true}]});
+    return choice==="open";
+  }
+  /* B4: a failed save is shown in the page, with the project file as the way out */
+  function saveFailed(err){console.warn("Save failed",err);SAVE_STATE.failed=true;refreshSavesUI();if(ensureGlobalTransportState().running){SAVE_STATE.failNoticePending=true;return;}showSaveProblem();}
+  function showSaveProblem(){SAVE_STATE.failNoticePending=false;if(document.querySelector(".pro-save-problem"))return;makeSaveBar("pro-save-problem","Your work couldn’t be saved in this browser (it may be full or blocked). Download your project file to keep it safe.",[["Download project file","primary",()=>saveProjectFile()],["Dismiss","ghost",null]]);}
+  function saveSucceeded(){if(SAVE_STATE.failed){SAVE_STATE.failed=false;SAVE_STATE.failNoticePending=false;document.querySelector(".pro-save-problem")?.remove();}requestPersistentStorage();}
+  /* B6: ask the browser to keep this app's storage, once, after the first save */
+  function requestPersistentStorage(){if(SAVE_STATE.persistAsked)return;SAVE_STATE.persistAsked=true;try{const s=navigator.storage;if(s&&s.persist&&s.persisted)s.persisted().then(p=>p||s.persist()).catch(()=>{});}catch(_){}}
+  /* B6: a gentle "download your project file" reminder on stop or at a quiet moment, after 10 minutes of work not yet downloaded */
+  function maybeRemindDownload(reason){
+    if(!SAVE_STATE.fileDirty||ensureGlobalTransportState().running||document.hidden)return;const now=Date.now();
+    if(now-SAVE_STATE.workSince<DOWNLOAD_REMINDER.afterMs||now<SAVE_STATE.reminderSnoozeUntil)return;
+    if(document.querySelector(".pro-recover"))return;
+    SAVE_STATE.reminderSnoozeUntil=now+DOWNLOAD_REMINDER.snoozeMs;
+    makeSaveBar("pro-download-reminder","Good moment to keep a copy: download your project file to take this work with you.",[["Download project file","primary",()=>saveProjectFile()],["Not now","ghost",null]]);
+  }
+  function fileSaved(){SAVE_STATE.fileDirty=false;SAVE_STATE.workSince=0;document.querySelector(".pro-download-reminder")?.remove();}
   function agoText(t){if(!t)return"never";const s=Math.round((Date.now()-t)/1000);if(s<60)return"just now";const m=Math.round(s/60);if(m<60)return`${m} min ago`;const h=Math.round(m/60);if(h<24)return`${h} h ago`;return new Date(t).toLocaleDateString();}
   function timeText(t){const d=new Date(t);return d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" "+d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});}
   async function refreshSavesUI(){
@@ -9884,27 +9987,63 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     const items=[...ix.items].sort((a,b)=>b.time-a.time);const prev=list.value;
     list.innerHTML=items.length?items.map(it=>`<option value="${escapeHtml(it.key)}">${it.kind==="auto"?"Autosave":"★ "+escapeHtml(it.name)} · ${timeText(it.time)}</option>`).join(""):'<option value="" disabled>No saves yet</option>';
     if(prev&&items.some(it=>it.key===prev))list.value=prev;
-    if(status)status.textContent=`Autosave on · last ${agoText(SAVE_STATE.lastAutosave||(items.find(i=>i.kind==="auto")||{}).time)}${SAVE_STATE.unsavedSinceExplicit?" · unsaved changes":""}`;
+    if(status){status.classList.toggle("warn",SAVE_STATE.failed);status.textContent=SAVE_STATE.failed?"Autosave failed: download your project file":`Autosave on · last ${agoText(SAVE_STATE.lastAutosave||(items.find(i=>i.kind==="auto")||{}).time)}${SAVE_STATE.unsavedSinceExplicit?" · unsaved changes":""}`;}
   }
-  async function openSave(key){if(!key)return;try{const p=await idbGet(key);if(!p){toast("That save could not be found");return;}await applyProject(p);SAVE_STATE.dirty=false;SAVE_STATE.unsavedSinceExplicit=key.startsWith("autosave:");toast("Save opened");refreshSavesUI();}catch(err){console.error(err);toast("Could not open that save");}}
+  async function openSave(key){
+    if(!key)return;
+    try{
+      const ix=await saveIndex(),it=ix.items.find(i=>i.key===key);
+      if(!await confirmReplaceWork(it?(it.kind==="auto"?"this autosave":`“${it.name}”`):"this save"))return;
+      const p=await idbGet(key);if(!p){toast("That save could not be found");return;}
+      await initAudio();
+      // B3: fill in sounds stored on their own; a sound that never got stored keeps whatever that pad holds now
+      const slots=(p.pads||[]).map((s,i)=>[s,()=>state.pads[i]?.buffer]);if(p.samplerProgram)slots.push([p.samplerProgram,()=>state.samplerProgram.buffer]);
+      const resolved=[];let missing=0;
+      for(const [s,cur] of slots){if(!s||s.audio||!s.audioRef)continue;let b64=null;try{b64=await idbGet(`audio:${s.audioRef}`);}catch(_){}if(typeof b64==="string"){s.audio=b64;resolved.push(s);}else{missing++;const b=cur();if(b)s.audio=cachedAudioB64(b);}}
+      await applyProject(p);
+      (p.pads||[]).forEach((s,i)=>{const b=state.pads[i]?.buffer;if(b&&s&&resolved.includes(s)){AUDIO_IDS.set(b,s.audioRef);AUDIO_STORED.add(s.audioRef);AUDIO_B64_CACHE.set(b,s.audio);}});
+      if(p.samplerProgram&&resolved.includes(p.samplerProgram)&&state.samplerProgram.buffer){const b=state.samplerProgram.buffer;AUDIO_IDS.set(b,p.samplerProgram.audioRef);AUDIO_STORED.add(p.samplerProgram.audioRef);AUDIO_B64_CACHE.set(b,p.samplerProgram.audio);}
+      SAVE_STATE.dirty=false;SAVE_STATE.audioPending=!!missing;SAVE_STATE.unsavedSinceExplicit=key.startsWith("autosave:");SAVE_STATE.fileDirty=false;if(missing)soonStoreSounds();
+      toast(missing?"Save opened · a sound recorded just before it wasn’t saved yet, so that pad keeps its current sound":"Save opened");refreshSavesUI();
+    }catch(err){console.error(err);toast("Could not open that save");}
+  }
+  /* B5: every save name starts with the student's 2–3 character code (remembered for this session); never their name */
+  const STUDENT_CODE_RE=/^[A-Z0-9]{2,3}$/;
+  function sessionStudentCode(){try{return sessionStorage.getItem("shmung-student-code")||"";}catch(_){return "";}}
+  async function saveAsDialog(){
+    let code=sessionStudentCode(),title=`Shmung ${new Date().toLocaleDateString(undefined,{day:"numeric",month:"short"})}`,hint="Start with your 2–3 character student code (for example XY). Never your name.";
+    for(;;){
+      const r=await askInPage({text:"Save on this device",fields:[{id:"code",label:"Student code",value:code,maxLength:3,placeholder:"XY",className:"pro-ask-code"},{id:"title",label:"Save name",value:title,maxLength:48}],hint,buttons:[{label:"Save",value:"save",kind:"primary",enter:true},{label:"Cancel",value:"cancel",kind:"ghost"}]});
+      if(r.choice!=="save")return;
+      code=String(r.values.code||"").trim().toUpperCase();title=String(r.values.title||"").trim().replace(/\s+/g," ");
+      if(!STUDENT_CODE_RE.test(code)){hint="Your student code is 2 or 3 letters or numbers (for example XY). Never your name.";continue;}
+      if(!title){hint="Give the save a short name after your code.";continue;}
+      try{sessionStorage.setItem("shmung-student-code",code);}catch(_){}
+      const name=`${code} · ${title}`.slice(0,60),ix=await saveIndex();
+      if(ix.items.some(it=>it.kind==="named"&&it.name===name)){const c=await askInPage({text:`A save called “${name}” already exists on this device. Replace it?`,buttons:[{label:"Replace it",value:"replace"},{label:"Cancel",value:"cancel",kind:"ghost",focus:true}]});if(c.choice!=="replace"){hint="Choose a different save name, or replace the old one.";continue;}}
+      try{await queueSave(()=>writeSave("named",name));markProjectClean();saveSucceeded();toast(`Saved “${name}” on this device`);}
+      catch(err){saveFailed(err);toast("Save failed: download your project file instead");}
+      return;
+    }
+  }
+  /* B5: the old single "Save locally" slot becomes an ordinary named save in the list */
+  async function adoptOldQuickSave(){try{const ix=await saveIndex();if(ix.adoptedLatest)return;const p=await idbGet("latest");ix.adoptedLatest=true;if(p&&!ix.items.some(i=>i.key==="latest"))ix.items.push({key:"latest",kind:"named",name:"Earlier quick save",time:Date.parse(p.savedAt)||Date.now(),refs:[]});await idbPut("shmung-index",ix);}catch(_){}}
   function initSaves(){
     const panel=document.querySelector(".utility-menu-panel");if(panel&&!$("proSaves")){
       const box=document.createElement("div");box.id="proSaves";box.className="pro-saves";
       box.innerHTML='<strong>Saves on this device</strong><div class="pro-saves-row"><button id="proSaveAs" class="button" type="button">Save as…</button><button id="proSaveOpen" class="button" type="button">Open</button><button id="proSaveDelete" class="button ghost" type="button">Delete</button></div><select id="proSaveList" size="6" aria-label="Saved projects on this device"></select><small id="proAutosaveStatus">Autosave on</small>';
       panel.prepend(box);
-      $("proSaveAs").addEventListener("click",async()=>{const name=(prompt("Name this save:",`Shmung ${new Date().toLocaleDateString()}`)||"").trim();if(!name)return;try{await writeSave("named",name.slice(0,60));markProjectClean();toast(`Saved “${name}” on this device`);}catch(err){console.error(err);toast("Save failed — the browser may be out of space");}});
+      $("proSaveAs").addEventListener("click",saveAsDialog);
       $("proSaveOpen").addEventListener("click",()=>openSave($("proSaveList").value));
       $("proSaveList").addEventListener("dblclick",()=>openSave($("proSaveList").value));
-      $("proSaveDelete").addEventListener("click",async()=>{const key=$("proSaveList").value;if(!key)return;const ix=await saveIndex(),it=ix.items.find(i=>i.key===key);if(!it||!confirm(`Delete ${it.kind==="auto"?"this autosave":"“"+it.name+"”"}?`))return;await idbDel(key);await saveIndexUpdate(x=>{x.items=x.items.filter(i=>i.key!==key);});refreshSavesUI();});
+      $("proSaveDelete").addEventListener("click",async()=>{const key=$("proSaveList").value;if(!key)return;const ix=await saveIndex(),it=ix.items.find(i=>i.key===key);if(!it||!confirm(`Delete ${it.kind==="auto"?"this autosave":"“"+it.name+"”"}?`))return;await queueSave(async()=>{await idbDel(key);ix.items=ix.items.filter(i=>i.key!==key);await idbPut("shmung-index",ix);if(!transportBusy())await collectUnusedAudio(ix);});refreshSavesUI();});
     }
     setInterval(()=>autosaveNow("timer"),30000);
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")autosaveNow("hidden");});
-    // stop/after-play is a natural moment to save
-    $("stopBtn")?.addEventListener("click",()=>setTimeout(()=>autosaveNow("stop"),400));
     window.addEventListener("beforeunload",ev=>{if(SAVE_STATE.unsavedSinceExplicit&&SAVE_STATE.dirty){ev.preventDefault();ev.returnValue="";}});
-    setInterval(refreshSavesUI,30000);
+    setInterval(()=>{refreshSavesUI();maybeRemindDownload("quiet");},30000);
     // offer recovery when the last session ended with unsaved work
-    saveIndex().then(ix=>{const auto=ix.items.filter(i=>i.kind==="auto").sort((a,b)=>b.time-a.time)[0];refreshSavesUI();
+    adoptOldQuickSave().then(saveIndex).then(ix=>{const auto=ix.items.filter(i=>i.kind==="auto").sort((a,b)=>b.time-a.time)[0];refreshSavesUI();
       if(auto&&auto.time>(ix.lastExplicit||0)&&Date.now()-auto.time<14*864e5){const bar=document.createElement("div");bar.className="pro-recover";bar.innerHTML=`<span>Your last session was autosaved ${agoText(auto.time)} (${timeText(auto.time)}).</span><button class="button primary" type="button">Restore it</button><button class="button ghost" type="button">Dismiss</button>`;
         document.body.appendChild(bar);const [r,d]=bar.querySelectorAll("button");r.addEventListener("click",async()=>{bar.remove();await openSave(auto.key);});d.addEventListener("click",()=>bar.remove());}});
   }

@@ -1,0 +1,58 @@
+// Test-only instrumentation, injected before the app loads (never shipped in the app).
+// It watches; it does not change what the app does, except where a test asks it to
+// (fail storage writes, shift the clock, speed up or switch off the 30-second autosave timer, fake a MIDI keyboard).
+(() => {
+  const CFG = window.__TCFG || {};
+  const T = window.__T = {
+    starts: [], puts: [], persist: 0, failPuts: false, dateShift: 0, longtasks: [], dialogs: 0, ctx: null,
+    fastAutosave: CFG.fastAutosave || 0, noAutosave: !!CFG.noAutosave
+  };
+  // remember the app's AudioContext so tests can read audio time
+  for (const name of ["AudioContext", "webkitAudioContext"]) {
+    const AC = window[name];
+    if (!AC) continue;
+    window[name] = class extends AC { constructor(...a) { super(...a); T.ctx = this; } };
+  }
+  // every buffer start: [when, audio time at the call, wall ms, buffer duration]
+  const start0 = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function (when, ...rest) {
+    try { T.starts.push([when || 0, this.context.currentTime, performance.now(), this.buffer ? this.buffer.duration : 0]); } catch (_) {}
+    return start0.call(this, when, ...rest);
+  };
+  // every storage write: [key, wall ms, audio time, rough size]
+  const put0 = IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put = function (value, key) {
+    let size = 0; try { size = typeof value === "string" ? value.length : JSON.stringify(value).length; } catch (_) {}
+    T.puts.push([String(key), performance.now(), T.ctx ? T.ctx.currentTime : -1, size]);
+    if (T.failPuts) throw new DOMException("Storage is full (test)", "QuotaExceededError");
+    return put0.call(this, value, key);
+  };
+  // clock shift for "after 10 minutes" tests
+  const now0 = Date.now;
+  Date.now = () => now0() + T.dateShift;
+  // the app's 30-second timers (autosave, save list refresh)
+  const si0 = window.setInterval;
+  window.setInterval = function (fn, delay, ...rest) {
+    if (delay === 30000) { if (T.noAutosave) return 0; if (T.fastAutosave) delay = T.fastAutosave; }
+    return si0.call(window, fn, delay, ...rest);
+  };
+  // persistent storage request
+  if (navigator.storage) {
+    const persist0 = navigator.storage.persist ? navigator.storage.persist.bind(navigator.storage) : null;
+    navigator.storage.persisted = () => Promise.resolve(false);
+    navigator.storage.persist = () => { T.persist++; return persist0 ? persist0() : Promise.resolve(true); };
+  }
+  // browser pop-ups must never appear
+  for (const k of ["alert", "confirm", "prompt"]) { const f = window[k]; window[k] = function (...a) { T.dialogs++; return f.apply(window, a); }; }
+  // a fake MIDI keyboard
+  const input = { name: "Test MIDI", onmidimessage: null };
+  const access = { inputs: new Map([["t1", input]]), outputs: new Map(), onstatechange: null };
+  navigator.requestMIDIAccess = () => Promise.resolve(access);
+  T.midi = bytes => input.onmidimessage && input.onmidimessage({ data: new Uint8Array(bytes) });
+  // fire a MIDI note when the audio clock reaches a given time
+  T.midiAt = (time, bytes) => new Promise(res => {
+    const tick = () => { if (T.ctx.currentTime >= time) { T.midi(bytes); res(T.ctx.currentTime); } else setTimeout(tick, 1); };
+    tick();
+  });
+  try { new PerformanceObserver(l => { for (const e of l.getEntries()) T.longtasks.push([e.startTime, e.duration]); }).observe({ type: "longtask", buffered: true }); } catch (_) {}
+})();

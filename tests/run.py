@@ -1,0 +1,865 @@
+#!/usr/bin/env python3
+"""Shmung Machine regression suite (batch 1: B1-B10 + smoke).
+
+Run from anywhere:  python3 tests/run.py            (everything)
+                    python3 tests/run.py smoke b7   (only tests whose name starts with these)
+                    python3 tests/run.py --quick    (timing test with shorter runs)
+Needs: python playwright, Google Chrome at /usr/bin/google-chrome (or CHROME=path).
+Serves the repo over a local web server, drives the real app in Chrome, and writes
+tests/reports/batch-1/RESULTS.md and timing.json.
+"""
+import json, os, re, shutil, socket, subprocess, sys, tempfile, threading, time, traceback
+from functools import partial
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+REPORT_DIR = ROOT / "tests" / "reports" / "batch-1"
+CHROME = os.environ.get("CHROME", "/usr/bin/google-chrome")
+ARGS = ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"]
+INSTRUMENT = (ROOT / "tests" / "instrument.js").read_text()
+VERSION = "EXP 0.3.34 Corrections"
+QUICK = "--quick" in sys.argv
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
+
+class Server:
+    def __init__(self, directory):
+        s = socket.socket(); s.bind(("127.0.0.1", 0)); self.port = s.getsockname()[1]; s.close()
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", self.port), partial(Quiet, directory=str(directory)))
+        self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True); self.thread.start()
+        self.url = f"http://127.0.0.1:{self.port}/"
+    def stop(self):
+        self.httpd.shutdown(); self.httpd.server_close()
+
+
+class Fail(Exception):
+    pass
+
+
+def check(cond, msg):
+    if not cond:
+        raise Fail(msg)
+
+
+class App:
+    """One fresh browser profile (own storage) driving the app."""
+    def __init__(self, browser, base, cfg=None, viewport=(1400, 900)):
+        self.ctx = browser.new_context(viewport={"width": viewport[0], "height": viewport[1]}, accept_downloads=True)
+        self.ctx.add_init_script(f"window.__TCFG={json.dumps(cfg or {})};")
+        self.ctx.add_init_script(INSTRUMENT)
+        self.base = base
+        self.errors, self.dialogs = [], []
+        self.page = None
+
+    def open(self, path="index.html"):
+        self.page = self.ctx.new_page()
+        self.page.on("console", lambda m: self.errors.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+        self.page.on("pageerror", lambda e: self.errors.append(f"pageerror: {e}"))
+        self.page.on("dialog", lambda d: (self.dialogs.append(d.message), d.dismiss()))
+        self.page.goto(self.base + path)
+        self.page.wait_for_function("document.querySelector('#proSaves')!==null")
+        self.page.wait_for_timeout(300)
+        return self
+
+    def reload(self):
+        self.page.reload()
+        self.page.wait_for_function("document.querySelector('#proSaves')!==null")
+        self.page.wait_for_timeout(300)
+
+    def js(self, code, arg=None):
+        return self.page.evaluate(code, arg)
+
+    def close(self):
+        try: self.ctx.close()
+        except Exception: pass
+
+    # --- app actions -------------------------------------------------------
+    def full_machine(self):
+        if self.js("document.body.classList.contains('daybreak-focus-mode')"):
+            self.page.click("#workspaceFullBtn")
+            self.page.wait_for_timeout(200)
+
+    def tab(self, name):
+        self.page.click(f"nav.tabs .tab[data-tab='{name}']")
+        self.page.wait_for_timeout(150)
+
+    def start_audio(self, kit=True, settle=True):
+        """Wake the audio engine (a first pad press) and load the 808-inspired kit onto all 16 pads.
+        settle: wait until the new sounds have been stored (the app does this 1.5 s after they arrive while stopped)."""
+        self.full_machine(); self.tab("pads")
+        self.page.click("#padGrid .pad[data-pad='0']")
+        self.page.wait_for_function("window.__T.ctx && window.__T.ctx.state==='running'")
+        if kit:
+            self.page.click("#loadDrumKitBtn")
+            self.page.wait_for_function("document.querySelectorAll('#padGrid .pad.loaded').length===16")
+            if settle:
+                self.page.wait_for_function("window.__T.puts.filter(p=>p[0].startsWith('audio:')).length>=16", timeout=15000)
+                self.page.wait_for_timeout(300)
+        self.page.wait_for_timeout(200)
+
+    def utility(self, open_=True):
+        self.js("o=>{const d=document.getElementById('utilityMenu');d.open=o;}", open_)
+        self.page.wait_for_timeout(100)
+
+    def space(self):
+        self.js("document.activeElement&&document.activeElement.blur&&document.activeElement.blur()")
+        self.page.keyboard.press("Space")
+
+    def running(self):
+        return self.js("document.getElementById('globalTransportState').textContent.trim()==='Running'")
+
+    def play(self):
+        if not self.running(): self.space()
+        self.page.wait_for_function("document.getElementById('globalTransportState').textContent.trim()==='Running'")
+
+    def stop(self):
+        if self.running(): self.space()
+        self.page.wait_for_function("document.getElementById('globalTransportState').textContent.trim()==='Stopped'")
+
+    def set_tempo(self, bpm):
+        self.js("b=>{const t=document.getElementById('tempoInput');t.value=b;t.dispatchEvent(new Event('change',{bubbles:true}));}", bpm)
+
+    def step(self, pad, step):
+        return self.js("([p,s])=>{const b=document.querySelector(`.seq-step[data-pad='${p}'][data-step='${s}']`);return b?Number(b.dataset.velocity||0):null}", [pad, step])
+
+    def row(self, pad, n=16):
+        return [self.step(pad, s) for s in range(n)]
+
+    def click_step(self, pad, step):
+        self.page.click(f".seq-step[data-pad='{pad}'][data-step='{step}']")
+
+    def arm_record(self, on=True):
+        cur = self.js("document.getElementById('seqRecordBtn').getAttribute('aria-pressed')==='true'")
+        if cur != on: self.page.click("#seqRecordBtn")
+
+    def enable_midi(self):
+        self.js("document.getElementById('midiBtn').click()")   # it sits in the closed "MIDI & Keys" menu
+        self.page.wait_for_function("document.getElementById('midiBtn').textContent.includes('Test MIDI')")
+
+    def puts(self, prefix=""):
+        return [p for p in self.js("window.__T.puts") if p[0].startswith(prefix)]
+
+    def idb(self, key):
+        return self.js("""k=>new Promise((res,rej)=>{const r=indexedDB.open('OtherVoicesSoundLab',1);r.onsuccess=()=>{const db=r.result;const g=db.transaction('projects').objectStore('projects').get(k);g.onsuccess=()=>{res(g.result===undefined?null:g.result);db.close();};g.onerror=()=>rej(g.error);};r.onerror=()=>rej(r.error);})""", key)
+
+    def idb_keys(self):
+        return self.js("""()=>new Promise((res,rej)=>{const r=indexedDB.open('OtherVoicesSoundLab',1);r.onupgradeneeded=()=>r.result.createObjectStore('projects');r.onsuccess=()=>{const db=r.result;const g=db.transaction('projects').objectStore('projects').getAllKeys();g.onsuccess=()=>{res(g.result);db.close();};};r.onerror=()=>rej(r.error);})""")
+
+    def ask_visible(self):
+        return self.js("!!document.querySelector('.pro-ask')")
+
+    def ask_click(self, label):
+        self.page.click(f".pro-ask button:has-text('{label}')")
+        self.page.wait_for_timeout(150)
+
+    def save_as(self, code, title, expect_replace=None):
+        self.utility(True)
+        self.page.click("#proSaveAs")
+        self.page.wait_for_selector(".pro-ask .pro-ask-code")
+        self.page.fill(".pro-ask input[name='code']", code)
+        self.page.fill(".pro-ask input[name='title']", title)
+        self.ask_click("Save")
+        self.page.wait_for_timeout(400)
+
+    def save_list(self):
+        return self.js("[...document.querySelectorAll('#proSaveList option')].map(o=>[o.value,o.textContent])")
+
+    def refresh_list(self):
+        # the list refreshes itself every 30 s; opening the menu and waiting is what a student does
+        self.page.wait_for_timeout(100)
+
+    def toast(self):
+        return self.js("document.getElementById('toast').textContent")
+
+    def download_project(self, dest):
+        self.utility(True)
+        with self.page.expect_download() as d:
+            self.page.click("#saveFileBtn")
+        d.value.save_as(str(dest))
+        return dest
+
+
+# =====================================================================================
+TESTS = []
+def test(name):
+    def deco(fn):
+        TESTS.append((name, fn)); return fn
+    return deco
+
+
+# ------------------------------------------------------------------ smoke
+@test("smoke.load_no_console_errors")
+def t_smoke_load(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        a.page.wait_for_timeout(800)
+        check(not a.errors, f"console errors on load: {a.errors}")
+        return "page loaded with no console errors"
+    finally: a.close()
+
+
+@test("smoke.every_tab_opens")
+def t_smoke_tabs(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        a.full_machine()
+        tabs = a.js("[...document.querySelectorAll('nav.tabs .tab')].map(t=>t.dataset.tab)")
+        check(len(tabs) == 8, f"expected 8 tabs, got {tabs}")
+        for t in tabs:
+            a.tab(t)
+            ok = a.js("t=>{const s=document.getElementById('tab-'+t);return !!s&&s.classList.contains('active')&&s.getBoundingClientRect().height>0}", t)
+            check(ok, f"tab {t} did not open")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"opened {', '.join(tabs)}"
+    finally: a.close()
+
+
+@test("smoke.pads_trigger")
+def t_smoke_pads(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        a.start_audio()
+        before = len(a.js("window.__T.starts"))
+        for i in (0, 1, 5, 15):
+            a.page.click(f"#padGrid .pad[data-pad='{i}']")
+        a.page.wait_for_timeout(200)
+        n = len(a.js("window.__T.starts")) - before
+        check(n >= 4, f"expected 4 pad sounds, got {n}")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"{n} pad sounds started"
+    finally: a.close()
+
+
+@test("smoke.sequencer_plays_and_stops")
+def t_smoke_seq(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        a.start_audio(); a.tab("sequencer")
+        for s in range(0, 16, 4): a.click_step(0, s)
+        n0 = len(a.js("window.__T.starts"))
+        a.play(); a.page.wait_for_timeout(1500)
+        sched = [s for s in a.js("window.__T.starts")[n0:] if s[0] > s[1] + 0.005]
+        check(len(sched) >= 2, f"sequencer scheduled {len(sched)} hits in 1.5 s")
+        a.stop(); a.page.wait_for_timeout(300)
+        n1 = len(a.js("window.__T.starts")); a.page.wait_for_timeout(700)
+        check(len(a.js("window.__T.starts")) == n1, "sound kept starting after Stop")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"{len(sched)} scheduled hits while playing; silent after stop"
+    finally: a.close()
+
+
+@test("smoke.save_reload_restore")
+def t_smoke_save(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        a.start_audio(); a.tab("sequencer")
+        for s in (0, 3, 6, 9): a.click_step(2, s)
+        want = a.row(2)
+        a.save_as("XY", "smoke")
+        a.reload(); a.full_machine(); a.tab("sequencer")
+        check(a.row(2) != want, "pattern unexpectedly survived a reload without opening the save")
+        a.utility(True)
+        key = next(v for v, t in a.save_list() if "XY · smoke" in t)
+        a.page.select_option("#proSaveList", key); a.page.click("#proSaveOpen")
+        a.page.wait_for_function("document.getElementById('toast').textContent.startsWith('Save opened')")
+        a.utility(False); a.tab("sequencer")
+        check(a.row(2) == want, f"restored row {a.row(2)} != saved {want}")
+        loaded = a.js("document.querySelectorAll('#padGrid .pad.loaded').length")
+        check(loaded >= 8, f"only {loaded} pads have sound after restore")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"named save reopened after reload; pattern and {loaded} pad sounds back"
+    finally: a.close()
+
+
+@test("smoke.project_file_round_trip")
+def t_smoke_file(br, srv):
+    a = App(br, srv.url).open()
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        a.start_audio(); a.tab("sequencer")
+        for s in (1, 5, 9, 13): a.click_step(4, s)
+        want = a.row(4)
+        f = a.download_project(tmp / "p.ovslab")
+        data = json.loads(f.read_text())
+        check(data.get("app") == f"Shmung Machine {VERSION}", f"file app label {data.get('app')}")
+        check(any(p.get("audio") for p in data["pads"]), "project file carries no sounds")
+        a.utility(False); a.tab("sequencer")
+        a.click_step(4, 1); a.click_step(4, 1); a.click_step(4, 1)   # cycle step 2 back to off
+        check(a.row(4) != want, "edit did not change the pattern")
+        a.utility(True)
+        a.page.set_input_files("#loadFileInput", str(f))
+        a.page.wait_for_selector(".pro-ask")
+        a.ask_click("Open it")
+        a.page.wait_for_function("document.getElementById('toast').textContent.startsWith('Project loaded')")
+        a.utility(False); a.tab("sequencer")
+        check(a.row(4) == want, f"file round trip lost the pattern: {a.row(4)} vs {want}")
+        check(not a.errors, f"console errors: {a.errors}")
+        return "downloaded project file loads back with the same pattern and sounds"
+    finally:
+        a.close(); shutil.rmtree(tmp, ignore_errors=True)
+
+
+# ------------------------------------------------------------------ B1
+@test("b1.live_hits_mark_changed_and_space_stop_saves")
+def t_b1(br, srv):
+    a = App(br, srv.url, cfg={"noAutosave": True}).open()   # no 30-second timer: the only save can come from the stop
+    try:
+        a.start_audio(); a.save_as("QA", "clean start")      # explicit save: nothing is unsaved now
+        a.utility(False); a.tab("sequencer"); a.enable_midi()
+        a.page.wait_for_timeout(500)
+        a.arm_record(True)
+        n0 = len(a.puts("autosave:"))
+        a.play(); a.page.wait_for_timeout(400)
+        for note in (36, 38, 36, 38):
+            a.js("n=>window.__T.midi([0x90,n,100])", note); a.page.wait_for_timeout(180)
+            a.js("n=>window.__T.midi([0x80,n,0])", note); a.page.wait_for_timeout(120)
+        a.page.wait_for_timeout(300)
+        a.stop()                                  # space bar
+        a.page.wait_for_timeout(1500)
+        saves = a.puts("autosave:")[n0:]
+        check(saves, "no autosave after live recording + space-bar stop (project not marked changed)")
+        rec = a.idb(saves[-1][0])
+        hits = sum(1 for row in rec["pattern"] for v in row if v)
+        check(hits >= 2, f"autosave holds only {hits} hits")
+        # reload: the recovery offer appears
+        a.reload()
+        check(a.js("!!document.querySelector('.pro-recover:not(.pro-ask)')"), "no 'Restore it' offer after reload")
+        return f"{len(saves)} autosave(s) after space-bar stop, holding {hits} live hits; restore offered after reload"
+    finally: a.close()
+
+
+@test("b1.audio_capture_marks_changed")
+def t_b1_capture(br, srv):
+    a = App(br, srv.url, cfg={"noAutosave": True}).open()
+    try:
+        a.start_audio(); a.save_as("QA", "clean start"); a.utility(False); a.tab("pads")
+        a.page.wait_for_timeout(300)
+        clean = a.js("()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented}")
+        check(not clean, "project already marked changed before the capture")
+        # the capture uses the (fake) microphone through Daybreak's input
+        btn = "#recordPadBtn"
+        a.page.click(btn); a.page.wait_for_timeout(1500)
+        a.page.click(btn)
+        a.page.wait_for_function("document.getElementById('toast').textContent.includes('Captured sample')", timeout=10000)
+        a.utility(True)
+        a.js("document.getElementById('proSaveList')&&0")
+        # unsaved-changes mark shows in the save status line after its next refresh: trigger the beforeunload check instead
+        dirty = a.js("()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented}")
+        check(dirty, "a captured sample did not mark the project as changed")
+        return "captured sample marks the project changed (unsaved-work warning armed)"
+    finally: a.close()
+
+
+# ------------------------------------------------------------------ B2
+@test("b2.open_paths_ask_in_page")
+def t_b2(br, srv):
+    a = App(br, srv.url).open()
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        a.start_audio(); a.tab("sequencer")
+        a.click_step(1, 0)
+        a.save_as("AB", "first")
+        f = a.download_project(tmp / "p.ovslab")
+        a.utility(False); a.tab("sequencer")
+        for s in (2, 4, 6): a.click_step(1, s)
+        work = a.row(1)
+        # 1. named save
+        a.utility(True)
+        key = next(v for v, t in a.save_list() if "AB · first" in t)
+        a.page.select_option("#proSaveList", key); a.page.click("#proSaveOpen")
+        a.page.wait_for_selector(".pro-ask"); txt1 = a.js("document.querySelector('.pro-ask').textContent")
+        a.ask_click("Cancel")
+        a.utility(False); a.tab("sequencer")
+        check(a.row(1) == work, "Cancel on 'open save' changed the work")
+        # 2. project file
+        a.utility(True)
+        a.page.set_input_files("#loadFileInput", str(f))
+        a.page.wait_for_selector(".pro-ask"); txt2 = a.js("document.querySelector('.pro-ask').textContent")
+        a.ask_click("Cancel")
+        a.page.wait_for_timeout(300); a.utility(False); a.tab("sequencer")
+        check(a.row(1) == work, "Cancel on 'load project file' changed the work")
+        # 3. the old "Load local" path is retired
+        check(a.js("!document.getElementById('loadLocalBtn')&&!document.getElementById('saveLocalBtn')"), "Save locally / Load local still present")
+        # 4. "Open it" does replace
+        a.utility(True); a.page.select_option("#proSaveList", key); a.page.click("#proSaveOpen")
+        a.page.wait_for_selector(".pro-ask"); a.ask_click("Open it")
+        a.page.wait_for_function("document.getElementById('toast').textContent.startsWith('Save opened')")
+        a.utility(False); a.tab("sequencer")
+        check(a.row(1) != work, "'Open it' did not open the save")
+        check(not a.dialogs and a.js("window.__T.dialogs") == 0, f"browser pop-up used: {a.dialogs}")
+        return f"in-page box on open save ('{txt1[:60]}…') and project file; Cancel keeps work; no browser pop-ups"
+    finally:
+        a.close(); shutil.rmtree(tmp, ignore_errors=True)
+
+
+# ------------------------------------------------------------------ B3
+def timing_run(br, srv, autosave, throttle, seconds):
+    """Play a 1-bar loop with every 16th on pad 1 while live MIDI hits keep the project changing.
+    Returns lateness / dropped-step figures from the scheduled sound starts."""
+    cfg = {"noAutosave": True} if not autosave else {"fastAutosave": 2000}
+    a = App(br, srv.url, cfg=cfg).open()
+    try:
+        a.start_audio(); a.tab("sequencer"); a.enable_midi()
+        a.set_tempo(120)
+        for s in range(16): a.click_step(0, s)
+        # make sure the sounds are already stored (a normal session after the first stop)
+        a.play(); a.page.wait_for_timeout(600); a.stop(); a.page.wait_for_timeout(2500)
+        cdp = a.ctx.new_cdp_session(a.page)
+        if throttle > 1: cdp.send("Emulation.setCPUThrottlingRate", {"rate": throttle})
+        a.arm_record(True)
+        n0 = len(a.js("window.__T.starts")); p0 = len(a.js("window.__T.puts")); lt0 = len(a.js("window.__T.longtasks"))
+        a.play()
+        # a performance: a MIDI hit roughly every 700 ms (marks the project changed every time)
+        a.js("""s=>{window.__perf=setInterval(()=>{window.__T.midi([0x90,38,90]);setTimeout(()=>window.__T.midi([0x80,38,0]),90);},700);setTimeout(()=>clearInterval(window.__perf),s*1000);}""", seconds)
+        a.page.wait_for_timeout(int(seconds * 1000))
+        a.js("clearInterval(window.__perf)")
+        starts = a.js("window.__T.starts")[n0:]
+        puts = a.js("window.__T.puts")[p0:]
+        longtasks = a.js("window.__T.longtasks")[lt0:]
+        a.stop()
+        if throttle > 1: cdp.send("Emulation.setCPUThrottlingRate", {"rate": 1})
+        a.page.wait_for_timeout(1500)
+        puts_after = a.js("window.__T.puts")[p0 + len(puts):]
+        errors = list(a.errors)
+    finally:
+        a.close()
+    sps = 60 / 120 / 4
+    sched = [s for s in starts if s[0] > 0 and abs(s[3] - starts[0][3]) < 1e-9 or False]
+    # sequencer hits on pad 1 = starts scheduled ahead whose buffer length matches pad 1's
+    seq = [s for s in starts if s[0] > s[1] + 0.001]
+    if not seq:
+        return {"error": "no sequencer starts"}
+    dur = max(set(round(s[3], 6) for s in seq), key=lambda d: sum(1 for s in seq if round(s[3], 6) == d))
+    pad1 = sorted([s for s in seq if round(s[3], 6) == dur], key=lambda s: s[0])
+    late = [s for s in starts if s[0] > 0 and s[0] < s[1] - 1e-6]   # asked to start in the past: would sound late
+    slack = [s[0] - s[1] for s in pad1]
+    t0, t1 = pad1[0][0], pad1[-1][0]
+    expected = round((t1 - t0) / sps) + 1
+    times = set(round((s[0] - t0) / sps) for s in pad1)
+    dropped = expected - len(times)
+    off_grid = max(abs((s[0] - t0) / sps - round((s[0] - t0) / sps)) * sps for s in pad1)
+    saves_playing = [p for p in puts if p[0].startswith("autosave:")]
+    audio_playing = [p for p in puts if p[0].startswith("audio:")]
+    loop = 16 * sps
+    # where each save landed relative to the loop (seconds after a loop boundary), from the audio clock
+    phase = [round(((p[2] - t0) % loop), 3) for p in saves_playing]
+    return {
+        "autosave": autosave, "throttle": throttle, "seconds": seconds,
+        "steps_expected": expected, "steps_played": len(times), "dropped": dropped,
+        "late_starts": len(late), "min_slack_ms": round(min(slack) * 1000, 2), "median_slack_ms": round(sorted(slack)[len(slack)//2] * 1000, 2),
+        "max_off_grid_ms": round(off_grid * 1000, 3),
+        "saves_while_playing": len(saves_playing), "sound_writes_while_playing": len(audio_playing),
+        "save_sizes": [p[3] for p in saves_playing], "save_phase_after_boundary_s": phase,
+        "longtasks_ms": [round(l[1], 1) for l in longtasks], "saves_after_stop": len([p for p in puts_after if p[0].startswith("autosave:")]),
+        "console_errors": errors,
+    }
+
+
+TIMING = {}
+
+@test("b3.timing_autosave_never_late_or_dropped")
+def t_b3_timing(br, srv):
+    secs = 12 if QUICK else 40
+    runs = []
+    for throttle in (1, 4):
+        for autosave in (False, True):
+            r = timing_run(br, srv, autosave, throttle, secs)
+            runs.append(r)
+    TIMING["runs"] = runs
+    (REPORT_DIR / "timing.json").write_text(json.dumps(runs, indent=1))
+    lines = []
+    for r in runs:
+        check("error" not in r, f"timing run failed: {r}")
+        lines.append(f"{'autosave' if r['autosave'] else 'control '} cpu x{r['throttle']}: {r['steps_played']}/{r['steps_expected']} steps, "
+                     f"{r['late_starts']} late, min slack {r['min_slack_ms']} ms, {r['saves_while_playing']} saves while playing")
+    for r in runs:
+        if r["autosave"]:
+            check(r["saves_while_playing"] >= 3, f"only {r['saves_while_playing']} saves while playing (x{r['throttle']})")
+            check(r["sound_writes_while_playing"] == 0, "sound was written while playing")
+            check(r["dropped"] == 0, f"{r['dropped']} dropped steps with autosave (x{r['throttle']})")
+            check(r["late_starts"] == 0, f"{r['late_starts']} late starts with autosave (x{r['throttle']})")
+            check(max(r["save_sizes"] or [0]) < 200000, f"a save while playing was {max(r['save_sizes'])} characters (not light)")
+            ctrl = next(c for c in runs if not c["autosave"] and c["throttle"] == r["throttle"])
+            check(r["min_slack_ms"] >= ctrl["min_slack_ms"] - 10, f"slack worse with autosave: {r['min_slack_ms']} vs control {ctrl['min_slack_ms']} ms")
+            check(r["saves_after_stop"] >= 1, "no full save after stop")
+    return "; ".join(lines)
+
+
+@test("b3.light_save_restores_with_sounds")
+def t_b3_restore(br, srv):
+    """A tab that dies mid-performance comes back with the notes and the sounds."""
+    a = App(br, srv.url, cfg={"fastAutosave": 1500}).open()
+    try:
+        a.start_audio(); a.tab("sequencer"); a.set_tempo(160)
+        a.play(); a.page.wait_for_timeout(300); a.stop(); a.page.wait_for_timeout(2000)   # sounds stored after stop
+        a.play()
+        for s in (0, 5, 10): a.click_step(7, s)
+        want = a.row(7)
+        a.page.wait_for_timeout(5000)
+        saves = a.puts("autosave:")
+        check(saves, "no save while playing")
+        rec = a.idb(saves[-1][0])
+        check(all(p.get("audio") in (None, "") for p in rec["pads"]), "light save carried sound data")
+        check(any(p.get("audioRef") for p in rec["pads"]), "light save has no sound references")
+        a.page.close()                                       # the tab dies while playing
+        a.open()
+        check(a.js("!!document.querySelector('.pro-recover')"), "no restore offer")
+        a.page.click(".pro-recover button:has-text('Restore it')")
+        a.page.wait_for_function("document.getElementById('toast').textContent.startsWith('Save opened')")
+        a.full_machine(); a.tab("sequencer")
+        check(a.row(7) == want, f"notes not restored: {a.row(7)} vs {want}")
+        a.tab("pads")
+        loaded = a.js("document.querySelectorAll('#padGrid .pad.loaded').length")
+        check(loaded >= 8, f"only {loaded} pads have sound after restore")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"light save made while playing restores notes and {loaded} pad sounds"
+    finally: a.close()
+
+
+@test("b3.cold_start_light_save_keeps_kit")
+def t_b3_cold(br, srv):
+    """First play of a session (sounds not stored yet): the save while playing still restores, pads keep their kit."""
+    a = App(br, srv.url, cfg={"fastAutosave": 1500}).open()
+    try:
+        a.start_audio(); a.tab("sequencer"); a.set_tempo(160)
+        a.play()
+        for s in (2, 6): a.click_step(9, s)
+        want = a.row(9)
+        a.page.wait_for_timeout(5000)
+        check(not a.puts("audio:"), "sound written while playing")
+        check(a.puts("autosave:"), "no save while playing")
+        a.page.close(); a.open()
+        a.start_audio()
+        a.page.click(".pro-recover button:has-text('Restore it')")
+        a.page.wait_for_function("document.getElementById('toast').textContent.startsWith('Save opened')")
+        a.tab("sequencer")
+        check(a.row(9) == want, "notes not restored")
+        loaded = a.js("document.querySelectorAll('#padGrid .pad.loaded').length")
+        check(loaded >= 8, f"only {loaded} pads have sound")
+        return f"notes restored; {loaded} pads keep their sounds"
+    finally: a.close()
+
+
+# ------------------------------------------------------------------ B4
+@test("b4.failed_save_shown_in_page")
+def t_b4(br, srv):
+    a = App(br, srv.url, cfg={"fastAutosave": 1500}).open()
+    try:
+        a.start_audio(); a.tab("sequencer")
+        a.js("window.__T.failPuts=true")
+        a.click_step(3, 3)
+        a.page.wait_for_selector(".pro-save-problem", timeout=8000)
+        msg = a.js("document.querySelector('.pro-save-problem').textContent")
+        check("Download project file" in msg, "no 'Download project file' way out")
+        a.utility(True); a.page.wait_for_timeout(1600)
+        status = a.js("document.getElementById('proAutosaveStatus').textContent")
+        check("failed" in status.lower(), f"status line still says: {status}")
+        a.js("window.__T.failPuts=false")
+        with a.page.expect_download() as d:
+            a.page.click(".pro-save-problem button:has-text('Download project file')")
+        check(d.value.suggested_filename.endswith(".ovslab"), "download was not a project file")
+        check(not a.dialogs, "browser pop-up used")
+        return f"message shown: '{msg[:70]}…'; status: '{status}'; download works"
+    finally: a.close()
+
+
+# ------------------------------------------------------------------ B5
+@test("b5.code_prefix_and_replace_confirm")
+def t_b5(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        a.start_audio(); a.tab("sequencer"); a.click_step(5, 5)
+        a.utility(True); a.page.click("#proSaveAs"); a.page.wait_for_selector(".pro-ask .pro-ask-code")
+        hint = a.js("document.querySelector('.pro-ask').textContent")
+        check("student code" in hint.lower() and "never your name" in hint.lower(), f"save box has no code prompt: {hint}")
+        a.page.fill(".pro-ask input[name='code']", "X"); a.page.fill(".pro-ask input[name='title']", "beat")
+        a.ask_click("Save")
+        check(a.ask_visible(), "a 1-character code was accepted")
+        a.page.fill(".pro-ask input[name='code']", "xy"); a.ask_click("Save"); a.page.wait_for_timeout(400)
+        names = [t for _, t in a.save_list()]
+        check(any(t.startswith("★ XY · beat") for t in names), f"save not named with code: {names}")
+        t1 = a.idb("shmung-index")["items"]
+        # code is remembered for the session
+        a.page.click("#proSaveAs"); a.page.wait_for_selector(".pro-ask .pro-ask-code")
+        check(a.js("document.querySelector('.pro-ask input[name=code]').value") == "XY", "code not remembered")
+        a.page.fill(".pro-ask input[name='title']", "beat"); a.ask_click("Save")
+        a.page.wait_for_selector(".pro-ask:has-text('already exists')")
+        a.ask_click("Cancel")          # back to the save box
+        if a.ask_visible(): a.ask_click("Cancel")
+        t2 = a.idb("shmung-index")["items"]
+        check([i["time"] for i in t1 if i["name"] == "XY · beat"] == [i["time"] for i in t2 if i["name"] == "XY · beat"], "save replaced despite Cancel")
+        a.page.click("#proSaveAs"); a.page.wait_for_selector(".pro-ask .pro-ask-code")
+        a.page.fill(".pro-ask input[name='title']", "beat"); a.ask_click("Save")
+        a.page.wait_for_selector(".pro-ask:has-text('already exists')"); a.ask_click("Replace it"); a.page.wait_for_timeout(400)
+        t3 = a.idb("shmung-index")["items"]
+        same = [i for i in t3 if i["name"] == "XY · beat"]
+        check(len(same) == 1 and same[0]["time"] != [i["time"] for i in t1 if i["name"] == "XY · beat"][0], "Replace did not replace")
+        check(a.js("!document.getElementById('saveLocalBtn')"), "single 'Save locally' slot still there")
+        check(not a.dialogs and a.js("window.__T.dialogs") == 0, f"browser pop-up used: {a.dialogs}")
+        return "code box shown, bad code refused, name = 'XY · beat', code remembered, same name asks, Cancel keeps, Replace replaces, single slot gone"
+    finally: a.close()
+
+
+@test("b5.old_quick_save_joins_list")
+def t_b5_legacy(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        a.start_audio()
+        proj = a.js("""()=>({version:1,app:'old',savedAt:new Date(Date.now()-86400000).toISOString(),tempo:91,pads:[],pattern:null})""")
+        a.js("""p=>new Promise(res=>{const r=indexedDB.open('OtherVoicesSoundLab',1);r.onsuccess=()=>{const db=r.result;const tx=db.transaction('projects','readwrite');tx.objectStore('projects').put(p,'latest');const ix=tx.objectStore('projects');tx.oncomplete=()=>{db.close();res();};};})""", proj)
+        a.js("""()=>new Promise(res=>{const r=indexedDB.open('OtherVoicesSoundLab',1);r.onsuccess=()=>{const db=r.result;const tx=db.transaction('projects','readwrite');const st=tx.objectStore('projects');const g=st.get('shmung-index');g.onsuccess=()=>{const ix=g.result||{items:[],lastExplicit:0};delete ix.adoptedLatest;st.put(ix,'shmung-index');};tx.oncomplete=()=>{db.close();res();};};})""")
+        a.reload(); a.utility(True); a.page.wait_for_timeout(500)
+        names = [t for _, t in a.save_list()]
+        check(any("Earlier quick save" in t for t in names), f"old quick save not in list: {names}")
+        return "the old single-slot save appears as '★ Earlier quick save'"
+    finally: a.close()
+
+
+# ------------------------------------------------------------------ B6
+@test("b6.persistent_storage_and_download_reminder")
+def t_b6(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        a.start_audio(); a.tab("sequencer")
+        a.click_step(6, 1)
+        a.play(); a.page.wait_for_timeout(500); a.stop(); a.page.wait_for_timeout(1500)
+        check(a.js("window.__T.persist") >= 1, "persistent storage was never requested")
+        check(not a.js("!!document.querySelector('.pro-download-reminder')"), "reminder shown after only a minute of work")
+        a.js("window.__T.dateShift=11*60*1000")
+        a.play(); a.page.wait_for_timeout(500)
+        check(not a.js("!!document.querySelector('.pro-download-reminder')"), "reminder shown while playing")
+        a.stop(); a.page.wait_for_selector(".pro-download-reminder", timeout=4000)
+        a.page.click(".pro-download-reminder button:has-text('Not now')")
+        check(not a.js("!!document.querySelector('.pro-download-reminder')"), "reminder did not dismiss")
+        a.play(); a.page.wait_for_timeout(400); a.stop(); a.page.wait_for_timeout(1200)
+        check(not a.js("!!document.querySelector('.pro-download-reminder')"), "reminder came back straight after 'Not now' (nagging)")
+        a.js("window.__T.dateShift=27*60*1000")
+        a.play(); a.page.wait_for_timeout(400); a.stop(); a.page.wait_for_selector(".pro-download-reminder", timeout=4000)
+        with a.page.expect_download() as d:
+            a.page.click(".pro-download-reminder button:has-text('Download project file')")
+        check(d.value.suggested_filename.endswith(".ovslab"), "not a project file")
+        a.js("window.__T.dateShift=60*60*1000")
+        a.play(); a.page.wait_for_timeout(400); a.stop(); a.page.wait_for_timeout(1200)
+        check(not a.js("!!document.querySelector('.pro-download-reminder')"), "reminder shown although nothing changed since the download")
+        return f"persist() requested {a.js('window.__T.persist')}x; reminder on stop after 10 min, not while playing, 'Not now' snoozes 15 min, gone after download"
+    finally: a.close()
+
+
+# ------------------------------------------------------------------ B7 / B8
+def origin_and_record(a, tempo):
+    """Start playback with pad 16 on step 1 as a marker and return the audio time of the loop start."""
+    a.set_tempo(tempo)
+    a.tab("sequencer"); a.click_step(15, 0)
+    a.enable_midi(); a.arm_record(True)
+    n0 = len(a.js("window.__T.starts"))
+    a.play()
+    a.page.wait_for_function(f"window.__T.starts.length>{n0}")
+    a.page.wait_for_timeout(50)
+    first = [s for s in a.js("window.__T.starts")[n0:] if s[0] > s[1]]
+    return min(s[0] for s in first)
+
+
+@test("b7.live_hit_goes_to_nearest_step")
+def t_b7(br, srv):
+    a = App(br, srv.url, cfg={"noAutosave": True}).open()
+    try:
+        a.start_audio()
+        tempo = 60; sps = 60 / tempo / 4                      # 250 ms per step
+        origin = origin_and_record(a, tempo)
+        loop = 16 * sps
+        # pad 2 (note 37): 60 ms BEFORE step 6 -> must land on step 6 (old code: step 5)
+        t = origin + loop * 1 + 5 * sps - 0.060
+        a.js("t=>window.__T.midiAt(t,[0x90,37,100])", t); a.js("window.__T.midi([0x80,37,0])")
+        # pad 3 (note 38): 60 ms AFTER step 10 -> step 10
+        t = origin + loop * 1 + 9 * sps + 0.060
+        a.js("t=>window.__T.midiAt(t,[0x90,38,100])", t); a.js("window.__T.midi([0x80,38,0])")
+        a.page.wait_for_timeout(200)
+        a.stop()
+        r1, r2 = a.row(1), a.row(2)
+        check(r1[5] and not r1[4], f"early hit landed wrong: pad 2 row {r1}")
+        check(r2[9] and not r2[10], f"late hit landed wrong: pad 3 row {r2}")
+        return "hit 60 ms early -> step 6 (not 5); hit 60 ms late -> step 10"
+    finally: a.close()
+
+
+@test("b7.early_hit_not_doubled")
+def t_b7_double(br, srv):
+    """At a slow tempo a hit just before a step must not also be replayed by the sequencer a moment later."""
+    a = App(br, srv.url, cfg={"noAutosave": True}).open()
+    try:
+        a.start_audio()
+        tempo = 40; sps = 60 / tempo / 4                       # 375 ms per step
+        origin = origin_and_record(a, tempo)
+        loop = 16 * sps
+        target = origin + loop + 4 * sps
+        n0 = len(a.js("window.__T.starts"))
+        a.js("t=>window.__T.midiAt(t,[0x90,39,100])", target - 0.16); a.js("window.__T.midi([0x80,39,0])")
+        a.page.wait_for_timeout(int(0.6 * 1000))
+        starts = a.js("window.__T.starts")[n0:]
+        near = [s for s in starts if abs(s[0] - target) < 0.02 or (s[0] <= s[1] + 0.001 and abs(s[1] - (target - 0.16)) < 0.03)]
+        a.stop()
+        row = a.row(3)
+        check(row[4], f"hit not recorded on step 5: {row}")
+        check(len(near) == 1, f"hit sounded {len(near)} times around the step")
+        # and it plays on the next pass
+        return "recorded on the nearest step, heard once on this pass"
+    finally: a.close()
+
+
+@test("b8.live_velocity_kept")
+def t_b8(br, srv):
+    a = App(br, srv.url, cfg={"noAutosave": True}).open()
+    try:
+        a.start_audio()
+        tempo = 60; sps = 0.25
+        origin = origin_and_record(a, tempo)
+        loop = 16 * sps
+        for step, vel in ((2, 30), (6, 80), (10, 127)):
+            t = origin + loop + step * sps + 0.01
+            a.js("([t,v])=>window.__T.midiAt(t,[0x90,40,v])", [t, vel]); a.js("window.__T.midi([0x80,40,0])")
+        a.page.wait_for_timeout(100)
+        # an on-screen pad has no strength: stays Medium
+        a.stop(); a.tab("sequencer")
+        row = a.row(4)
+        check(row[2] == 0.65 and row[6] == 1 and row[10] == 1.25, f"levels not kept: {row}")
+        return f"MIDI velocity 30 -> Soft (.65), 80 -> Medium (1), 127 -> Hard (1.25)"
+    finally: a.close()
+
+
+@test("b8.onscreen_pad_records_medium")
+def t_b8_screen(br, srv):
+    a = App(br, srv.url, cfg={"noAutosave": True}).open()
+    try:
+        a.start_audio(); a.set_tempo(90)
+        a.tab("sequencer"); a.arm_record(True); a.play(); a.page.wait_for_timeout(300)
+        a.tab("pads"); a.page.click("#padGrid .pad[data-pad='6']"); a.page.wait_for_timeout(100)
+        a.stop(); a.tab("sequencer")
+        vals = [v for v in a.row(6) if v]
+        check(vals == [1], f"on-screen pad recorded {vals}")
+        return "on-screen pad hit recorded as Medium, as before"
+    finally: a.close()
+
+
+# ------------------------------------------------------------------ B9
+@test("b9.one_version_label")
+def t_b9(br, srv):
+    a = App(br, srv.url).open()
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        title = a.js("document.title")
+        meta = a.js("document.querySelector('meta[name=description]').content")
+        eyebrow = a.js("document.querySelector('.topbar .eyebrow').textContent")
+        footer = a.js("document.querySelector('footer span').textContent")
+        a.start_audio()
+        data = json.loads(a.download_project(tmp / "v.ovslab").read_text())
+        sw = (ROOT / "sw.js").read_text()
+        found = {"title": title, "meta": meta, "header": eyebrow, "footer": footer, "project file": data["app"]}
+        for k, v in found.items():
+            check(VERSION.lower() in v.lower(), f"{k} says '{v}'")
+            check(not re.search(r"0\.3\.(?!34)\d", v), f"{k} carries another version: {v}")
+        check("EXP-0.3.34-Corrections" in sw, "service worker cache name not versioned")
+        return "title, header, footer, description, project file and offline cache all say EXP 0.3.34 Corrections"
+    finally:
+        a.close(); shutil.rmtree(tmp, ignore_errors=True)
+
+
+# ------------------------------------------------------------------ B10
+@test("b10.newest_when_online_last_copy_offline")
+def t_b10(br, _srv):
+    site = Path(tempfile.mkdtemp()) / "site"
+    shutil.copytree(ROOT, site, ignore=shutil.ignore_patterns(".git", "tests", "reviews", "tools", "preview"))
+    srv = Server(site)
+    a = App(br, srv.url)
+    try:
+        # seed an old cache of this app and one of another app on the same address
+        p = a.ctx.new_page(); p.goto(srv.url + "fonts/Outfit-OFL.txt")
+        p.evaluate("Promise.all([caches.open('shmung-EXP-0.3.33').then(c=>c.put('/x',new Response('old'))),caches.open('other-app').then(c=>c.put('/y',new Response('keep')))])")
+        p.close()
+        a.open()
+        a.page.wait_for_function("navigator.serviceWorker.controller!==null || (navigator.serviceWorker.ready && true)")
+        a.page.evaluate("navigator.serviceWorker.ready")
+        a.page.wait_for_timeout(800)
+        a.reload()
+        check(a.js("navigator.serviceWorker.controller!==null"), "service worker not controlling the page")
+        keys = a.js("caches.keys()")
+        check("shmung-EXP-0.3.34-Corrections" in keys, f"no current cache: {keys}")
+        check("shmung-EXP-0.3.33" not in keys, f"old app cache not cleared: {keys}")
+        check("other-app" in keys, f"another app's cache was wiped: {keys}")
+        # a new deploy is served on the next load
+        idx = site / "index.html"
+        idx.write_text(idx.read_text(encoding="utf-8").replace(f"<title>Shmung Machine — {VERSION}</title>", "<title>Shmung Machine — NEW DEPLOY</title>"), encoding="utf-8")
+        a.reload()
+        check(a.js("document.title").endswith("NEW DEPLOY"), f"new deploy not served online: {a.js('document.title')}")
+        # offline: server gone, the app still opens from the last good copy
+        srv.stop()
+        a.page.reload(); a.page.wait_for_function("document.querySelector('#proSaves')!==null", timeout=15000)
+        check(a.js("document.title").endswith("NEW DEPLOY"), "offline copy is not the last good copy")
+        fonts = a.js("document.fonts.check('16px Outfit')")
+        return f"online: new deploy on next load; offline: app opens (fonts ok: {fonts}); old app cache cleared, other app's cache kept"
+    finally:
+        a.close()
+        try: srv.stop()
+        except Exception: pass
+        shutil.rmtree(site.parent, ignore_errors=True)
+
+
+# =====================================================================================
+def main():
+    only = [x for x in sys.argv[1:] if not x.startswith("--")]
+    REPORT_DIR.mkdir(parents=True, exist_ok=True)
+    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    dirty = subprocess.run(["git", "status", "--porcelain", "--", "index.html", "sw.js"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    srv = Server(ROOT)
+    results = []
+    with sync_playwright() as p:
+        br = p.chromium.launch(executable_path=CHROME, headless=True, args=ARGS)
+        for name, fn in TESTS:
+            if only and not any(name.startswith(o) for o in only):
+                continue
+            t0 = time.time()
+            try:
+                note = fn(br, srv); ok = True
+            except Fail as e:
+                note, ok = str(e), False
+            except Exception as e:
+                note, ok = f"{type(e).__name__}: {e}".split("\n")[0][:400], False
+                traceback.print_exc()
+            results.append((name, ok, note, time.time() - t0))
+            print(f"{'PASS' if ok else 'FAIL'}  {name}  ({time.time()-t0:.0f}s)  {note}", flush=True)
+        br.close()
+    srv.stop()
+    passed = sum(1 for r in results if r[1])
+    ver = subprocess.run(["google-chrome", "--version"], capture_output=True, text=True).stdout.strip()
+    out = [f"# Batch 1 regression results", "",
+           f"- Commit tested: `{commit}`{' (plus uncommitted app changes)' if dirty else ''}",
+           f"- Date: {time.strftime('%Y-%m-%d %H:%M %Z')}",
+           f"- Browser: {ver}, headless, driven by Playwright (`python3 tests/run.py{' ' + ' '.join(sys.argv[1:]) if sys.argv[1:] else ''}`)",
+           f"- Result: **{passed} of {len(results)} PASS**", "",
+           "| test | result | what it showed | time |", "|---|---|---|---|"]
+    for name, ok, note, dt in results:
+        out.append(f"| {name} | {'PASS' if ok else 'FAIL'} | {note.replace('|', '/')} | {dt:.0f}s |")
+    if TIMING.get("runs"):
+        out += ["", "## B3 timing detail", "",
+                "Each run plays a one-bar loop (all 16 steps on pad 1, 120 BPM) while a fake MIDI player hits a pad every 700 ms with Live Record on, so the project changes all the time. "
+                "\"Control\" runs have autosave switched off; \"autosave\" runs save every 2 seconds (15 times more often than the app's real 30 seconds). "
+                "Slack = how far ahead of the audio clock each hit was handed to the audio engine (negative would mean late).", "",
+                "| run | CPU | steps played / expected | dropped | late | min slack | median slack | saves while playing | sound written while playing | biggest save while playing (chars) | long tasks (ms) |",
+                "|---|---|---|---|---|---|---|---|---|---|---|"]
+        for r in TIMING["runs"]:
+            if "error" in r: out.append(f"| error | | {r['error']} |"); continue
+            out.append(f"| {'autosave' if r['autosave'] else 'control'} | x{r['throttle']} | {r['steps_played']} / {r['steps_expected']} | {r['dropped']} | {r['late_starts']} | {r['min_slack_ms']} ms | {r['median_slack_ms']} ms | {r['saves_while_playing']} | {r['sound_writes_while_playing']} | {max(r['save_sizes'] or [0])} | {', '.join(map(str, r['longtasks_ms'])) or 'none'} |")
+    (REPORT_DIR / "RESULTS.md").write_text("\n".join(out) + "\n")
+    print(f"\n{passed}/{len(results)} passed -> {REPORT_DIR/'RESULTS.md'}")
+    return 0 if passed == len(results) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
