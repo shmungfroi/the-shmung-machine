@@ -30,6 +30,7 @@ def shot(br, url, out, w, h, look, character, folds=False, sound=True):
         pg.evaluate("document.getElementById('daybreakTestBtn').click()"); pg.wait_for_timeout(1500)
         pg.evaluate("document.getElementById('daybreakTestBtn').click()"); pg.wait_for_timeout(2300 if character == 0 else 4500)
     pg.evaluate("document.activeElement&&document.activeElement.blur()")
+    pg.evaluate("document.getElementById('toast').style.visibility='hidden'")   # the passing "Delay test played" notice would cover a corner
     pg.screenshot(path=out, full_page=True)
     ctx.close()
     return errs

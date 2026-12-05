@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shmung Machine regression suite (batch 1: B1-B10 + smoke; batch 2a: A1, A5, A6).
+"""Shmung Machine regression suite (batch 1: B1-B10 + smoke; batch 2a: A1-A7).
 
 Run from anywhere:  python3 tests/run.py            (everything)
                     python3 tests/run.py smoke b7   (only tests whose name starts with these)
@@ -1268,6 +1268,232 @@ def t_a6(br, srv):
         return f"Repeatable on: {k} fragment events identical across two starts (and again after a save/load); off: runs differ"
     finally:
         a.close(); shutil.rmtree(tmp, ignore_errors=True)
+
+
+# ------------------------------------------------------------------ batch 2a: A2, A3 (+E), A4, A7
+# every id the Daybreak page carried in EXP 0.3.34 (other code and these tests depend on them)
+OLD_DAYBREAK_IDS = ["daybreakAutoFilterCenter", "daybreakAutoFilterCenterValue", "daybreakAutoFilterDepth", "daybreakAutoFilterDepthValue", "daybreakAutoFilterDirection", "daybreakAutoFilterDot", "daybreakAutoFilterFreeWrap", "daybreakAutoFilterMode", "daybreakAutoFilterMotionText", "daybreakAutoFilterPanel", "daybreakAutoFilterPosition", "daybreakAutoFilterQ", "daybreakAutoFilterQValue", "daybreakAutoFilterRate", "daybreakAutoFilterRateValue", "daybreakAutoFilterSubdivision", "daybreakAutoFilterSummary", "daybreakAutoFilterSyncWrap", "daybreakAutoFilterToggle", "daybreakAutoFilterType", "daybreakCaptureBtn", "daybreakCharacter", "daybreakCharacterDescription", "daybreakCharacterName", "daybreakCharacterPanel", "daybreakClearBtn", "daybreakDelayBtn", "daybreakDelayStatus", "daybreakFeedback", "daybreakFeedbackCue", "daybreakFeedbackValue", "daybreakFreeModeBtn", "daybreakFreePanel", "daybreakFreeTime", "daybreakFreeze", "daybreakHPF", "daybreakHPFValue", "daybreakHoldBtn", "daybreakInputChannel", "daybreakInputDevice", "daybreakInputSafety", "daybreakInputStatus", "daybreakInputTrim", "daybreakInputTrimValue", "daybreakLPF", "daybreakLPFValue", "daybreakLimitLed", "daybreakMicBtn", "daybreakMix", "daybreakMixValue", "daybreakMonitor", "daybreakOutputMeter", "daybreakPerformanceCue", "daybreakPingPong", "daybreakRefreshInputs", "daybreakRepeatable", "daybreakReturnLevel", "daybreakReturnLevelValue", "daybreakSlope12", "daybreakSlope24", "daybreakSoundDesignBtn", "daybreakSpread", "daybreakSpreadValue", "daybreakStatus", "daybreakSubdivision", "daybreakSubdivisionValue", "daybreakSyncModeBtn", "daybreakSyncPanel", "daybreakTempoInput", "daybreakTestBtn", "daybreakTimeSignature", "daybreakToneRes", "daybreakToneResValue", "expCharacterReadout", "expDaybreakView", "expEchoCanvas", "expEchoSummary", "fragmentFeed", "fragmentFeedValue", "fragmentLayerCheck", "fragmentLock", "fragmentSource", "grainBurst", "grainBurstValue", "grainColour", "grainColourValue", "grainCrush", "grainCrushValue", "grainDensity", "grainDensityValue", "grainPitch", "grainPitchValue", "grainReverse", "grainRing", "grainRingValue", "grainScatter", "grainScatterValue", "grainShred", "grainShredValue", "grainSize", "grainSizeValue", "grainStereo", "grainStereoValue", "micMeter", "tab-daybreak", "transformMix", "transformMixValue", "workspaceDaybreakBtn", "workspaceFullBtn", "workspaceSwitch"]
+
+ECHO_COLUMNS = """()=>{const c=document.getElementById('expEchoCanvas');if(!c.dataset.lane||!c.clientWidth)return null;
+  const [l,r,span,cy,half]=c.dataset.lane.split(',').map(Number),k=c.width/c.clientWidth,g=c.getContext('2d');
+  const x0=Math.round(l*k),x1=Math.round((r-3)*k),y0=Math.round((cy-half)*k),y1=Math.round((cy+half)*k),w=x1-x0,h=y1-y0,mid=h/2;
+  const d=g.getImageData(x0,y0,w,h).data,cols=[];
+  for(let x=0;x<w;x++){let n=0;for(let y=0;y<h;y++){if(Math.abs(y-mid)<3*k)continue;if(d[(y*w+x)*4+3]>100)n++;}cols.push(n);}
+  return {cols,pxPerSec:(r-l)*k/span,mode:document.getElementById('expDaybreakView').dataset.mode,cssH:c.clientHeight,pxH:c.height,k,
+          keyHidden:document.getElementById('expFragmentKey').hidden};}"""
+
+
+def echo_blobs(a):
+    """The repeats drawn in the echo lane right now, oldest first: (seconds before the right edge, height in pixels)."""
+    r = a.js(ECHO_COLUMNS)
+    if not r: return [], r
+    blobs, start = [], None
+    cols = r["cols"] + [0]
+    for x, n in enumerate(cols):
+        if n >= 2 and start is None: start = x
+        elif n < 2 and start is not None:
+            seg = cols[start:x]; blobs.append(((len(r["cols"]) - (start + x) / 2) / r["pxPerSec"], max(seg))); start = None
+    return blobs, r
+
+
+def echo_gaps(blobs):
+    return [round(blobs[i][0] - blobs[i + 1][0], 3) for i in range(len(blobs) - 1)]
+
+
+def wait_quiet_picture(a, timeout=14):
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        if not echo_blobs(a)[0]: return True
+        a.page.wait_for_timeout(300)
+    return False
+
+
+def daybreak_visible(a, ids):
+    """Which of these controls a student can actually see and use (a knobbed slider counts through its knob)."""
+    return a.js("""ids=>ids.filter(id=>{let e=document.getElementById(id);if(!e)return false;if(e._proKnob)e=e._proKnob;
+        if(e.type==='checkbox')e=e.closest('label')||e;
+        const r=e.getBoundingClientRect();return r.width>4&&r.height>4&&e.checkVisibility({checkVisibilityCSS:true});})""", ids)
+
+
+@test("a2.inside_the_echoes_shows_the_real_repeats")
+def t_a2(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        a.start_audio(kit=False); a.tab("daybreak")
+        set_ = lambda i, v: a.js(SET_CONTROL, [i, v])
+        set_("daybreakCharacter", 0); a.page.wait_for_timeout(400)
+        blobs, r = echo_blobs(a)
+        check(r and r["mode"] == "echo" and r["keyHidden"], f"basic Daybreak is not showing the echo-only picture: {r and r['mode']}")
+        check(abs(r["cssH"] - 124) <= 2, f"basic picture should have one lane (124 px tall), got {r['cssH']} px")
+        check(abs(r["pxH"] - r["cssH"] * r["k"]) <= 2, f"picture squashed: drawn {r['pxH']} px into a {r['cssH']} px box at scale {r['k']}")
+        check(not blobs, f"picture shows sound before any was made: {blobs}")
+        a.page.click("#daybreakTestBtn"); a.page.wait_for_timeout(600)      # starts the delay; its first echoes fade in, so they are not measured
+        check(echo_blobs(a)[0], "picture did not change when sound went through the delay")
+        # Time = spacing
+        measured = {}
+        for sub, want in (("0.5", .3), ("2", 1.2)):
+            set_("daybreakSubdivision", sub); set_("daybreakFeedback", 55)
+            check(wait_quiet_picture(a), "picture never went quiet")
+            a.page.click("#daybreakTestBtn"); a.page.wait_for_timeout(int(want * 3400) + 300)
+            b1, _ = echo_blobs(a); a.page.wait_for_timeout(250); b2, _ = echo_blobs(a)
+            gaps = echo_gaps(b1)
+            check(len(b1) >= 3, f"Time {want}s: expected the sound and at least two repeats in the picture, saw {len(b1)}")
+            check(all(abs(g - want) <= want * .15 + .02 for g in gaps[:3]), f"Time {want}s: repeats drawn {gaps} s apart")
+            check(b1[0][1] > b1[1][1] > b1[2][1], f"repeats do not fade: heights {[h for _, h in b1]}")
+            check(any(.12 < t - b1[-1][0] < .5 for t, _ in b2), f"picture is not moving with time: {b1[-2:]} then {b2[-3:]}")
+            measured[want] = gaps[:3]
+        # Feedback = fade
+        ratio = {}
+        set_("daybreakSubdivision", "0.5")
+        for fb in (20, 80):
+            set_("daybreakFeedback", fb)
+            check(wait_quiet_picture(a, 25), "picture never went quiet")
+            a.page.click("#daybreakTestBtn"); a.page.wait_for_timeout(1500)
+            b, _ = echo_blobs(a)
+            ratio[fb] = round((b[2][1] if len(b) > 2 else 0) / max(1, b[1][1]), 2) if len(b) > 1 else 0
+        check(ratio[80] > ratio[20] + .15, f"Feedback does not change the fade: second repeat / first repeat = {ratio}")
+        # Hold = sustained
+        set_("daybreakFeedback", 30); a.page.click("#daybreakHoldBtn"); a.page.wait_for_timeout(4200)
+        b, _ = echo_blobs(a)
+        recent = [h for t, h in b if t < 2.5]
+        check(len(recent) >= 5 and min(recent) >= max(recent) * .6, f"Hold is not drawn as sustained repeats: recent heights {recent}")
+        a.page.click("#daybreakHoldBtn")
+        # nothing drawn while Daybreak is out of sight
+        a.tab("pads"); a.js("document.getElementById('daybreakTestBtn').click()")
+        s1 = a.js("document.getElementById('expEchoCanvas').toDataURL()"); a.page.wait_for_timeout(600)
+        check(s1 == a.js("document.getElementById('expEchoCanvas').toDataURL()"), "picture keeps drawing while the Daybreak tab is hidden")
+        a.tab("daybreak")
+        # fragment lane only when Transform is in use
+        set_("daybreakCharacter", 60); a.page.wait_for_timeout(700)
+        _, r = echo_blobs(a)
+        check(r["mode"] == "transform" and not r["keyHidden"] and r["cssH"] > 200, f"fragment lane missing with Transform in use: {r['mode']}, {r['cssH']} px")
+        check(abs(r["pxH"] - r["cssH"] * r["k"]) <= 2, "two-lane picture squashed")
+        set_("daybreakCharacter", 0); a.page.wait_for_timeout(700)
+        _, r = echo_blobs(a)
+        check(r["mode"] == "echo" and r["keyHidden"] and abs(r["cssH"] - 124) <= 2, "empty fragment lane left behind at Character 0")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"real repeats drawn and moving; Time 300 ms -> {measured[.3]} s apart, 1200 ms -> {measured[1.2]}; second/first repeat height at Feedback 20% vs 80% = {ratio[20]} vs {ratio[80]}; Hold sustained; no fragment lane at Character 0; not squashed; idle while hidden"
+    finally:
+        a.close()
+
+
+DAYBREAK_ESSENTIALS = ["daybreakMicBtn", "daybreakMonitor", "daybreakDelayBtn", "daybreakClearBtn", "daybreakTestBtn", "expEchoCanvas",
+                       "daybreakSyncModeBtn", "daybreakFreeModeBtn", "daybreakSubdivision", "daybreakFeedback", "daybreakHoldBtn", "daybreakMix", "daybreakCharacter"]
+DAYBREAK_STATE_HIDDEN = {"daybreakFreeTime", "daybreakAutoFilterRate"}      # shown only in Free time / Free rate mode (checked below)
+DAYBREAK_TRANSFORM_IDS = ["daybreakCharacter", "daybreakResetTweaks", "daybreakRepeatable", "transformMix", "fragmentLayerCheck", "grainSize", "grainDensity", "grainScatter",
+                          "grainPitch", "grainStereo", "grainColour", "grainReverse", "grainShred", "grainCrush", "grainRing", "grainBurst"]
+DAYBREAK_ECHO_IDS = ["daybreakMicBtn", "daybreakDelayBtn", "daybreakSubdivision", "daybreakFeedback", "daybreakMix", "daybreakHoldBtn", "daybreakHPF", "daybreakLPF",
+                     "daybreakAutoFilterToggle", "daybreakReturnLevel", "daybreakInputDevice", "expEchoCanvas"]
+
+
+@test("a3.essentials_first_two_panels_fold_remembers")
+def t_a3(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        controls = a.js("ids=>ids.filter(id=>{const e=document.getElementById(id);return e&&/^(INPUT|SELECT|BUTTON)$/.test(e.tagName);})", OLD_DAYBREAK_IDS)
+        missing = a.js("ids=>ids.filter(id=>!document.getElementById(id))", OLD_DAYBREAK_IDS)
+        check(not missing, f"ids from EXP 0.3.34 are gone: {missing}")
+        notes = []
+        for label, prepare in (("Daybreak Focus", lambda: None), ("Full Machine", lambda: (a.full_machine(), a.tab("daybreak")))):
+            prepare()
+            seen = daybreak_visible(a, controls + ["expEchoCanvas"])
+            check(not (set(DAYBREAK_ESSENTIALS) - set(seen)), f"{label}: essentials not on screen: {sorted(set(DAYBREAK_ESSENTIALS) - set(seen))}")
+            extra = sorted(set(seen) - set(DAYBREAK_ESSENTIALS) - {"daybreakTempoInput", "daybreakTimeSignature", "daybreakSoundDesignBtn", "workspaceDaybreakBtn", "workspaceFullBtn"})
+            check(not extra, f"{label}: a first-timer also sees {extra}")
+            check(not a.js("document.getElementById('daybreakEchoMore').open||document.getElementById('daybreakTransformMore').open"), f"{label}: a More fold starts open")
+            notes.append(f"{label}: {len(seen)} controls showing")
+        # two machines: which controls sit in which panel
+        where = a.js("""([e,t])=>({echo:e.filter(id=>!document.getElementById(id).closest('.db-echo')),transform:t.filter(id=>!document.getElementById(id).closest('.db-transform')),
+            order:!!(document.querySelector('.db-echo').compareDocumentPosition(document.querySelector('.db-transform'))&4),
+            more:t.slice(1).filter(id=>!document.getElementById(id).closest('#daybreakTransformMore'))})""", [DAYBREAK_ECHO_IDS, DAYBREAK_TRANSFORM_IDS])
+        check(not where["echo"] and not where["transform"] and where["order"], f"controls in the wrong panel: {where}")
+        check(not where["more"], f"Transform's fine controls, Reset tweaks or Repeatable are outside its More fold: {where['more']}")
+        # the folds remember (checked before any setting is changed, so a reload asks no question)
+        a.page.click("#daybreakEchoMore > summary"); a.page.wait_for_timeout(100)
+        check(a.js("localStorage.getItem('shmungDaybreakFolds')") is not None, "fold state not stored")
+        a.reload(); a.full_machine(); a.tab("daybreak")
+        check(a.js("[document.getElementById('daybreakEchoMore').open,document.getElementById('daybreakTransformMore').open]") == [True, False], "fold state not remembered after reload")
+        a.page.click("#daybreakEchoMore > summary"); a.page.wait_for_timeout(100); a.reload(); a.full_machine(); a.tab("daybreak")
+        check(a.js("[document.getElementById('daybreakEchoMore').open,document.getElementById('daybreakTransformMore').open]") == [False, False], "closed folds not remembered after reload")
+        a.page.click("#daybreakSoundDesignBtn"); a.page.wait_for_timeout(100)
+        check(a.js("document.getElementById('daybreakEchoMore').open&&document.getElementById('daybreakTransformMore').open"), "Show all controls did not open both folds")
+        # everything is still reachable: open both folds, every control can be seen
+        seen = set(daybreak_visible(a, controls))
+        unseen = sorted(set(controls) - seen - DAYBREAK_STATE_HIDDEN)
+        check(not unseen, f"controls that cannot be reached with both folds open: {unseen}")
+        a.page.click("#daybreakFreeModeBtn"); a.js(SET_CONTROL, ["daybreakAutoFilterMode", "free"]); a.page.wait_for_timeout(150)
+        check(len(daybreak_visible(a, sorted(DAYBREAK_STATE_HIDDEN))) == 2, "Free time slider or Auto Filter free rate cannot be reached")
+        a.page.click("#daybreakSyncModeBtn"); a.js(SET_CONTROL, ["daybreakAutoFilterMode", "sync"])
+        check(not a.errors, f"console errors: {a.errors}")
+    finally:
+        a.close()
+    # phone: same layout, same essentials, nothing running off the side
+    a = App(br, srv.url, viewport=(390, 844)).open()
+    try:
+        a.tab("daybreak")
+        seen = daybreak_visible(a, DAYBREAK_ESSENTIALS)
+        check(not (set(DAYBREAK_ESSENTIALS) - set(seen)), f"phone: essentials not on screen: {sorted(set(DAYBREAK_ESSENTIALS) - set(seen))}")
+        a.page.click("#daybreakSoundDesignBtn"); a.page.wait_for_timeout(200)
+        wide = a.js("""()=>{const vw=document.documentElement.clientWidth;return [...document.querySelectorAll('#tab-daybreak *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.right>vw+1||r.left<-1);}).map(e=>e.id||e.className).slice(0,6)}""")
+        check(not wide, f"phone: parts of Daybreak run off the side of the screen: {wide}")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"{'; '.join(notes)}; {len(OLD_DAYBREAK_IDS)} old ids present; all {len(controls)} controls reachable with the folds open; fold state survives reload; phone shows the same essentials with nothing off-screen"
+    finally:
+        a.close()
+
+
+AUTO_FILTER_IDS = ["daybreakAutoFilterToggle", "daybreakAutoFilterType", "daybreakAutoFilterMode", "daybreakAutoFilterDepth", "daybreakAutoFilterCenter",
+                   "daybreakAutoFilterSubdivision", "daybreakAutoFilterQ", "daybreakAutoFilterPosition", "daybreakAutoFilterDirection"]
+
+
+@test("a4.auto_filter_is_one_unit_with_its_switch")
+def t_a4(br, srv):
+    notes = []
+    for size in ((1280, 800), (390, 844)):
+        a = App(br, srv.url, viewport=size).open()
+        try:
+            a.full_machine(); a.tab("daybreak")
+            a.page.click("#daybreakEchoMore > summary"); a.page.wait_for_timeout(200)
+            out = a.js("ids=>ids.concat(['daybreakAutoFilterRate']).filter(id=>!document.getElementById(id).closest('#daybreakAutoFilterUnit'))", AUTO_FILTER_IDS)
+            check(not out, f"{size[0]} px: Auto Filter controls outside the unit: {out}")
+            check(len(daybreak_visible(a, AUTO_FILTER_IDS)) == len(AUTO_FILTER_IDS), f"{size[0]} px: Auto Filter controls not all visible: {sorted(set(AUTO_FILTER_IDS) - set(daybreak_visible(a, AUTO_FILTER_IDS)))}")
+            inside = a.js("""ids=>{const u=document.getElementById('daybreakAutoFilterUnit').getBoundingClientRect();return ids.filter(id=>{const r=document.getElementById(id).getBoundingClientRect();return r.left<u.left-1||r.right>u.right+1||r.top<u.top-1||r.bottom>u.bottom+1;})}""", AUTO_FILTER_IDS)
+            check(not inside, f"{size[0]} px: controls drawn outside the unit's box: {inside}")
+            dup = daybreak_visible(a, ["daybreakAutoPlacement"])
+            check(not dup, "the old second Position menu is still showing")
+            a.js(SET_CONTROL, ["daybreakAutoFilterMode", "free"]); a.page.wait_for_timeout(100)
+            check(daybreak_visible(a, ["daybreakAutoFilterRate"]), f"{size[0]} px: free Rate not shown in the unit")
+            a.page.click("#daybreakAutoFilterToggle"); a.page.wait_for_timeout(100)
+            check(a.js("document.getElementById('daybreakAutoFilterToggle').getAttribute('aria-pressed')==='true'&&!document.getElementById('daybreakAutoFilterUnit').classList.contains('is-off')"), "switch did not turn the unit on")
+            check(not a.errors, f"console errors: {a.errors}")
+            notes.append(f"{size[0]} px: switch + 8 controls in one box")
+        finally:
+            a.close()
+    return "; ".join(notes)
+
+
+@test("a7.character_stages_describe_only_the_fragments")
+def t_a7(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        a.full_machine(); a.tab("daybreak")
+        first = a.js("[document.getElementById('daybreakCharacterName').textContent,document.getElementById('daybreakCharacterDescription').textContent]")
+        seen = {}
+        for v in range(0, 101):
+            a.js(SET_CONTROL, ["daybreakCharacter", v])
+            name, text = a.js("[document.getElementById('daybreakCharacterName').textContent,document.getElementById('daybreakCharacterDescription').textContent]")
+            seen[name] = text
+        check(list(seen) == ["Total Dawn", "Dawn", "Daybreak", "Fracture", "Rupture", "Collapse"], f"stage names changed: {list(seen)}")
+        check(first == ["Total Dawn", seen["Total Dawn"]], "the page's starting description differs from Total Dawn's")
+        bad = {n: t for n, t in seen.items() if re.search(r"dark|saturat|colou?red|filtered (delay|echo)|(echoes|repeats) (get|become|turn|grow|are (made|turned))", t, re.I)}
+        check(not bad, f"descriptions that claim to change the echoes: {bad}")
+        nofrag = [n for n, t in seen.items() if "fragment" not in t.lower()]
+        check(not nofrag, f"descriptions that don't talk about fragments: {nofrag}")
+        check(all(len(t) <= 120 for t in seen.values()), "a description is too long for the panel")
+        check(not a.errors, f"console errors: {a.errors}")
+        return "6 stage names kept; every description is about the fragments; none says darker, saturated or coloured echoes"
+    finally:
+        a.close()
 
 
 # =====================================================================================
