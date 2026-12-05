@@ -1,0 +1,21 @@
+# Decision log — whole-machine review
+
+Newest at the bottom. Justin's words are quoted exactly. Open questions stay open until he answers them; silence is not approval.
+
+| id | date | decision | Justin's words |
+|---|---|---|---|
+| D1 | 5 Dec 2026 | Specs and briefs are always maintained, as a standing rule (also in CLAUDE.md). | "always maintain specs and briefs" |
+| D2 | 6 Dec 2026 | Set up a Claude ⇄ ChatGPT review loop for the Shmung Machine, with this whole-machine review as the first item, covering ten areas. | "Set up a Claude ⇄ ChatGPT review-and-refinement loop for my Shmung Machine" |
+| D3 | 6 Dec 2026 | Build the review process from Justin's description, not by copying the Garden's. The Shmung Machine gets its own, simpler process. | "build from the description i think, this is a separate app and needs it's own prcesses. this app is much simpler in some ways i think, assess, review amd feedback." |
+| D4 | 6 Dec 2026 | The working branch is `reviews-setup`. | "sur" |
+
+## Open questions
+
+| id | raised | question | status |
+|---|---|---|---|
+| Q1 | 6 Dec 2026 | Which link is the canonical student link: GitHub Pages (current, free, already sent to students) or Netlify (paid, linked for lowest latency on 28 Nov)? Justin: "not sure, whihc is best for the app to be used universally, i've recently been sending out a github link for it." For now the brief names GitHub Pages as the live app and asks the review (area 10) for evidence. Claude's recommendation comes with the register. | OPEN |
+
+## Findings to report, not fix (noticed during setup)
+- The page's search description says "EXP 0.3.13.1" while the app says EXP 0.3.33 Looks.
+- `preview/` is a full, identical copy of the app.
+- Claude couldn't confirm which version Netlify serves (the workspace can't reach it).
