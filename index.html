@@ -3481,7 +3481,9 @@ body:not(.daybreak-focus-mode) .daybreak-guide-look{display:none!important}
 :root .pro-saves small.warn{color:var(--c-yellow);font-weight:600}
 /* phones: the bottom edge belongs to the tab bar, so these sit at the top; 16px fields stop iPhone zooming in */
 :root:root.phone .pro-ask,:root:root.phone .pro-save-problem,:root:root.phone .pro-download-reminder{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto;width:calc(100vw - 24px);flex-wrap:wrap}
-:root:root.phone .pro-ask-fields input{font-size:16px}
+:root:root.phone .pro-ask .pro-ask-fields input{font-size:16px!important}
+:root:root.phone .pro-ask .pro-ask-fields{flex:1 1 100%}
+:root:root.phone .pro-ask>.button{flex:1 1 0}
 :root .pro-transport .pro-tp-rec{color:var(--c-red)!important}
 :root .pro-transport .pro-tp-rec.on{background:var(--c-red)!important;border-color:var(--c-red)!important;color:#fff!important;animation:proRecPulse 1.2s ease-in-out infinite}
 @keyframes proRecPulse{50%{opacity:.6}}
@@ -5539,7 +5541,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
             <ul>
               <li><b>Saves on this device</b> (Project menu): <b>Save as…</b>, <b>Open</b>, <b>Delete</b>. Autosave runs every 30 seconds, keeps going while you play (it waits for the end of a loop and never touches the sound), and saves again whenever you stop.</li>
               <li><b>Student code</b>: every save on this device starts with your 2–3 character code (never your name). Same name again? It asks before replacing.</li>
-              <li><b>Download project file</b> at the end of each session to keep a copy; shared computers can lose browser storage.</li>
+              <li><b>Save project file</b> at the end of each session to keep a copy; shared computers can lose browser storage.</li>
               <li><b>Save project file</b> downloads your project to keep anywhere; <b>Load project file</b> opens one again.</li>
               <li><b>Export pattern WAV</b> renders the sequencer pattern to audio. <b>Export length</b> chooses how many bars. The metronome is only included if you tick that in the Sequencer's ••• menu.</li>
               <li><b>● Record</b> in the top bar captures everything you hear as a WAV.</li>
@@ -9911,14 +9913,28 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     if(light)await idleStep();
     const time=Date.now(),key=kind==="auto"?`autosave:${time}`:`named:${name}`;
     await idbPut(key,project);
+    await idbPut(`refs:${key}`,refs);                     // which stored sounds this save needs, readable by every tab
     if(light)await idleStep();
     const ix=await saveIndex();ix.items=ix.items.filter(it=>it.key!==key);ix.items.push({key,kind,name:name||"",time,refs});
-    const autos=ix.items.filter(it=>it.kind==="auto").sort((a,b)=>b.time-a.time);for(const old of autos.slice(5)){ix.items=ix.items.filter(it=>it.key!==old.key);try{await idbDel(old.key);}catch(_){}}
+    const autos=ix.items.filter(it=>it.kind==="auto").sort((a,b)=>b.time-a.time);for(const old of autos.slice(5)){ix.items=ix.items.filter(it=>it.key!==old.key);try{await idbDel(old.key);await idbDel(`refs:${old.key}`);}catch(_){}}
     await idbPut("shmung-index",ix);
-    if(!light&&!transportBusy())await collectUnusedAudio(ix);
+    if(!light&&!transportBusy())await collectUnusedAudio();
     return {time,pending};
   }
-  async function collectUnusedAudio(ix){try{const used=new Set();for(const it of ix.items)for(const r of it.refs||[])used.add(r);const keys=await idbDo("readonly",(st,set)=>{const r=st.getAllKeys();r.onsuccess=()=>set(r.result);});for(const k of keys||[]){if(typeof k==="string"&&k.startsWith("audio:")&&!used.has(k.slice(6))){await idbDel(k);AUDIO_STORED.delete(k.slice(6));}}}catch(_){}}
+  /* Tidying unused sounds is safe across tabs: it only runs when this is the only open tab of the app (Web Locks),
+     and a sound is kept if ANY save on this device still lists it (the "refs:" records, written by every tab). */
+  const TAB_LOCK="shmung-machine-open-tab";
+  try{navigator.locks?.request(TAB_LOCK,{mode:"shared"},()=>new Promise(()=>{}));}catch(_){}
+  async function onlyTabOpen(){try{if(!navigator.locks?.query)return false;const q=await navigator.locks.query();return (q.held||[]).filter(l=>l.name===TAB_LOCK).length<=1;}catch(_){return false;}}
+  async function collectUnusedAudio(){
+    try{
+      if(!await onlyTabOpen())return;
+      const keys=await idbDo("readonly",(st,set)=>{const r=st.getAllKeys();r.onsuccess=()=>set(r.result);})||[];
+      const used=new Set();
+      for(const k of keys){if(typeof k==="string"&&k.startsWith("refs:")){const refs=await idbGet(k);if(Array.isArray(refs))refs.forEach(r=>used.add(r));}}
+      for(const k of keys){if(typeof k==="string"&&k.startsWith("audio:")&&!used.has(k.slice(6))){await idbDel(k);AUDIO_STORED.delete(k.slice(6));}}
+    }catch(_){}
+  }
   async function autosaveNow(reason){
     if(SAVE_STATE.busy||REC.on)return;
     if(ensureGlobalTransportState().running){if(SAVE_STATE.dirty)scheduleLightSave();return;}
@@ -9973,17 +9989,17 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   }
   /* B4: a failed save is shown in the page, with the project file as the way out */
   function saveFailed(err){console.warn("Save failed",err);SAVE_STATE.failed=true;refreshSavesUI();if(ensureGlobalTransportState().running){SAVE_STATE.failNoticePending=true;return;}showSaveProblem();}
-  function showSaveProblem(){SAVE_STATE.failNoticePending=false;if(document.querySelector(".pro-save-problem"))return;makeSaveBar("pro-save-problem","Your work couldn’t be saved in this browser (it may be full or blocked). Download your project file to keep it safe.",[["Download project file","primary",()=>saveProjectFile()],["Dismiss","ghost",null]]);}
+  function showSaveProblem(){SAVE_STATE.failNoticePending=false;if(document.querySelector(".pro-save-problem"))return;makeSaveBar("pro-save-problem","Your work couldn’t be saved in this browser (it may be full or blocked). Save your project file to keep it safe.",[["Save project file","primary",()=>saveProjectFile()],["Dismiss","ghost",null]]);}
   function saveSucceeded(){if(SAVE_STATE.failed){SAVE_STATE.failed=false;SAVE_STATE.failNoticePending=false;document.querySelector(".pro-save-problem")?.remove();}requestPersistentStorage();}
   /* B6: ask the browser to keep this app's storage, once, after the first save */
   function requestPersistentStorage(){if(SAVE_STATE.persistAsked)return;SAVE_STATE.persistAsked=true;try{const s=navigator.storage;if(s&&s.persist&&s.persisted)s.persisted().then(p=>p||s.persist()).catch(()=>{});}catch(_){}}
-  /* B6: a gentle "download your project file" reminder on stop or at a quiet moment, after 10 minutes of work not yet downloaded */
+  /* B6: a gentle "save your project file" reminder on stop or at a quiet moment, after 10 minutes of work not yet downloaded */
   function maybeRemindDownload(reason){
     if(!SAVE_STATE.fileDirty||ensureGlobalTransportState().running||document.hidden)return;const now=Date.now();
     if(now-SAVE_STATE.workSince<DOWNLOAD_REMINDER.afterMs||now<SAVE_STATE.reminderSnoozeUntil)return;
     if(document.querySelector(".pro-recover"))return;
     SAVE_STATE.reminderSnoozeUntil=now+DOWNLOAD_REMINDER.snoozeMs;
-    makeSaveBar("pro-download-reminder","Good moment to keep a copy: download your project file to take this work with you.",[["Download project file","primary",()=>saveProjectFile()],["Not now","ghost",null]]);
+    makeSaveBar("pro-download-reminder","Good moment to keep a copy: save your project file to take this work with you.",[["Save project file","primary",()=>saveProjectFile()],["Not now","ghost",null]]);
   }
   function fileSaved(){SAVE_STATE.fileDirty=false;SAVE_STATE.workSince=0;document.querySelector(".pro-download-reminder")?.remove();}
   function agoText(t){if(!t)return"never";const s=Math.round((Date.now()-t)/1000);if(s<60)return"just now";const m=Math.round(s/60);if(m<60)return`${m} min ago`;const h=Math.round(m/60);if(h<24)return`${h} h ago`;return new Date(t).toLocaleDateString();}
@@ -9993,7 +10009,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     const items=[...ix.items].sort((a,b)=>b.time-a.time);const prev=list.value;
     list.innerHTML=items.length?items.map(it=>`<option value="${escapeHtml(it.key)}">${it.kind==="auto"?"Autosave":"★ "+escapeHtml(it.name)} · ${timeText(it.time)}</option>`).join(""):'<option value="" disabled>No saves yet</option>';
     if(prev&&items.some(it=>it.key===prev))list.value=prev;
-    if(status){status.classList.toggle("warn",SAVE_STATE.failed);status.textContent=SAVE_STATE.failed?"Autosave failed: download your project file":`Autosave on · last ${agoText(SAVE_STATE.lastAutosave||(items.find(i=>i.kind==="auto")||{}).time)}${SAVE_STATE.unsavedSinceExplicit?" · unsaved changes":""}`;}
+    if(status){status.classList.toggle("warn",SAVE_STATE.failed);status.textContent=SAVE_STATE.failed?"Autosave failed: save your project file":`Autosave on · last ${agoText(SAVE_STATE.lastAutosave||(items.find(i=>i.kind==="auto")||{}).time)}${SAVE_STATE.unsavedSinceExplicit?" · unsaved changes":""}`;}
   }
   async function openSave(key){
     if(!key)return;
@@ -10027,8 +10043,10 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
       try{sessionStorage.setItem("shmung-student-code",code);}catch(_){}
       const name=`${code} · ${title}`.slice(0,60),ix=await saveIndex();
       if(ix.items.some(it=>it.kind==="named"&&it.name===name)){const c=await askInPage({text:`A save called “${name}” already exists on this device. Replace it?`,buttons:[{label:"Replace it",value:"replace"},{label:"Cancel",value:"cancel",kind:"ghost",focus:true}]});if(c.choice!=="replace"){hint="Choose a different save name, or replace the old one.";continue;}}
-      try{await queueSave(()=>writeSave("named",name));markProjectClean();saveSucceeded();toast(`Saved “${name}” on this device`);}
-      catch(err){saveFailed(err);toast("Save failed: download your project file instead");}
+      // while playing, the save holds the notes and settings now; any new sound is stored at the next stop
+      const playing=transportBusy();
+      try{const r=await queueSave(()=>writeSave("named",name,{light:playing}));if(r.pending)SAVE_STATE.audioPending=true;markProjectClean();saveSucceeded();toast(r.pending?`Saved “${name}”. Its new sounds are stored when you stop.`:`Saved “${name}” on this device`);}
+      catch(err){if(err===SAVE_POSTPONED){SAVE_STATE.audioPending=true;toast("Stop playing to finish this save");}else{saveFailed(err);toast("Save failed: save your project file instead");}}
       return;
     }
   }
@@ -10042,7 +10060,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
       $("proSaveAs").addEventListener("click",saveAsDialog);
       $("proSaveOpen").addEventListener("click",()=>openSave($("proSaveList").value));
       $("proSaveList").addEventListener("dblclick",()=>openSave($("proSaveList").value));
-      $("proSaveDelete").addEventListener("click",async()=>{const key=$("proSaveList").value;if(!key)return;const ix=await saveIndex(),it=ix.items.find(i=>i.key===key);if(!it||!confirm(`Delete ${it.kind==="auto"?"this autosave":"“"+it.name+"”"}?`))return;await queueSave(async()=>{await idbDel(key);ix.items=ix.items.filter(i=>i.key!==key);await idbPut("shmung-index",ix);if(!transportBusy())await collectUnusedAudio(ix);});refreshSavesUI();});
+      $("proSaveDelete").addEventListener("click",async()=>{const key=$("proSaveList").value;if(!key)return;const ix=await saveIndex(),it=ix.items.find(i=>i.key===key);if(!it||!confirm(`Delete ${it.kind==="auto"?"this autosave":"“"+it.name+"”"}?`))return;await queueSave(async()=>{await idbDel(key);await idbDel(`refs:${key}`);ix.items=ix.items.filter(i=>i.key!==key);await idbPut("shmung-index",ix);if(!transportBusy())await collectUnusedAudio();});refreshSavesUI();});
     }
     setInterval(()=>autosaveNow("timer"),30000);
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")autosaveNow("hidden");});

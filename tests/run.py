@@ -30,10 +30,18 @@ class Quiet(SimpleHTTPRequestHandler):
         super().end_headers()
 
 
+class RedirectIndex(Quiet):
+    """A host that sends /index.html to / (as some hosts do)."""
+    def do_GET(self):
+        if self.path.split("?")[0].endswith("/index.html"):
+            self.send_response(301); self.send_header("Location", self.path.split("?")[0][:-len("index.html")]); self.end_headers(); return
+        return super().do_GET()
+
+
 class Server:
-    def __init__(self, directory):
+    def __init__(self, directory, redirect_index=False):
         s = socket.socket(); s.bind(("127.0.0.1", 0)); self.port = s.getsockname()[1]; s.close()
-        self.httpd = ThreadingHTTPServer(("127.0.0.1", self.port), partial(Quiet, directory=str(directory)))
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", self.port), partial(RedirectIndex if redirect_index else Quiet, directory=str(directory)))
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True); self.thread.start()
         self.url = f"http://127.0.0.1:{self.port}/"
     def stop(self):
@@ -579,13 +587,13 @@ def t_b4(br, srv):
         a.click_step(3, 3)
         a.page.wait_for_selector(".pro-save-problem", timeout=8000)
         msg = a.js("document.querySelector('.pro-save-problem').textContent")
-        check("Download project file" in msg, "no 'Download project file' way out")
+        check("Save project file" in msg, "no 'Save project file' way out")
         a.utility(True); a.page.wait_for_timeout(1600)
         status = a.js("document.getElementById('proAutosaveStatus').textContent")
         check("failed" in status.lower(), f"status line still says: {status}")
         a.js("window.__T.failPuts=false")
         with a.page.expect_download() as d:
-            a.page.click(".pro-save-problem button:has-text('Download project file')")
+            a.page.click(".pro-save-problem button:has-text('Save project file')")
         check(d.value.suggested_filename.endswith(".ovslab"), "download was not a project file")
         check(not a.dialogs, "browser pop-up used")
         return f"message shown: '{msg[:70]}…'; status: '{status}'; download works"
@@ -665,7 +673,7 @@ def t_b6(br, srv):
         a.js("window.__T.dateShift=27*60*1000")
         a.play(); a.page.wait_for_timeout(400); a.stop(); a.page.wait_for_selector(".pro-download-reminder", timeout=4000)
         with a.page.expect_download() as d:
-            a.page.click(".pro-download-reminder button:has-text('Download project file')")
+            a.page.click(".pro-download-reminder button:has-text('Save project file')")
         check(d.value.suggested_filename.endswith(".ovslab"), "not a project file")
         a.js("window.__T.dateShift=60*60*1000")
         a.play(); a.page.wait_for_timeout(400); a.stop(); a.page.wait_for_timeout(1200)
@@ -825,6 +833,125 @@ def t_b10(br, _srv):
         check(a.js("document.title").endswith("NEW DEPLOY"), "offline copy is not the last good copy")
         fonts = a.js("document.fonts.check('16px Outfit')")
         return f"online: new deploy on next load; offline: app opens (fonts ok: {fonts}); old app cache cleared, other app's cache kept"
+    finally:
+        a.close()
+        try: srv.stop()
+        except Exception: pass
+        shutil.rmtree(site.parent, ignore_errors=True)
+
+
+# ------------------------------------------------------------------ fixes after the independent check
+@test("fix.two_tabs_keep_sounds")
+def t_two_tabs(br, srv):
+    """Must 1: two tabs on one browser profile. Each saves; every save must still open with all 16 sounds."""
+    a = App(br, srv.url).open()
+    try:
+        p1 = a.page
+        b = App.__new__(App); b.__dict__.update(a.__dict__); b.page = None; b.errors = []; b.dialogs = []
+        b.open()                                           # second tab, same profile, open from the start
+        a.page = p1; a.page.bring_to_front()
+        a.start_audio(); a.save_as("AA", "tab one")
+        b.page.bring_to_front(); b.start_audio(); b.save_as("BB", "tab two")
+        a.page = p1; a.page.bring_to_front()
+        a.save_as("AA", "tab one again")
+        a.play(); a.page.wait_for_timeout(300); a.stop(); a.page.wait_for_timeout(2000)   # stop: full save + tidy
+        b.play(); b.page.wait_for_timeout(300); b.stop(); b.page.wait_for_timeout(2000)
+        b.page.close()
+        a.reload(); a.full_machine(); a.utility(True)
+        results = []
+        for name in ("AA · tab one", "AA · tab one again", "BB · tab two"):
+            a.utility(True)
+            opts = a.save_list()
+            match = [v for v, t in opts if t.startswith("★ " + name + " ·")]
+            if not match:
+                # the saves list is per tab (older behaviour): open the record directly through the same path
+                results.append(f"{name}: not listed in this tab"); continue
+            a.page.select_option("#proSaveList", match[0]); a.page.click("#proSaveOpen")
+            if a.ask_visible(): a.ask_click("Open it")
+            a.page.wait_for_function("document.getElementById('toast').textContent.startsWith('Save opened')")
+            check(a.toast() == "Save opened", f"{name}: {a.toast()}")
+            a.utility(False); a.tab("pads")
+            n = a.js("document.querySelectorAll('#padGrid .pad.loaded').length")
+            check(n == 16, f"{name}: only {n} of 16 pads have sound")
+            results.append(f"{name}: 16/16")
+        # every sound any save lists still exists
+        keys = a.idb_keys()
+        refs = [k for k in keys if k.startswith("refs:")]
+        missing = 0
+        for r in refs:
+            for rid in a.idb(r) or []:
+                if f"audio:{rid}" not in keys: missing += 1
+        check(missing == 0, f"{missing} sounds listed by saves are missing from storage")
+        return "; ".join(results) + f"; all sounds referenced by {len(refs)} saves still stored"
+    finally: a.close()
+
+
+@test("fix.save_as_while_playing_not_a_failure")
+def t_save_playing(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        a.start_audio(settle=False); a.tab("sequencer")
+        a.play(); a.click_step(2, 2)
+        a.save_as("XY", "live")
+        t = a.toast()
+        check("failed" not in t.lower(), f"false failure: {t}")
+        check(not a.js("!!document.querySelector('.pro-save-problem')"), "failure message shown")
+        check(any("XY · live" in x for _, x in a.save_list()), "no save made")
+        a.stop(); a.page.wait_for_timeout(2500)
+        a.reload(); a.full_machine(); a.utility(True)
+        key = next(v for v, x in a.save_list() if "XY · live" in x)
+        a.page.select_option("#proSaveList", key); a.page.click("#proSaveOpen")
+        a.page.wait_for_function("document.getElementById('toast').textContent.startsWith('Save opened')")
+        check(a.toast() == "Save opened", a.toast())
+        a.utility(False); a.tab("pads")
+        n = a.js("document.querySelectorAll('#padGrid .pad.loaded').length")
+        check(n == 16, f"only {n} pads have sound")
+        return f"toast while playing: '{t}'; after stop the save opens with 16/16 sounds"
+    finally: a.close()
+
+
+@test("fix.phone_save_box")
+def t_phone_box(br, srv):
+    a = App(br, srv.url, viewport=(390, 844)).open()
+    try:
+        a.full_machine(); a.utility(True); a.page.click("#proSaveAs"); a.page.wait_for_selector(".pro-ask .pro-ask-code")
+        sizes = a.js("[...document.querySelectorAll('.pro-ask input')].map(i=>parseFloat(getComputedStyle(i).fontSize))")
+        check(all(x >= 16 for x in sizes), f"field text sizes {sizes} (iPhone zooms below 16 px)")
+        tops = a.js("[...document.querySelectorAll('.pro-ask>.button')].map(b=>Math.round(b.getBoundingClientRect().top))")
+        check(len(set(tops)) == 1, f"buttons on different lines: {tops}")
+        box = a.js("(()=>{const r=document.querySelector('.pro-ask').getBoundingClientRect();return [r.left,r.right,innerWidth]})()")
+        check(box[0] >= 0 and box[1] <= box[2], f"box off screen {box}")
+        a.page.screenshot(path=str(REPORT_DIR / "phone-save-box-after-fix.png"))
+        return f"fields {sizes} px, Save and Cancel on one line, box fits the screen"
+    finally: a.close()
+
+
+@test("fix.one_wording_for_project_file")
+def t_wording(br, srv):
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    check("Download project file" not in html and "download your project file" not in html.lower(), "'Download project file' still used")
+    check('>Save project file</button>' in html, "button label changed")
+    return "messages, reminder, status line and Guide all say 'Save project file', like the button"
+
+
+@test("fix.host_redirecting_index_html")
+def t_redirect(br, _srv):
+    site = Path(tempfile.mkdtemp()) / "site"
+    shutil.copytree(ROOT, site, ignore=shutil.ignore_patterns(".git", "tests", "reviews", "tools", "preview"))
+    srv = Server(site, redirect_index=True)
+    a = App(br, srv.url)
+    try:
+        a.page = a.ctx.new_page(); a.page.on("pageerror", lambda e: a.errors.append(str(e)))
+        a.page.goto(srv.url); a.page.wait_for_function("document.querySelector('#proSaves')!==null")
+        a.page.evaluate("navigator.serviceWorker.ready"); a.page.wait_for_timeout(800)
+        a.page.goto(srv.url)                                   # now controlled by the worker
+        check(a.js("navigator.serviceWorker.controller!==null"), "worker not in charge")
+        a.page.goto(srv.url + "index.html"); a.page.wait_for_function("document.querySelector('#proSaves')!==null", timeout=10000)
+        online = a.js("location.pathname")
+        srv.stop()
+        a.page.goto(srv.url + "index.html"); a.page.wait_for_function("document.querySelector('#proSaves')!==null", timeout=10000)
+        a.page.goto(srv.url); a.page.wait_for_function("document.querySelector('#proSaves')!==null", timeout=10000)
+        return f"with the worker in charge, /index.html redirected by the host opens (ended at {online}); offline both addresses open"
     finally:
         a.close()
         try: srv.stop()

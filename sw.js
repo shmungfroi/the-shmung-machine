@@ -16,11 +16,14 @@ const CORE = [
   "fonts/PoiretOne-Regular.ttf"
 ];
 
+// a stored copy must not remember that it came through a redirect, or a page could not be opened from it
+const clean = res => res && res.redirected ? res.blob().then(b => new Response(b, { status: res.status, statusText: res.statusText, headers: res.headers })) : Promise.resolve(res);
+
 self.addEventListener("install", e => {
   self.skipWaiting();
   // Best effort: a missing file must never stop the new version installing.
   e.waitUntil(caches.open(CACHE).then(cache => Promise.all(CORE.map(url =>
-    fetch(url, { cache: "no-cache" }).then(res => { if (res.ok) return cache.put(url, res); }).catch(() => {})
+    fetch(url, { cache: "no-cache" }).then(res => { if (res.ok) return clean(res).then(c => cache.put(url, c)); }).catch(() => {})
   ))));
 });
 
@@ -44,6 +47,9 @@ self.addEventListener("fetch", e => {
   e.respondWith(
     fetch(fresh)
       .then(res => {
+        // a host that redirects (for example /index.html to /): a navigation may not be answered with a redirected
+        // response, so send the browser to the final address instead (that address is then fetched and kept as usual)
+        if (req.mode === "navigate" && res.redirected) return Response.redirect(res.url, 302);
         if (res.ok && res.type === "basic") {
           const copy = res.clone();
           caches.open(CACHE).then(cache => cache.put(req, copy)).catch(() => {});
@@ -53,7 +59,7 @@ self.addEventListener("fetch", e => {
       .catch(() => caches.open(CACHE).then(cache =>
         cache.match(req, { ignoreSearch: true }).then(hit => hit ||
           (req.mode === "navigate" ? cache.match("index.html").then(i => i || cache.match("./")) : undefined)
-        ).then(hit => hit || Response.error())
+        ).then(hit => hit ? clean(hit) : Response.error())
       ))
   );
 });
