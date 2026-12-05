@@ -23,6 +23,7 @@ Newest at the bottom. Justin's words are quoted exactly. Open questions stay ope
 | D11 | 6 Dec 2026 | Auto Filter controls grouped next to their switch (A4). | "one simple layout issue is the auto filter should have oit's controls next to it" |
 | D12 | 6 Dec 2026 | Character architecture explained to Justin. He chose A (offsets instead of locks), D (Repeatable switch) and E (separate Echo and Transform panels), folded into batch 2a as A5, A6 and E. He didn't choose C, so Character stays fragments-only and its descriptions are corrected (A7). | "yes, a d and e are great, do it" |
 | R3 | 6 Dec 2026 | A1 (slow-laptop dropouts) fixed by Opus (self-check): 0 missed and 0 late at normal, 4× and 6× slowdown; suite 29/29. Side effects to tell Justin: choke groups now cut on the beat (previously 58–78 ms early); step or mute edits inside the next 0.2 s apply on the next pass. | — |
+| B2a-A5A6 | 6 Dec 2026 | A5 (Character offsets instead of locks) and A6 (Repeatable switch) built on `batch-2` by an Opus agent (self-check only). Hand-set Transform controls are now nudges that move with Character; one "Reset tweaks" button; old locked projects open with the same values; Repeatable replays the same fragments each time the delay starts. Saved and undoable. 3 new tests. Report: tests/reports/batch-2a/A5-A6-REPORT.md. Next: A2, A3, A4, A7 + E (Fable), then one independent check. Nothing on `main`. | — |
 
 ## Open questions
 
