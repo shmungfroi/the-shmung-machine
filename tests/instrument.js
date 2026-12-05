@@ -4,7 +4,7 @@
 (() => {
   const CFG = window.__TCFG || {};
   const T = window.__T = {
-    starts: [], puts: [], persist: 0, failPuts: false, dateShift: 0, longtasks: [], dialogs: 0, ctx: null,
+    starts: [], src: [], puts: [], persist: 0, failPuts: false, dateShift: 0, longtasks: [], dialogs: 0, ctx: null,
     fastAutosave: CFG.fastAutosave || 0, noAutosave: !!CFG.noAutosave
   };
   // remember the app's AudioContext so tests can read audio time
@@ -19,6 +19,8 @@
   const start0 = AudioBufferSourceNode.prototype.start;
   AudioBufferSourceNode.prototype.start = function (when, ...rest) {
     try { this.__id = ++srcId; this.__when = when || 0; T.starts.push([when || 0, this.context.currentTime, performance.now(), this.buffer ? this.buffer.duration : 0, this.__id]); } catch (_) {}
+    // A6: what each buffer start was asked to do [when, loop, playback rate, buffer length, loop end] (fragment event log)
+    try { T.src.push([when || 0, !!this.loop, this.playbackRate.value, this.buffer ? this.buffer.length : 0, this.loopEnd || 0]); } catch (_) {}
     return start0.call(this, when, ...rest);
   };
   // every buffer stop: [id, its start time, stop time asked for, audio time at the call]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shmung Machine regression suite (batch 1: B1-B10 + smoke).
+"""Shmung Machine regression suite (batch 1: B1-B10 + smoke; batch 2a: A1, A5, A6).
 
 Run from anywhere:  python3 tests/run.py            (everything)
                     python3 tests/run.py smoke b7   (only tests whose name starts with these)
@@ -1066,6 +1066,208 @@ def t_redirect(br, _srv):
         try: srv.stop()
         except Exception: pass
         shutil.rmtree(site.parent, ignore_errors=True)
+
+
+# ------------------------------------------------------------------ A5 / A6 (Character offsets, Repeatable)
+def js_round(x):
+    import math
+    return math.floor(x + 0.5)
+
+
+def character_curve(v):
+    """Python copy of daybreakCharacterCurve (index.html) — what Character alone sets."""
+    import math
+    shaped = v ** .82
+    return {"fragmentLayer": v > .025, "transformMix": 0 if v <= .025 else .035 + shaped * .965,
+            "fragmentMs": js_round(1250 - 1120 * shaped), "density": js_round(3 + v ** 1.45 * 77), "scatter": .04 + v * .92,
+            "pitchVariation": js_round(1 + v ** 1.35 * 23), "stereo": .10 + v * .90, "colour": .10 + v * .83, "allowReverse": v > .38,
+            "shred": v ** 1.65 * .88, "crush": (max(0, v - .28) / .72) ** 1.35 * .82, "ringMod": (max(0, v - .42) / .58) ** 1.25 * .72,
+            "burstCount": min(6, max(1, 1 + math.floor(v ** 1.7 * 5)))}
+
+
+TWEAK_RANGE = {"transformMix": (0, 1, False), "fragmentMs": (80, 1800, True), "density": (2, 90, True), "scatter": (0, 1, False),
+               "pitchVariation": (0, 24, True), "stereo": (0, 1, False), "colour": (0, 1, False), "shred": (0, 1, False),
+               "crush": (0, 1, False), "ringMod": (0, 1, False), "burstCount": (1, 6, True)}
+PCT = {"transformMix", "scatter", "stereo", "colour", "shred", "crush", "ringMod"}
+
+
+def expected_shown(v, offsets):
+    """What the page should show at Character v with these nudges (numbers as the readouts show them)."""
+    c, out = character_curve(v), {}
+    for k, val in c.items():
+        if k in ("fragmentLayer", "allowReverse"):
+            out[k] = offsets.get(k, val); continue
+        lo, hi, integer = TWEAK_RANGE[k]
+        x = val + offsets.get(k, 0)
+        if integer: x = js_round(x)
+        x = min(hi, max(lo, x))
+        out[k] = js_round(x * 100) if k in PCT else js_round(x)
+    return out
+
+
+READ_SHOWN = """()=>{const n=id=>parseInt(document.getElementById(id).textContent.replace(/[^0-9-]/g,''),10),c=id=>document.getElementById(id).checked;
+ return {fragmentLayer:c('fragmentLayerCheck'),transformMix:n('transformMixValue'),fragmentMs:n('grainSizeValue'),density:n('grainDensityValue'),scatter:n('grainScatterValue'),
+ pitchVariation:n('grainPitchValue'),stereo:n('grainStereoValue'),colour:n('grainColourValue'),allowReverse:c('grainReverse'),shred:n('grainShredValue'),crush:n('grainCrushValue'),
+ ringMod:n('grainRingValue'),burstCount:n('grainBurstValue')};}"""
+SET_CONTROL = """([id,v])=>{const el=document.getElementById(id);if(el.type==='checkbox')el.checked=!!v;else el.value=v;
+ el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}"""
+
+
+def shown_matches(got, want):
+    bad = {k: (got[k], want[k]) for k in want if (got[k] != want[k] if isinstance(want[k], bool) else abs(got[k] - want[k]) > 1)}
+    return bad
+
+
+@test("a5.character_offsets_move_together_reset_and_undo")
+def t_a5(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        a.full_machine(); a.tab("daybreak")
+        a.js("document.querySelector('.transform-details').open=true")
+        set_ = lambda i, v: a.js(SET_CONTROL, [i, v])
+        set_("daybreakCharacter", 30); a.page.wait_for_timeout(100)
+        base = a.js(READ_SHOWN)
+        bad = shown_matches(base, expected_shown(.30, {}))
+        check(not bad, f"Character 30 doesn't match the curve: {bad}")
+        check(a.js("document.getElementById('daybreakResetTweaks').disabled"), "Reset tweaks enabled with no tweaks")
+        # three hand tweaks: scatter, pitch variation, burst voices (+ allow reverse forced on)
+        c30 = character_curve(.30)
+        set_("grainScatter", 60); set_("grainPitch", 3); set_("grainBurst", 4); set_("grainReverse", True)
+        a.page.wait_for_timeout(100)
+        offsets = {"scatter": .60 - c30["scatter"], "pitchVariation": 3 - c30["pitchVariation"], "burstCount": 4 - c30["burstCount"], "allowReverse": True}
+        check(not a.js("document.getElementById('daybreakResetTweaks').disabled"), "Reset tweaks not available after tweaks")
+        check(a.js("document.querySelectorAll('.transform-details label.is-tweaked').length") == 4, "tweaked controls not marked")
+        # move Character: every number moves, the tweaks ride along
+        set_("daybreakCharacter", 70); a.page.wait_for_timeout(100)
+        moved = a.js(READ_SHOWN)
+        want70 = expected_shown(.70, offsets)
+        bad = shown_matches(moved, want70)
+        check(not bad, f"Character 70 with tweaks: {bad}")
+        unmoved = [k for k in base if k not in ("fragmentLayer", "allowReverse") and moved[k] == base[k]]
+        check(not unmoved, f"settings that did not move with Character: {unmoved}")
+        check(moved["scatter"] > expected_shown(.70, {})["scatter"] and moved["pitchVariation"] < expected_shown(.70, {})["pitchVariation"], "tweaks lost")
+        check(a.js("!document.getElementById('daybreakCharacterName').textContent.includes('Custom')"), "'Custom' still shown")
+        check(a.js("!document.getElementById('daybreakReleaseLocks')"), "old 'Return N to Character' button still present")
+        # Reset tweaks returns every setting to Character's value (and is undoable)
+        a.page.click("#daybreakResetTweaks"); a.page.wait_for_timeout(150)
+        bad = shown_matches(a.js(READ_SHOWN), expected_shown(.70, {}))
+        check(not bad, f"after Reset tweaks: {bad}")
+        a.js("document.activeElement&&document.activeElement.blur()"); a.page.keyboard.press("Control+z"); a.page.wait_for_timeout(200)
+        bad = shown_matches(a.js(READ_SHOWN), want70)
+        check(not bad, f"undo of Reset tweaks didn't bring the tweaks back: {bad}")
+        set_("daybreakCharacter", 50); a.page.wait_for_timeout(100)
+        bad = shown_matches(a.js(READ_SHOWN), expected_shown(.50, offsets))
+        check(not bad, f"after undo the tweaks no longer ride with Character: {bad}")
+        a.js("document.activeElement&&document.activeElement.blur()"); a.page.keyboard.press("Control+y"); a.page.wait_for_timeout(200)
+        set_("daybreakCharacter", 40); a.page.wait_for_timeout(100)
+        bad = shown_matches(a.js(READ_SHOWN), expected_shown(.40, {}))
+        check(not bad, f"redo of Reset tweaks: {bad}")
+        check(not a.errors, f"console errors: {a.errors}")
+        return "3 sliders + reverse tweaked at Character 30 -> at 70 all 11 numbers moved and the tweaks rode along; Reset tweaks = pure curve; undo/redo carry the tweaks"
+    finally: a.close()
+
+
+@test("a5.offsets_saved_and_old_locked_project_migrates")
+def t_a5_file(br, srv):
+    a = App(br, srv.url).open()
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        a.full_machine(); a.tab("daybreak")
+        a.js("document.querySelector('.transform-details').open=true")
+        set_ = lambda i, v: a.js(SET_CONTROL, [i, v])
+        set_("daybreakCharacter", 40); set_("grainDensity", 70); set_("grainColour", 20); a.page.wait_for_timeout(100)
+        f = a.download_project(tmp / "new.ovslab")
+        data = json.loads(f.read_text())
+        db = data["daybreak"]
+        check("characterLocks" not in db, "new project file still writes locks")
+        check(set(db.get("characterOffsets", {})) == {"density", "colour"}, f"offsets saved: {db.get('characterOffsets')}")
+        # round trip: change things, load the file, the nudges come back and still ride with Character
+        a.utility(False); a.page.click("#daybreakResetTweaks"); set_("daybreakCharacter", 10)
+        a.utility(True); a.page.set_input_files("#loadFileInput", str(f)); a.page.wait_for_selector(".pro-ask"); a.ask_click("Open it")
+        a.page.wait_for_function("document.getElementById('toast').textContent.startsWith('Project loaded')")
+        a.utility(False)
+        c40 = character_curve(.40); offs = {"density": 70 - c40["density"], "colour": .20 - c40["colour"]}
+        bad = shown_matches(a.js(READ_SHOWN), expected_shown(.40, offs))
+        check(not bad, f"saved tweaks not back after loading: {bad}")
+        set_("daybreakCharacter", 80); a.page.wait_for_timeout(100)
+        bad = shown_matches(a.js(READ_SHOWN), expected_shown(.80, offs))
+        check(not bad, f"loaded tweaks don't ride with Character: {bad}")
+        # an old project (EXP 0.3.15-0.3.34 style) with locks
+        old = json.loads(f.read_text()); od = old["daybreak"]
+        od.pop("characterOffsets", None); od.pop("repeatable", None)
+        c50 = character_curve(.50)
+        od.update({k: v for k, v in c50.items()})
+        od.update({"character": .50, "scatter": .90, "pitchVariation": 3, "allowReverse": False, "burstCount": 6,
+                   "characterLocks": {"scatter": True, "pitchVariation": True, "allowReverse": True, "burstCount": True}})
+        of = tmp / "old.ovslab"; of.write_text(json.dumps(old))
+        a.utility(True); a.page.set_input_files("#loadFileInput", str(of)); a.page.wait_for_selector(".pro-ask"); a.ask_click("Open it")
+        a.page.wait_for_function("document.getElementById('toast').textContent.startsWith('Project loaded')")
+        a.utility(False)
+        old_offs = {"scatter": .90 - c50["scatter"], "pitchVariation": 3 - c50["pitchVariation"], "allowReverse": False, "burstCount": 6 - c50["burstCount"]}
+        got = a.js(READ_SHOWN)
+        same = {"scatter": 90, "pitchVariation": 3, "allowReverse": False, "burstCount": 6}
+        bad = {k: (got[k], v) for k, v in same.items() if got[k] != v}
+        check(not bad, f"old project doesn't load with its saved values: {bad}")
+        bad = shown_matches(got, expected_shown(.50, old_offs))
+        check(not bad, f"old project at its own Character: {bad}")
+        set_("daybreakCharacter", 20); a.page.wait_for_timeout(100)
+        bad = shown_matches(a.js(READ_SHOWN), expected_shown(.20, old_offs))
+        check(not bad, f"old locks didn't become nudges: {bad}")
+        check(not a.errors, f"console errors: {a.errors}")
+        return "nudges saved in the project file and reloaded; an old project's 4 locks load with the same values and then move with Character as nudges"
+    finally:
+        a.close(); shutil.rmtree(tmp, ignore_errors=True)
+
+
+def fragment_run(a, seconds):
+    """Start the delay, collect the fragment events it plays, stop it. Event = (time from first fragment, loop, rate, length, loop end)."""
+    n0 = len(a.js("window.__T.src"))
+    a.page.click("#daybreakDelayBtn")
+    a.page.wait_for_function("document.getElementById('daybreakDelayBtn').textContent.toLowerCase().includes('stop')", timeout=10000)
+    a.page.wait_for_timeout(int(seconds * 1000))
+    a.page.click("#daybreakDelayBtn")
+    a.page.wait_for_function("!document.getElementById('daybreakDelayBtn').textContent.toLowerCase().includes('stop')", timeout=10000)
+    src = a.js("window.__T.src")[n0:]
+    if not src: return []
+    t0 = src[0][0]
+    return [(round(s[0] - t0, 4), s[1], round(s[2], 5), s[3], round(s[4], 5)) for s in src]
+
+
+@test("a6.repeatable_fragments_identical_and_saved")
+def t_a6(br, srv):
+    a = App(br, srv.url).open()
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        a.start_audio(kit=False); a.tab("daybreak")
+        a.page.click("#daybreakMicBtn")
+        a.page.wait_for_function("!document.getElementById('daybreakDelayBtn').disabled", timeout=10000)
+        a.js(SET_CONTROL, ["daybreakCharacter", 85]); a.page.wait_for_timeout(300)
+        check(not a.js("document.getElementById('daybreakRepeatable').checked"), "Repeatable on by default")
+        off1 = fragment_run(a, 5); a.page.wait_for_timeout(400)
+        off2 = fragment_run(a, 5); a.page.wait_for_timeout(400)
+        a.js(SET_CONTROL, ["daybreakRepeatable", True])
+        on1 = fragment_run(a, 5); a.page.wait_for_timeout(400)
+        on2 = fragment_run(a, 5); a.page.wait_for_timeout(400)
+        check(len(on1) >= 8, f"too few fragment events to compare ({len(on1)})")
+        k = min(len(on1), len(on2)) - 2     # the last fragment or two can fall either side of Stop
+        check(k >= 8 and on1[:k] == on2[:k], f"Repeatable runs differ: first difference at {next((i for i in range(k) if on1[i] != on2[i]), None)} of {k}: {on1[:3]} vs {on2[:3]}")
+        ko = min(len(off1), len(off2), 10)
+        check(off1[:ko] != off2[:ko], "with Repeatable off two runs gave the same fragments")
+        # saved with the project
+        f = a.download_project(tmp / "r.ovslab")
+        check(json.loads(f.read_text())["daybreak"].get("repeatable") is True, "repeatable not in the project file")
+        a.utility(False); a.js(SET_CONTROL, ["daybreakRepeatable", False])
+        a.utility(True); a.page.set_input_files("#loadFileInput", str(f)); a.page.wait_for_selector(".pro-ask"); a.ask_click("Open it")
+        a.page.wait_for_function("document.getElementById('toast').textContent.startsWith('Project loaded')")
+        a.utility(False)
+        check(a.js("document.getElementById('daybreakRepeatable').checked"), "Repeatable not restored from the project file")
+        on3 = fragment_run(a, 5)
+        k3 = min(len(on1), len(on3)) - 2
+        check(on1[:k3] == on3[:k3], "after loading the project the Repeatable fragments differ from before")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"Repeatable on: {k} fragment events identical across two starts (and again after a save/load); off: runs differ"
+    finally:
+        a.close(); shutil.rmtree(tmp, ignore_errors=True)
 
 
 # =====================================================================================

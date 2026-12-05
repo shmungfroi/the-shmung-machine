@@ -3429,8 +3429,8 @@ body:not(.daybreak-focus-mode) .daybreak-guide-look{display:none!important}
 :root .daybreak-transform-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
 :root .daybreak-layer-note{margin:0!important;padding:8px 10px;border-left:3px solid var(--c-yellow);background:var(--s-2);font-size:12px!important;color:var(--ink)!important;flex:1}
 :root .transform-details.layer-off .control-grid,:root .transform-details.layer-off .daybreak-extreme-panel,:root .transform-details.layer-off .transform-mix-control{opacity:.45}
-:root .transform-details label.is-locked{position:relative}
-:root .transform-details label.is-locked::after{content:"";position:absolute;top:7px;right:7px;width:6px;height:6px;border-radius:50%;background:var(--module,var(--c-blue))}
+:root .transform-details label.is-tweaked{position:relative}
+:root .transform-details label.is-tweaked::after{content:"";position:absolute;top:7px;right:7px;width:6px;height:6px;border-radius:50%;background:var(--module,var(--c-blue))}
 /* Effects Filter card: peak marker */
 .fx-filter-visual .pro-peak{fill:var(--module,var(--c-teal))}
 .fx-filter-visual .pro-peak-label{font:600 7px system-ui,sans-serif;fill:var(--muted);text-transform:none;letter-spacing:0}
@@ -5240,6 +5240,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
               <label>Feed into echoes <span id="fragmentFeedValue">0%</span><input id="fragmentFeed" type="range" min="0" max="100" step="1" value="0" /></label>
               <label>Capture from<select id="fragmentSource"><option value="input">Input only</option><option value="both">Input + echoes</option></select></label>
               <label class="toggle-row"><input id="fragmentLock" type="checkbox" /> Lock fragments to tempo (1/16)</label>
+              <label class="toggle-row" title="Same input and settings give the same fragments every time the delay starts"><input id="daybreakRepeatable" type="checkbox" /> Repeatable</label>
             </div>
             <div class="control-grid">
               <label>Fragment size <span id="grainSizeValue">350 ms</span>
@@ -5752,7 +5753,8 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     samplerRecordingChunks: [],
     samplerWaveDrag: null,
     daybreak: {
-      characterLocks: {},
+      characterOffsets: {},
+      repeatable: false,
       hold: false,
       toneSlope: 12,
       toneRes: 0,
@@ -5849,11 +5851,11 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
 
   const editHistory = { undo:[], redo:[], pending:null, applying:false, limit:60 };
   const HISTORY_EXCLUDED_IDS = new Set(["playBtn","stopBtn","midiBtn","lookBtn","saveFileBtn","loadFileBtn","saveLocalBtn","loadLocalBtn","exportWavBtn","metronomeBtn","daybreakMicBtn","daybreakDelayBtn","daybreakClearBtn","daybreakTestBtn","previewPadBtn","slicePlayBtn","slicePreviewBtn","synthPanicBtn","samplerLoadBtn","samplerRecordBtn","samplerCopyPadBtn","samplerSendPadBtn","samplerSlicePadsBtn","samplerClearBtn","samplerPreviewBtn","computerKeysOffBtn","computerKeysSamplerBtn","computerKeysSynthBtn"]);
-  const HISTORY_BUTTON_LABELS = {clearPadBtn:"Clear pad",resetSampleEditBtn:"Reset waveform edit",sliceBuildBtn:"Build slices",sliceClearBtn:"Clear slice markers",sliceAssignBtn:"Assign slices",sliceUndoBtn:"Undo slice assignment",clearPatternBtn:"Clear pattern",randomPatternBtn:"Randomise pattern",resetMixerBtn:"Reset mixer",daybreakSyncModeBtn:"Daybreak timing mode",daybreakFreeModeBtn:"Daybreak timing mode"};
+  const HISTORY_BUTTON_LABELS = {daybreakResetTweaks:"Reset tweaks",clearPadBtn:"Clear pad",resetSampleEditBtn:"Reset waveform edit",sliceBuildBtn:"Build slices",sliceClearBtn:"Clear slice markers",sliceAssignBtn:"Assign slices",sliceUndoBtn:"Undo slice assignment",clearPatternBtn:"Clear pattern",randomPatternBtn:"Randomise pattern",resetMixerBtn:"Reset mixer",daybreakSyncModeBtn:"Daybreak timing mode",daybreakFreeModeBtn:"Daybreak timing mode"};
 
   function cloneHistoryPad(p){ensureFxSendState(p);ensureFadeCurveState?.(p);return {name:p.name,buffer:p.buffer,mode:p.mode,gainDb:p.gainDb,pitch:p.pitch,trimStart:p.trimStart,trimEnd:p.trimEnd,reverse:!!p.reverse,pan:p.pan,chokeGroup:p.chokeGroup,muted:!!p.muted,solo:!!p.solo,daybreakSend:p.daybreakSend,sendMode:p.sendMode||"post",fxSends:{...p.fxSends},fxSendModes:{...p.fxSendModes},decayMs:p.decayMs,fadeInMs:p.fadeInMs,fadeOutMs:p.fadeOutMs,fadeCurve:p.fadeCurve,fadeInCurve:p.fadeInCurve,fadeOutCurve:p.fadeOutCurve,sourceName:p.sourceName,sliceMarkers:[...(p.sliceMarkers||[])]};}
   function cloneHistoryMixer(){const result={};for(const key of ["drumBus","sampler","synth","live","daybreakReturn","master"]){const d=state.mixer[key]||{};result[key]={...d,fxSends:d.fxSends?{...d.fxSends}:undefined,fxSendModes:d.fxSendModes?{...d.fxSendModes}:undefined};}return result;}
-  function captureHistoryState(){const db=state.daybreak;return {selectedPad:state.selectedPad,tempo:state.tempo,performanceTarget:state.performanceTarget,sampleRootMidi:state.sampleRootMidi,samplerProgram:{...state.samplerProgram},pads:state.pads.map(cloneHistoryPad),pattern:state.pattern.map(r=>[...r]),sampler:{...state.sampler},synth:{...state.synth},mixer:cloneHistoryMixer(),sequence:{target:state.sequence.target,bars:state.sequence.bars,storageVersion:4,editBar:state.sequence.editBar,follow:state.sequence.follow,length:state.sequence.length,swing:state.sequence.swing,swingGrid:state.sequence.swingGrid==="8"?"8":"16",record:state.sequence.record,octave:state.sequence.octave,sampler:[...state.sequence.sampler],synth:[...state.sequence.synth]},effects:{...state.effects},slice:{mode:state.slice.mode,sensitivity:state.slice.sensitivity,regions:state.slice.regions,minGapMs:state.slice.minGapMs,snapZero:state.slice.snapZero,startPad:state.slice.startPad,writeMode:state.slice.writeMode,keepSource:state.slice.keepSource,selectedSlice:state.slice.selectedSlice,sourcePadIndex:state.slice.sourcePadIndex},metronome:{levelDb:state.metronome.levelDb,meter:state.metronome.meter,inExport:state.metronome.inExport},daybreak:{monitor:db.monitor,inputTrimDb:db.inputTrimDb,inputDeviceId:db.inputDeviceId,inputChannel:db.inputChannel,timeMode:db.timeMode,subdivision:db.subdivision,freeTimeMs:db.freeTimeMs,feedback:db.feedback,mix:db.mix,hpfHz:db.hpfHz,lpfHz:db.lpfHz,autoFilterEnabled:db.autoFilterEnabled,autoFilterType:db.autoFilterType,autoFilterMode:db.autoFilterMode,autoFilterSubdivision:db.autoFilterSubdivision,autoFilterRate:db.autoFilterRate,autoFilterCenter:db.autoFilterCenter,autoFilterDepth:db.autoFilterDepth,autoFilterQ:db.autoFilterQ,autoFilterPosition:db.autoFilterPosition,autoFilterDirection:db.autoFilterDirection,transformMix:db.transformMix,character:db.character,returnDb:db.returnDb,fragmentLayer:db.fragmentLayer,freeze:db.freeze,fragmentMs:db.fragmentMs,density:db.density,scatter:db.scatter,pitchVariation:db.pitchVariation,stereo:db.stereo,colour:db.colour,allowReverse:db.allowReverse,shred:db.shred,crush:db.crush,ringMod:db.ringMod,burstCount:db.burstCount,characterLocks:{...(db.characterLocks||{})},toneSlope:db.toneSlope,toneRes:db.toneRes,fragmentFeedAmt:db.fragmentFeedAmt,fragmentSource:db.fragmentSource,fragmentLock:db.fragmentLock,stereoSpread:db.stereoSpread,pingPong:db.pingPong}};}
+  function captureHistoryState(){const db=state.daybreak;return {selectedPad:state.selectedPad,tempo:state.tempo,performanceTarget:state.performanceTarget,sampleRootMidi:state.sampleRootMidi,samplerProgram:{...state.samplerProgram},pads:state.pads.map(cloneHistoryPad),pattern:state.pattern.map(r=>[...r]),sampler:{...state.sampler},synth:{...state.synth},mixer:cloneHistoryMixer(),sequence:{target:state.sequence.target,bars:state.sequence.bars,storageVersion:4,editBar:state.sequence.editBar,follow:state.sequence.follow,length:state.sequence.length,swing:state.sequence.swing,swingGrid:state.sequence.swingGrid==="8"?"8":"16",record:state.sequence.record,octave:state.sequence.octave,sampler:[...state.sequence.sampler],synth:[...state.sequence.synth]},effects:{...state.effects},slice:{mode:state.slice.mode,sensitivity:state.slice.sensitivity,regions:state.slice.regions,minGapMs:state.slice.minGapMs,snapZero:state.slice.snapZero,startPad:state.slice.startPad,writeMode:state.slice.writeMode,keepSource:state.slice.keepSource,selectedSlice:state.slice.selectedSlice,sourcePadIndex:state.slice.sourcePadIndex},metronome:{levelDb:state.metronome.levelDb,meter:state.metronome.meter,inExport:state.metronome.inExport},daybreak:{monitor:db.monitor,inputTrimDb:db.inputTrimDb,inputDeviceId:db.inputDeviceId,inputChannel:db.inputChannel,timeMode:db.timeMode,subdivision:db.subdivision,freeTimeMs:db.freeTimeMs,feedback:db.feedback,mix:db.mix,hpfHz:db.hpfHz,lpfHz:db.lpfHz,autoFilterEnabled:db.autoFilterEnabled,autoFilterType:db.autoFilterType,autoFilterMode:db.autoFilterMode,autoFilterSubdivision:db.autoFilterSubdivision,autoFilterRate:db.autoFilterRate,autoFilterCenter:db.autoFilterCenter,autoFilterDepth:db.autoFilterDepth,autoFilterQ:db.autoFilterQ,autoFilterPosition:db.autoFilterPosition,autoFilterDirection:db.autoFilterDirection,transformMix:db.transformMix,character:db.character,returnDb:db.returnDb,fragmentLayer:db.fragmentLayer,freeze:db.freeze,fragmentMs:db.fragmentMs,density:db.density,scatter:db.scatter,pitchVariation:db.pitchVariation,stereo:db.stereo,colour:db.colour,allowReverse:db.allowReverse,shred:db.shred,crush:db.crush,ringMod:db.ringMod,burstCount:db.burstCount,characterOffsets:{...(db.characterOffsets||{})},repeatable:!!db.repeatable,toneSlope:db.toneSlope,toneRes:db.toneRes,fragmentFeedAmt:db.fragmentFeedAmt,fragmentSource:db.fragmentSource,fragmentLock:db.fragmentLock,stereoSpread:db.stereoSpread,pingPong:db.pingPong}};}
   function historySignature(snapshot){return JSON.stringify(snapshot,(key,value)=>key==="buffer"?(value?`audio:${value.duration}:${value.length}:${value.sampleRate}`:null):value);}
   function updateHistoryUI(){const u=$("undoBtn"),r=$("redoBtn");if(!u||!r)return;const undoItem=editHistory.undo.at(-1),redoItem=editHistory.redo.at(-1);u.disabled=!undoItem;r.disabled=!redoItem;u.textContent=undoItem?`↶ Undo ${undoItem.label}`:"↶ Undo";r.textContent=redoItem?`↷ Redo ${redoItem.label}`:"↷ Redo";u.title=undoItem?`Undo ${undoItem.label}`:"Nothing to undo";r.title=redoItem?`Redo ${redoItem.label}`:"Nothing to redo";u.classList.toggle("history-ready",!!undoItem);r.classList.toggle("history-ready",!!redoItem);}
   function beginHistory(label){if(editHistory.applying||editHistory.pending)return;const before=captureHistoryState();editHistory.pending={label:label||"change",before,signature:historySignature(before)};}
@@ -8006,7 +8008,8 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
         crush: state.daybreak.crush,
         ringMod: state.daybreak.ringMod,
         burstCount: state.daybreak.burstCount,
-        characterLocks: { ...(state.daybreak.characterLocks || {}) },
+        characterOffsets: { ...(state.daybreak.characterOffsets || {}) },
+        repeatable: !!state.daybreak.repeatable,
         toneSlope: state.daybreak.toneSlope,
         toneRes: state.daybreak.toneRes,
         fragmentFeedAmt: state.daybreak.fragmentFeedAmt,
@@ -8101,6 +8104,8 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     state.daybreak.crush = clamp(Number(state.daybreak.crush)||0,0,1);
     state.daybreak.ringMod = clamp(Number(state.daybreak.ringMod)||0,0,1);
     state.daybreak.burstCount = clamp(Math.round(Number(state.daybreak.burstCount)||1),1,6);
+    state.daybreak.characterOffsets = daybreakOffsetsFromSaved(project.daybreak || {}, state.daybreak); delete state.daybreak.characterLocks;
+    state.daybreak.repeatable = !!(project.daybreak && project.daybreak.repeatable);
     syncDaybreakControls();
     updateDaybreakLabels();
     for (let i = 0; i < 16; i++) {
@@ -8377,8 +8382,8 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
       }else{g.globalAlpha=.6;g.fillStyle=muted;g.font='10px system-ui,sans-serif';g.fillText(db.fragmentLayer?(db.delayEnabled?'Waiting for a fragment…':'Start the delay'):'Fragment layer off',bx+4,by+bh/2);}
       g.globalAlpha=1;
       $('expEchoSummary').textContent=`${Math.round(delay*1000)} ms · ${holding?'Holding':db.delayEnabled?'Running':'Stopped'}`;
-      const stage=daybreakCharacterStage(db.character),locks=Object.keys(db.characterLocks||{}).length;
-      $('expCharacterReadout').textContent=`${stage.name}${locks?' · Custom':''} · ${Math.round(db.character*100)}% — ${db.fragmentLayer?`${db.fragmentMs} ms fragments · about ${Math.round(db.density)} gestures/min`:'pure filtered echoes'}`;
+      const stage=daybreakCharacterStage(db.character);
+      $('expCharacterReadout').textContent=`${stage.name} · ${Math.round(db.character*100)}% — ${db.fragmentLayer?`${db.fragmentMs} ms fragments · about ${Math.round(db.density)} gestures/min`:'pure filtered echoes'}`;
     };requestAnimationFrame(tick);
   }
   function daybreakCharacterStage(value=state.daybreak.character){const v=clamp(Number(value)||0,0,1);if(v<.025)return{name:"Total Dawn",key:"dawn",description:"Pure filtered delay. Fragment, filter-motion and rupture layers are inactive."};if(v<.18)return{name:"Dawn",key:"dawn",description:"Barely-there widening, darker echoes and rare fragments."};if(v<.46)return{name:"Daybreak",key:"daybreak",description:"Soft fragmentation moving around a clearly audible musical delay."};if(v<.72)return{name:"Fracture",key:"fracture",description:"Rhythmic cuts, pitch displacement, reverse gestures and stereo scatter."};if(v<.91)return{name:"Rupture",key:"rupture",description:"Dense stutters, saturated echoes and aggressive spatial movement."};return{name:"Collapse",key:"collapse",description:"Maximum controlled glitch: rapid bursts, reverse shards and strongly coloured repeats."};}
@@ -8423,7 +8428,15 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     updateEffectsDaybreakCard();
     daybreakProSync();
   }
-  function applyDaybreakCharacter(value,{writeParameters=true,announce=false}={}){const db=state.daybreak,v=clamp(Number(value)||0,0,1);db.character=v;if(writeParameters){const shaped=Math.pow(v,.82),L=db.characterLocks||{},set=(k,val)=>{if(!L[k])db[k]=val;};set('fragmentLayer',v>.025);set('transformMix',v<=.025?0:.035+shaped*.965);/* EXP 0.3.3 workload curve; EXP 0.3.15: hand-set values are kept */set('fragmentMs',Math.round(1250-(1120*shaped)));set('density',Math.round(3+Math.pow(v,1.45)*77));set('scatter',.04+v*.92);set('pitchVariation',Math.round(1+Math.pow(v,1.35)*23));set('stereo',.10+v*.90);set('colour',.10+v*.83);set('allowReverse',v>.38);set('shred',Math.pow(v,1.65)*.88);set('crush',Math.pow(Math.max(0,v-.28)/.72,1.35)*.82);set('ringMod',Math.pow(Math.max(0,v-.42)/.58,1.25)*.72);set('burstCount',clamp(1+Math.floor(Math.pow(v,1.7)*5),1,6));}syncDaybreakControls();updateDaybreakGraph();if(db.fragmentLayer&&db.delayEnabled){if(db.fragmentDue>performance.now()+81000/Math.max(1,db.density)){clearTimeout(db.fragmentTimer);db.fragmentTimer=null;}if(!db.fragmentTimer)scheduleNextFragment();}else{clearTimeout(db.fragmentTimer);db.fragmentTimer=null;}if(announce)toast(`Daybreak character: ${daybreakCharacterStage(v).name}`);}
+  /* Batch 2a A5: Character offsets. Each transform setting = Character's curve + the student's nudge (offset), clamped to the control's range.
+     Booleans (fragment layer, reverse) hold an explicit on/off override instead of a number. Reset tweaks clears every offset. */
+  const DAYBREAK_TWEAK_RANGE={transformMix:[0,1],fragmentMs:[80,1800,1],density:[2,90,1],scatter:[0,1],pitchVariation:[0,24,1],stereo:[0,1],colour:[0,1],shred:[0,1],crush:[0,1],ringMod:[0,1],burstCount:[1,6,1]},DAYBREAK_TWEAK_BOOL={fragmentLayer:1,allowReverse:1};
+  function daybreakCharacterCurve(value){const v=clamp(Number(value)||0,0,1),shaped=Math.pow(v,.82);/* EXP 0.3.3 workload curve */return{fragmentLayer:v>.025,transformMix:v<=.025?0:.035+shaped*.965,fragmentMs:Math.round(1250-(1120*shaped)),density:Math.round(3+Math.pow(v,1.45)*77),scatter:.04+v*.92,pitchVariation:Math.round(1+Math.pow(v,1.35)*23),stereo:.10+v*.90,colour:.10+v*.83,allowReverse:v>.38,shred:Math.pow(v,1.65)*.88,crush:Math.pow(Math.max(0,v-.28)/.72,1.35)*.82,ringMod:Math.pow(Math.max(0,v-.42)/.58,1.25)*.72,burstCount:clamp(1+Math.floor(Math.pow(v,1.7)*5),1,6)};}
+  function daybreakTweakedValue(key,curveValue,offset){if(DAYBREAK_TWEAK_BOOL[key])return typeof offset==="boolean"?offset:!!curveValue;const r=DAYBREAK_TWEAK_RANGE[key];let x=Number(curveValue)+(Number(offset)||0);if(r[2])x=Math.round(x);return clamp(x,r[0],r[1]);}
+  function daybreakSetTweak(key,handValue){const d=state.daybreak,c=daybreakCharacterCurve(d.character)[key],o={...(d.characterOffsets||{})};if(DAYBREAK_TWEAK_BOOL[key])o[key]=!!handValue;else{const off=Number(handValue)-c;if(!Number.isFinite(off)||Math.abs(off)<1e-9)delete o[key];else o[key]=off;}d.characterOffsets=o;}
+  function daybreakTweakCount(){return Object.keys(state.daybreak.characterOffsets||{}).length;}
+  function daybreakOffsetsFromSaved(saved,db){/* new projects carry offsets; old ones carry locks: a locked key becomes the offset that reproduces its saved value at the saved Character */const out={};if(saved&&saved.characterOffsets&&typeof saved.characterOffsets==="object"){for(const [k,o] of Object.entries(saved.characterOffsets)){if(DAYBREAK_TWEAK_BOOL[k]&&typeof o==="boolean")out[k]=o;else if(DAYBREAK_TWEAK_RANGE[k]&&Number.isFinite(Number(o))&&Number(o)!==0)out[k]=Number(o);}return out;}const locks=saved&&saved.characterLocks&&typeof saved.characterLocks==="object"?saved.characterLocks:{},c=daybreakCharacterCurve(db.character);for(const k of Object.keys(locks)){if(!locks[k])continue;if(DAYBREAK_TWEAK_BOOL[k])out[k]=!!db[k];else if(DAYBREAK_TWEAK_RANGE[k]){const off=Number(db[k])-c[k];if(Number.isFinite(off)&&off!==0)out[k]=off;}}return out;}
+  function applyDaybreakCharacter(value,{writeParameters=true,announce=false}={}){const db=state.daybreak,v=clamp(Number(value)||0,0,1);db.character=v;if(writeParameters){const curve=daybreakCharacterCurve(v),O=db.characterOffsets||{};for(const k of Object.keys(curve))db[k]=daybreakTweakedValue(k,curve[k],O[k]);}syncDaybreakControls();updateDaybreakGraph();if(db.fragmentLayer&&db.delayEnabled){if(db.fragmentDue>performance.now()+81000/Math.max(1,db.density)){clearTimeout(db.fragmentTimer);db.fragmentTimer=null;}if(!db.fragmentTimer)scheduleNextFragment();}else{clearTimeout(db.fragmentTimer);db.fragmentTimer=null;}if(announce)toast(`Daybreak character: ${daybreakCharacterStage(v).name}`);}
 
   function updateDaybreakLabels() {
     const db = state.daybreak;
@@ -8730,6 +8743,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     await initAudio();
     const db = state.daybreak;
     db.delayEnabled = !db.delayEnabled;
+    if (db.delayEnabled) daybreakResetRepeatable();
     clearTimeout(db.fragmentTimer);
     if(db.delayEnabled&&db.fragmentLayer)scheduleNextFragment();
     updateDaybreakGraph();
@@ -8750,6 +8764,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     await initAudio();
     const db = state.daybreak;
     ensureDaybreakCore();
+    if (!db.delayEnabled) daybreakResetRepeatable();
     db.delayEnabled = true;
     updateDaybreakGraph();
     if(db.fragmentLayer){clearTimeout(db.fragmentTimer);scheduleNextFragment();}
@@ -8781,8 +8796,15 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     }
   }
 
+  /* Batch 2a A6: Repeatable. With it on, the fragment layer's random choices come from a seeded generator that restarts each time
+     the delay starts (and when Repeatable is switched on): one stream for fragment timing, and a fresh stream per fragment slot for
+     that fragment's choices, so a skipped slot or a hand-triggered fragment never shifts the ones after it. Off = Math.random as before. */
+  const DAYBREAK_REPEAT_SEED=0x5EED1E;
+  function daybreakSeededRandom(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+  function daybreakResetRepeatable(){const db=state.daybreak;db.repeatTimeRandom=daybreakSeededRandom(DAYBREAK_REPEAT_SEED);db.fragmentSlot=0;}
+  function daybreakTimeRandom(){const db=state.daybreak;if(!db.repeatable)return Math.random();if(!db.repeatTimeRandom)daybreakResetRepeatable();return db.repeatTimeRandom();}
   function daybreakNextFragmentTime(from){
-    const db=state.daybreak,average=60/Math.max(1,db.density);let t=from+average*(.65+Math.random()*.7);
+    const db=state.daybreak,average=60/Math.max(1,db.density);let t=from+average*(.65+daybreakTimeRandom()*.7);
     if(db.fragmentLock){const step=60/state.tempo/4,tr=state.transport,anchor=tr&&tr.running?Number(tr.origin)||0:0;t=anchor+Math.ceil((t-anchor)/step-1e-6)*step;}
     return t;
   }
@@ -8798,7 +8820,8 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
       const now = c.currentTime;
       let guard = 0;
       while (db.nextFragmentAt < now + .15 && guard++ < 8) {
-        if (db.nextFragmentAt >= now - .05) triggerDaybreakGrain(db.nextFragmentAt);
+        const slot = db.fragmentSlot = (db.fragmentSlot|0) + 1;
+        if (db.nextFragmentAt >= now - .05) triggerDaybreakGrain(db.nextFragmentAt, slot);
         db.nextFragmentAt = daybreakNextFragmentTime(Math.max(db.nextFragmentAt, now - .05));
       }
       db.fragmentDue = performance.now() + Math.max(0, db.nextFragmentAt - now) * 1000;
@@ -8810,33 +8833,34 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   const DAYBREAK_CRUSH_CACHE=new Map();function daybreakCrushCurve(amount){const key=Math.round(clamp(amount,0,1)*200);let curve=DAYBREAK_CRUSH_CACHE.get(key);if(!curve){curve=daybreakCrushCurveBuild(key/200);DAYBREAK_CRUSH_CACHE.set(key,curve);}return curve;}
   function daybreakCrushCurveBuild(amount){const a=clamp(amount,0,1),length=2048,steps=Math.max(6,Math.round(512*Math.pow(1-a,2.4))),curve=new Float32Array(length);for(let i=0;i<length;i++){const x=i/(length-1)*2-1;curve[i]=a<.005?x:Math.round(x*steps)/steps;}return curve;}
 
-  function triggerDaybreakGrain(baseWhen) {
+  function triggerDaybreakGrain(baseWhen, slot) {
     const db = state.daybreak;
     if (!db.fragmentLayer || !db.delayEnabled || !db.ring || !db.outputBus) return;
+    const R = db.repeatable && Number.isInteger(slot) ? daybreakSeededRandom(DAYBREAK_REPEAT_SEED ^ Math.imul(slot, 0x9E3779B1)) : Math.random;
     const c = state.ctx, v=clamp(db.character,0,1), shred=clamp(db.shred,0,1), crush=clamp(db.crush,0,1), ringAmount=clamp(db.ringMod,0,1), burstCount=Math.max(1+(v>.68?1:0)+(v>.9?1:0),clamp(Math.round(db.burstCount||1),1,6));
     const spawn=(burstIndex)=>{
-      const size = Math.max(128, Math.floor(c.sampleRate * db.fragmentMs / 1000 * (0.72+Math.random()*.5)));
+      const size = Math.max(128, Math.floor(c.sampleRate * db.fragmentMs / 1000 * (0.72+R()*.5)));
       if (size >= db.ring.length) return;
       const recentWindow = Math.min(db.ring.length - size, Math.floor(c.sampleRate * (1.5+4.5*db.scatter)));
-      const offsetBack = Math.floor(Math.random() * Math.max(1, recentWindow) * db.scatter);
+      const offsetBack = Math.floor(R() * Math.max(1, recentWindow) * db.scatter);
       const start = (db.writeIndex - size - offsetBack + db.ring.length) % db.ring.length;
       const buffer = c.createBuffer(1, size, c.sampleRate), data = buffer.getChannelData(0);
       if(start+size<=db.ring.length)data.set(db.ring.subarray(start,start+size));else for (let i = 0; i < size; i++) data[i] = db.ring[(start + i) % db.ring.length];
-      const reverse=db.allowReverse&&Math.random()<(.12+db.scatter*.55);if(reverse)data.reverse();
+      const reverse=db.allowReverse&&R()<(.12+db.scatter*.55);if(reverse)data.reverse();
       const useCrush=crush>.005,useRing=ringAmount>.005,source = c.createBufferSource(), filter = c.createBiquadFilter(), crusher=useCrush?c.createWaveShaper():null, ringGain=useRing?c.createGain():null, ringOsc=useRing?c.createOscillator():null, ringDepth=useRing?c.createGain():null, gain = c.createGain(), panner = c.createStereoPanner ? c.createStereoPanner() : null;
       source.buffer = buffer;
-      const constrained=[-24,-19,-12,-7,-5,0,5,7,12,19,24],range=Math.max(1,db.pitchVariation),candidates=constrained.filter(n=>Math.abs(n)<=range+.5),pitch=candidates.length&&Math.random()<(.3+db.scatter*.7)?candidates[Math.floor(Math.random()*candidates.length)]:0;
+      const constrained=[-24,-19,-12,-7,-5,0,5,7,12,19,24],range=Math.max(1,db.pitchVariation),candidates=constrained.filter(n=>Math.abs(n)<=range+.5),pitch=candidates.length&&R()<(.3+db.scatter*.7)?candidates[Math.floor(R()*candidates.length)]:0;
       source.playbackRate.value = semitoneRate(pitch);
-      const stutter=Math.random()<clamp(v*.45+shred*.72,0,.96);source.loop=stutter;if(stutter){source.loopStart=0;source.loopEnd=Math.min(buffer.duration,.008+(1-Math.max(v,shred))*.12+Math.random()*.04);}
-      filter.type=v>.72&&Math.random()<.45?"bandpass":"lowpass";filter.frequency.value=clamp(15500-db.colour*10800+(Math.random()-.5)*2300,450,17000);filter.Q.value=.7+v*8;
-      const when=Math.max(c.currentTime,Number(baseWhen)||0)+burstIndex*(.018+(1-v)*.09)+(db.fragmentLock&&burstIndex===0?0:Math.random()*.045*db.scatter),duration=stutter?Math.min(1.15,.18+v*.75):buffer.duration/Math.max(.08,source.playbackRate.value);
+      const stutter=R()<clamp(v*.45+shred*.72,0,.96);source.loop=stutter;if(stutter){source.loopStart=0;source.loopEnd=Math.min(buffer.duration,.008+(1-Math.max(v,shred))*.12+R()*.04);}
+      filter.type=v>.72&&R()<.45?"bandpass":"lowpass";filter.frequency.value=clamp(15500-db.colour*10800+(R()-.5)*2300,450,17000);filter.Q.value=.7+v*8;
+      const when=Math.max(c.currentTime,Number(baseWhen)||0)+burstIndex*(.018+(1-v)*.09)+(db.fragmentLock&&burstIndex===0?0:R()*.045*db.scatter),duration=stutter?Math.min(1.15,.18+v*.75):buffer.duration/Math.max(.08,source.playbackRate.value);
       gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(.36+v*.42+shred*.12,when+.008);gain.gain.setTargetAtTime(.0001,when+Math.max(.025,duration-.035),.012);
-      if(crusher){crusher.curve=daybreakCrushCurve(crush);crusher.oversample=crush>.45?"4x":"2x";}if(useRing){ringGain.gain.value=1-ringAmount*.72;ringOsc.type=ringAmount>.62?"square":"sine";ringOsc.frequency.value=28+ringAmount*430+Math.random()*90*ringAmount;ringDepth.gain.value=ringAmount*.92;ringOsc.connect(ringDepth).connect(ringGain.gain);}
+      if(crusher){crusher.curve=daybreakCrushCurve(crush);crusher.oversample=crush>.45?"4x":"2x";}if(useRing){ringGain.gain.value=1-ringAmount*.72;ringOsc.type=ringAmount>.62?"square":"sine";ringOsc.frequency.value=28+ringAmount*430+R()*90*ringAmount;ringDepth.gain.value=ringAmount*.92;ringOsc.connect(ringDepth).connect(ringGain.gain);}
       {let node=source.connect(filter);if(crusher)node=node.connect(crusher);if(ringGain)node=node.connect(ringGain);node.connect(gain);}
-      if(panner){gain.connect(panner);panner.pan.value=(Math.random()*2-1)*db.stereo*(.45+db.scatter*.55);panner.connect(db.transformGain||db.outputBus);}else gain.connect(db.transformGain||db.outputBus);
+      if(panner){gain.connect(panner);panner.pan.value=(R()*2-1)*db.stereo*(.45+db.scatter*.55);panner.connect(db.transformGain||db.outputBus);}else gain.connect(db.transformGain||db.outputBus);
       if(ringOsc){ringOsc.start(when);ringOsc.stop(when+duration+.09);}source.start(when);source.stop(when+duration+.08);
       const envN=56,env=new Float32Array(envN),seg=Math.max(1,Math.floor(size/envN));let envMax=1e-6;for(let k=0;k<envN;k++){let m=0;for(let j=k*seg,e=Math.min(size,(k+1)*seg);j<e;j++){const a=Math.abs(data[j]);if(a>m)m=a;}env[k]=m;if(m>envMax)envMax=m;}for(let k=0;k<envN;k++)env[k]/=envMax;
-      expFragmentEvents.push({when,duration,reverse,pitch,stutter,pan:panner?.pan.value||0,env,level:Math.min(1,envMax*3),sourceAgo:(size+offsetBack)/c.sampleRate,loopFrac:stutter?Math.min(1,(source.loopEnd||.05)/Math.max(.01,buffer.duration)):1,band:filter.type==="bandpass",burst:burstIndex});
+      expFragmentEvents.push({when,duration,reverse,pitch,stutter,pan:panner?.pan.value||0,env,level:Math.min(1,envMax*3),sourceAgo:(size+offsetBack)/c.sampleRate,loopFrac:stutter?Math.min(1,(source.loopEnd||.05)/Math.max(.01,buffer.duration)):1,band:filter.type==="bandpass",burst:burstIndex,slot:Number.isInteger(slot)?slot:null});
       if(expFragmentEvents.length>48)expFragmentEvents.shift();
     };
     for(let i=0;i<burstCount;i++)spawn(i);
@@ -9722,9 +9746,8 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   /* ===== EXP 0.3.15 — Daybreak control rework: Character locks, Hold, tone, limiter light, audition ===== */
   const DAYBREAK_LOCK_MAP={grainSize:"fragmentMs",grainDensity:"density",grainScatter:"scatter",grainPitch:"pitchVariation",grainStereo:"stereo",grainColour:"colour",grainReverse:"allowReverse",grainShred:"shred",grainCrush:"crush",grainRing:"ringMod",grainBurst:"burstCount",transformMix:"transformMix",fragmentLayerCheck:"fragmentLayer"};
   let daybreakAuditionTimer=null,daybreakAuditionLast=0,daybreakStartHintShown=0;
-  function daybreakLockCount(){return Object.keys(state.daybreak.characterLocks||{}).length;}
-  function daybreakProSync(){
-    const db=state.daybreak,locks=db.characterLocks||{};
+    function daybreakProSync(){
+    const db=state.daybreak,tweaks=db.characterOffsets||{};
     // keep every core control in step with state (fixes undo leaving sliders behind)
     const setIf=(id,val)=>{const el=$(id);if(el&&String(el.value)!==String(val))el.value=val;};
     setIf("daybreakFeedback",Math.round(clamp(db.feedback,0,1)*100));
@@ -9737,11 +9760,9 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     const hold=$("daybreakHoldBtn");if(hold){const on=!!(db.hold&&db.delayEnabled);hold.classList.toggle("active",on);hold.setAttribute("aria-pressed",String(on));hold.textContent=on?"Holding":"Hold";hold.disabled=!db.delayEnabled;}
     // Auto Filter reads as off until switched on
     document.querySelectorAll(".daybreak-auto-core,#daybreakAutoFilterPanel").forEach(el=>el.classList.toggle("is-off",!db.autoFilterEnabled));
-    // which Transform values are hand-set
-    for(const [id,key] of Object.entries(DAYBREAK_LOCK_MAP)){const el=$(id);const host=el?.closest("label");if(host){host.classList.toggle("is-locked",!!locks[key]);if(locks[key])host.title="Set by you — Character will not change this";else host.removeAttribute("title");}}
-    const n=daybreakLockCount();
-    const release=$("daybreakReleaseLocks");if(release){release.hidden=!n;release.textContent=`Return ${n} to Character`;}
-    const name=$("daybreakCharacterName");if(name&&n)name.textContent=`${daybreakCharacterStage(db.character).name} · Custom`;
+    // which Transform values carry a hand-set nudge (they still move with Character)
+    for(const [id,key] of Object.entries(DAYBREAK_LOCK_MAP)){const el=$(id);const host=el?.closest("label");if(host){const t=Object.prototype.hasOwnProperty.call(tweaks,key);host.classList.toggle("is-tweaked",t);if(t)host.title="Nudged by you — still moves with Character";else host.removeAttribute("title");}}
+    const reset=$("daybreakResetTweaks");if(reset)reset.disabled=!daybreakTweakCount();
     const details=document.querySelector(".transform-details");if(details)details.classList.toggle("layer-off",!db.fragmentLayer);
     const note=$("daybreakLayerNote");if(note)note.hidden=!!db.fragmentLayer;
     daybreakEngineSync();
@@ -9760,16 +9781,19 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     const inner=document.querySelector(".transform-inner");
     if(inner&&!$("daybreakLayerNote")){
       const bar=document.createElement("div");bar.className="daybreak-transform-bar";
-      bar.innerHTML='<p id="daybreakLayerNote" class="daybreak-layer-note">Fragment layer is off. Raise Character above Total Dawn, or tick <b>Enable fragment layer</b> below.</p><button id="daybreakReleaseLocks" class="button ghost" type="button" hidden>Return to Character</button>';
+      bar.innerHTML='<p id="daybreakLayerNote" class="daybreak-layer-note">Fragment layer is off. Raise Character above Total Dawn, or tick <b>Enable fragment layer</b> below.</p><button id="daybreakResetTweaks" class="button ghost" type="button" disabled>Reset tweaks</button>';
       inner.prepend(bar);
-      $("daybreakReleaseLocks").addEventListener("click",()=>{state.daybreak.characterLocks={};applyDaybreakCharacter(state.daybreak.character,{writeParameters:true});toast("Transform settings follow Character again");});
+      $("daybreakResetTweaks").addEventListener("click",()=>{state.daybreak.characterOffsets={};applyDaybreakCharacter(state.daybreak.character,{writeParameters:true});toast("Tweaks reset: Character sets every fragment control");});
     }
-    // hand edits lock the value and play a fragment straight away
+    // hand edits become a nudge relative to Character (A5) and play a fragment straight away.
+    // The nudge is worked out here, before the control's own handler and before undo records the change, from the control's value.
+    const handValue={grainSize:el=>Number(el.value),grainDensity:el=>Number(el.value),grainScatter:el=>Number(el.value)/100,grainPitch:el=>Number(el.value),grainStereo:el=>Number(el.value)/100,grainColour:el=>Number(el.value)/100,grainReverse:el=>!!el.checked,grainShred:el=>Number(el.value)/100,grainCrush:el=>Number(el.value)/100,grainRing:el=>Number(el.value)/100,grainBurst:el=>clamp(Number(el.value),1,6),transformMix:el=>Number(el.value)/100,fragmentLayerCheck:el=>!!el.checked};
     const onEdit=ev=>{
       const id=ev.target?.id,key=DAYBREAK_LOCK_MAP[id];if(!key)return;
-      const d=state.daybreak;if(!(d.characterLocks||{})[key])d.characterLocks={...(d.characterLocks||{}),[key]:true};
+      const d=state.daybreak;daybreakSetTweak(key,handValue[id](ev.target));
+      if(id==="fragmentLayerCheck"&&ev.target.checked&&d.transformMix<.05){d.transformMix=.5;daybreakSetTweak("transformMix",.5);}
       setTimeout(()=>{
-        if(id==="fragmentLayerCheck"&&d.fragmentLayer&&d.transformMix<.05){d.transformMix=.5;d.characterLocks={...d.characterLocks,transformMix:true};updateDaybreakGraph();}
+        if(id==="fragmentLayerCheck"&&d.fragmentLayer)updateDaybreakGraph();
         daybreakProSync();daybreakAudition();
       },0);
     };
@@ -9788,7 +9812,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     initSwingGrid();
     initMobileAudio();
     setTimeout(initRecord,0);
-    if(db.toneSlope!==24)db.toneSlope=12;db.toneRes=clamp(Number(db.toneRes)||0,0,1);db.characterLocks=db.characterLocks&&typeof db.characterLocks==="object"?db.characterLocks:{};
+    if(db.toneSlope!==24)db.toneSlope=12;db.toneRes=clamp(Number(db.toneRes)||0,0,1);if(db.characterLocks)db.characterOffsets=daybreakOffsetsFromSaved(db,db);delete db.characterLocks;db.characterOffsets=db.characterOffsets&&typeof db.characterOffsets==="object"?db.characterOffsets:{};
     daybreakProSync();
   }
   /* ===== Filter response maths (Web Audio biquad semantics: LP/HP Q in dB, BP/notch Q linear) ===== */
@@ -9869,6 +9893,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     on("fragmentFeed","input",e=>{state.daybreak.fragmentFeedAmt=Number(e.target.value)/100;updateDaybreakGraph();});
     on("fragmentSource","change",e=>{state.daybreak.fragmentSource=e.target.value==="both"?"both":"input";updateDaybreakGraph();});
     on("fragmentLock","change",e=>{state.daybreak.fragmentLock=!!e.target.checked;if(state.daybreak.fragmentLayer&&state.daybreak.delayEnabled)scheduleNextFragment();});
+    on("daybreakRepeatable","change",e=>{const d=state.daybreak;d.repeatable=!!e.target.checked;if(d.repeatable){daybreakResetRepeatable();if(d.fragmentLayer&&d.delayEnabled)scheduleNextFragment();}});
     on("daybreakSpread","input",e=>{state.daybreak.stereoSpread=Number(e.target.value)/100;updateDaybreakGraph();});
     on("daybreakPingPong","change",e=>{state.daybreak.pingPong=!!e.target.checked;updateDaybreakGraph();});
   }
@@ -9876,7 +9901,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     const db=state.daybreak,pl=$("daybreakAutoPlacement");if(pl&&pl.value!==db.autoFilterPosition)pl.value=db.autoFilterPosition||"return";
     const setIf=(id,val)=>{const el=$(id);if(el&&String(el.value)!==String(val))el.value=val;};
     setIf("fragmentFeed",Math.round(clamp(Number(db.fragmentFeedAmt)||0,0,1)*100));if($("fragmentFeedValue"))$("fragmentFeedValue").textContent=`${Math.round(clamp(Number(db.fragmentFeedAmt)||0,0,1)*100)}%`;
-    setIf("fragmentSource",db.fragmentSource==="both"?"both":"input");if($("fragmentLock"))$("fragmentLock").checked=!!db.fragmentLock;
+    setIf("fragmentSource",db.fragmentSource==="both"?"both":"input");if($("fragmentLock"))$("fragmentLock").checked=!!db.fragmentLock;if($("daybreakRepeatable"))$("daybreakRepeatable").checked=!!db.repeatable;
     setIf("daybreakSpread",Math.round(clamp(Number(db.stereoSpread)||0,0,1)*100));if($("daybreakSpreadValue"))$("daybreakSpreadValue").textContent=`${Math.round(clamp(Number(db.stereoSpread)||0,0,1)*100)}%${db.pingPong?' · ping-pong':''}`;
     if($("daybreakPingPong"))$("daybreakPingPong").checked=!!db.pingPong;
   }
