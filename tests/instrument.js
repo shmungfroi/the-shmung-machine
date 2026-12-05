@@ -14,10 +14,19 @@
     window[name] = class extends AC { constructor(...a) { super(...a); T.ctx = this; } };
   }
   // every buffer start: [when, audio time at the call, wall ms, buffer duration]
+  // (5th item: an id per sound, matching T.stops)
+  let srcId = 0;
   const start0 = AudioBufferSourceNode.prototype.start;
   AudioBufferSourceNode.prototype.start = function (when, ...rest) {
-    try { T.starts.push([when || 0, this.context.currentTime, performance.now(), this.buffer ? this.buffer.duration : 0]); } catch (_) {}
+    try { this.__id = ++srcId; this.__when = when || 0; T.starts.push([when || 0, this.context.currentTime, performance.now(), this.buffer ? this.buffer.duration : 0, this.__id]); } catch (_) {}
     return start0.call(this, when, ...rest);
+  };
+  // every buffer stop: [id, its start time, stop time asked for, audio time at the call]
+  T.stops = [];
+  const stop0 = AudioBufferSourceNode.prototype.stop;
+  AudioBufferSourceNode.prototype.stop = function (when, ...rest) {
+    try { T.stops.push([this.__id || 0, this.__when ?? -1, when || 0, this.context.currentTime]); } catch (_) {}
+    return stop0.call(this, when, ...rest);
   };
   // every storage write: [key, wall ms, audio time, rough size]
   const put0 = IDBObjectStore.prototype.put;

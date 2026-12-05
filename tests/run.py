@@ -534,6 +534,100 @@ def t_b3_timing(br, srv):
     return "; ".join(lines)
 
 
+@test("a1.no_missed_or_late_hits_slow_machine_daybreak")
+def t_a1_timing(br, srv):
+    """A1: Daybreak delay running with its echo picture on screen, pattern playing, autosave on (every 2 s),
+    live MIDI hits recording: 0 missed and 0 late at normal speed and at 4x CPU slowdown, 3 runs each."""
+    secs = 12 if QUICK else 40
+    runs = []
+    for throttle in (1, 4):
+        for _ in range(3):
+            runs.append(timing_run(br, srv, True, throttle, secs, daybreak=True))
+    TIMING["a1_runs"] = runs
+    (REPORT_DIR / "timing-a1.json").write_text(json.dumps(runs, indent=1))
+    for r in runs:
+        check("error" not in r, f"timing run failed: {r}")
+    for r in runs:
+        check(r["dropped"] == 0 and r["late_starts"] == 0, f"x{r['throttle']}: {r['dropped']} missed / {r['late_starts']} late (of {r['steps_expected']})")
+        check(r["saves_while_playing"] >= 3, f"only {r['saves_while_playing']} saves while playing")
+    out = []
+    for x in (1, 4):
+        rr = [r for r in runs if r["throttle"] == x]
+        out.append(f"x{x}: {sum(r['steps_played'] for r in rr)}/{sum(r['steps_expected'] for r in rr)} steps over {len(rr)} runs, "
+                   f"0 missed, 0 late, min slack {min(r['min_slack_ms'] for r in rr)} ms, worst timer gap {max(r['max_timer_gap_ms'] for r in rr)} ms")
+    return "; ".join(out)
+
+
+@test("a1.queued_hits_stop_choke_and_tempo_change")
+def t_a1_queue(br, srv):
+    """The deeper queue must not change what is heard: Stop silences hits already queued, a queued hit chokes
+    its group only when it sounds, and a tempo change while playing does not double any hit."""
+    a = App(br, srv.url, cfg={"noAutosave": True}).open()
+    try:
+        a.start_audio(); a.tab("sequencer")
+        # pads 1 and 2 in choke group 1; pad 1 on step 1, pad 2 on step 3 (close enough to be queued together)
+        a.tab("pads")
+        for pad in (0, 1):
+            a.page.click(f"#padGrid .pad[data-pad='{pad}']")
+            a.js("()=>{const s=document.getElementById('padChokeSelect');s.value='1';s.dispatchEvent(new Event('change',{bubbles:true}));}")
+        a.tab("sequencer"); a.set_tempo(220)
+        a.click_step(0, 0); a.click_step(1, 2)
+        sps = 60 / 220 / 4
+        n0 = len(a.js("window.__T.starts")); s0 = len(a.js("window.__T.stops"))
+        a.play(); a.page.wait_for_timeout(6000)
+        stop_at = a.js("()=>{const t=window.__T.ctx.currentTime;document.getElementById('stopBtn').click();return t;}")
+        a.page.wait_for_timeout(600)
+        starts = a.js("window.__T.starts")[n0:]; stops = a.js("window.__T.stops")[s0:]
+        first_stop = {}
+        for sid, sw, when, now in stops:
+            first_stop.setdefault(sid, []).append(max(when, now))
+        seq = [s for s in starts if s[0] > s[1] + 0.001]
+        check(len(seq) >= 6, f"only {len(seq)} queued hits: {[(round(s[0],3),round(s[3],3)) for s in seq]}")
+        # 1) Choke: pad 1's hit ends when pad 2's hit starts, not earlier
+        by_when = sorted(seq, key=lambda s: s[0])
+        pad2_times = [s[0] for s in by_when]
+        early = []
+        checked = 0
+        for s in by_when:
+            nxt = [w for w in pad2_times if abs(w - (s[0] + 2 * sps)) < 0.002]
+            if not nxt or s[0] > stop_at - 3 * sps: continue
+            cut = min(first_stop.get(s[4], [99]))
+            checked += 1
+            if cut < nxt[0] - 0.001: early.append(round((nxt[0] - cut) * 1000, 1))
+        check(checked >= 5, f"only {checked} choke pairs seen")
+        check(not early, f"choke cut {len(early)} hits early by {early} ms")
+        # 2) Stop: every hit queued for after the Stop is stopped before it starts (pad 3 on every step, 160 BPM)
+        for st in range(16): a.click_step(2, st)
+        a.set_tempo(160)
+        after = []
+        for wait in (900, 1130, 1370):
+            n2 = len(a.js("window.__T.starts")); s2 = len(a.js("window.__T.stops"))
+            a.play(); a.page.wait_for_timeout(wait)
+            stop_at = a.js("()=>{const t=window.__T.ctx.currentTime;document.getElementById('stopBtn').click();return t;}")
+            a.page.wait_for_timeout(500)
+            st_ = a.js("window.__T.starts")[n2:]; sp_ = a.js("window.__T.stops")[s2:]
+            stopped = {}
+            for sid, sw, when, now in sp_: stopped.setdefault(sid, []).append(max(when, now))
+            after += [(s, stopped.get(s[4], [])) for s in st_ if s[0] > s[1] + 0.001 and s[0] > stop_at + 0.005]
+        sounding = [s for s, t in after if not any(x <= s[0] + 1e-4 for x in t)]
+        check(len(after) >= 3, f"only {len(after)} hits were queued at Stop")
+        check(not sounding, f"{len(sounding)} of {len(after)} hits queued after Stop still sound")
+        # 3) Tempo change while playing: no hit doubled
+        n1 = len(a.js("window.__T.starts")); s1 = len(a.js("window.__T.stops"))
+        a.play(); a.page.wait_for_timeout(700)
+        for bpm in (150, 90, 200):
+            a.set_tempo(bpm); a.page.wait_for_timeout(450)
+        a.stop(); a.page.wait_for_timeout(400)
+        starts = a.js("window.__T.starts")[n1:]; stops = a.js("window.__T.stops")[s1:]
+        cancelled = {sid for sid, sw, when, now in stops if max(when, now) <= sw + 1e-4}
+        heard = sorted((s[3], s[0]) for s in starts if s[0] > s[1] + 0.001 and s[4] not in cancelled)
+        doubled = [(round(b[1], 3)) for a_, b in zip(heard, heard[1:]) if a_[0] == b[0] and b[1] - a_[1] < 0.03]
+        check(not doubled, f"hits doubled after a tempo change at {doubled}")
+        return f"Stop silenced {len(after)} queued hits; {checked} choke pairs cut on time; 3 tempo changes, no doubled hits"
+    finally:
+        a.close()
+
+
 @test("b3.light_save_restores_with_sounds")
 def t_b3_restore(br, srv):
     """A tab that dies mid-performance comes back with the notes and the sounds."""
@@ -1018,6 +1112,13 @@ def main():
         for r in TIMING["runs"]:
             if "error" in r: out.append(f"| error | | {r['error']} |"); continue
             out.append(f"| {'autosave' if r['autosave'] else 'control'} | x{r['throttle']} | {r['steps_played']} / {r['steps_expected']} | {r['dropped']} | {r['late_starts']} | {r['missed_or_late_near_a_save']} | {r['min_slack_ms']} ms | {r['median_slack_ms']} ms | {r['saves_while_playing']} | {r['sound_writes_while_playing']} | {max(r['save_sizes'] or [0])} | {', '.join(map(str, r['longtasks_ms'])) or 'none'} | {r['longtasks_containing_a_save']} | {r['save_steps']} | {r['longest_save_step_ms']} ms |")
+    if TIMING.get("a1_runs"):
+        out += ["", "## A1 timing detail (Daybreak running, autosave every 2 s, live MIDI recording)", "",
+                "| run | CPU | steps played / expected | missed | late | min slack | median slack | worst gap between scheduler runs | gaps over 100 ms | long frames | longest frame |",
+                "|---|---|---|---|---|---|---|---|---|---|---|"]
+        for i, r in enumerate(TIMING["a1_runs"], 1):
+            if "error" in r: out.append(f"| {i} | | {r['error']} |"); continue
+            out.append(f"| {i} | x{r['throttle']} | {r['steps_played']} / {r['steps_expected']} | {r['dropped']} | {r['late_starts']} | {r['min_slack_ms']} ms | {r['median_slack_ms']} ms | {r['max_timer_gap_ms']} ms | {r['timer_gaps_over_100ms']} | {r['long_frames']} | {r['longest_frame_ms']} ms |")
     (REPORT_DIR / "RESULTS.md").write_text("\n".join(out) + "\n")
     print(f"\n{passed}/{len(results)} passed -> {REPORT_DIR/'RESULTS.md'}")
     return 0 if passed == len(results) else 1
