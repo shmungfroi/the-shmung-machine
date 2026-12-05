@@ -5650,7 +5650,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     sequencerTimer: null,
     sequencerStep: 0,
     nextStepTime: 0,
-    scheduleAhead: 0.1,
+    scheduleAhead: 0.2,
     schedulerInterval: 25,
     synthVoices: new Map(),
     monoSynthVoice: null,
@@ -7156,8 +7156,9 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     const pad = state.pads[index];
     if (!pad.buffer || (pad.muted && !options.ignoreMute)) return null;
     if (options.performance) markPadPerformanceWindow();
-    if (pad.chokeGroup) state.pads.forEach((other, i) => { if (i !== index && other.chokeGroup === pad.chokeGroup) stopPad(i); });
     const c = state.ctx, t = when ?? c.currentTime;
+    // EXP 0.3.35 A1: a queued sequencer hit chokes its group when it sounds, not when it is queued
+    if (pad.chokeGroup) state.pads.forEach((other, i) => { if (i !== index && other.chokeGroup === pad.chokeGroup) { if (t > c.currentTime + .002) chokePadAt(i, t); else stopPad(i); } });
     const source = c.createBufferSource(), gain = c.createGain();
     const buffer = pad.reverse ? reversedBuffer(pad.buffer) : pad.buffer;
     source.buffer = buffer;
@@ -7211,6 +7212,22 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   function stopPad(index) {
     state.pads[index].activeSources.forEach(src => releasePadSource(src, 10));
     state.pads[index].activeSources.clear();
+  }
+  // EXP 0.3.35 A1: choke a pad's sounds at a future time (a queued hit in the same choke group).
+  // The voice stays stoppable: Stop before that time still silences it at once.
+  function chokePadAt(index, at) {
+    state.pads[index].activeSources.forEach(src => {
+      const voice = state.padVoiceData.get(src);
+      if (!voice || voice.released || (voice.chokeAt != null && voice.chokeAt <= at)) return;
+      voice.chokeAt = at;
+      const param = voice.gain?.gain;
+      try {
+        if (typeof param.cancelAndHoldAtTime === "function") param.cancelAndHoldAtTime(at);
+        else param.cancelScheduledValues(at);
+        param.linearRampToValueAtTime(.0001, at + .01);
+      } catch {}
+      try { src.stop(at + .018); } catch {}
+    });
   }
 
   function flashPad(index, when, velocity = 1) {
@@ -7663,7 +7680,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   }
 
   function secondsPerStep(){return 60/state.tempo/4;}
-  function scheduleStep(step,time){const generation=expSequenceGeneration,index=expSequenceIndex(step);const swing=seqSwingOffset(step,secondsPerStep()),t=time+swing;state.pattern.forEach((row,padIndex)=>{const velocity=normaliseStepVelocity(row[index]);if(velocity>0&&!(LIVE_SKIP.size&&LIVE_SKIP.delete(`d${padIndex}:${index}`)))playPad(padIndex,t,null,{fromSequencer:true,gainDb:20*Math.log10(velocity)});});const samplerMidi=LIVE_SKIP.size&&LIVE_SKIP.delete(`s:${index}`)?null:state.sequence.sampler[index],synthMidi=LIVE_SKIP.size&&LIVE_SKIP.delete(`y:${index}`)?null:state.sequence.synth[index],gate=secondsPerStep()*.78;if(samplerMidi!=null&&state.sampler.voiceMode==="poly"&&state.samplerProgram.buffer){seqScheduleSample(samplerMidi,t,gate);}else if(samplerMidi!=null){const delay=Math.max(0,(t-state.ctx.currentTime)*1000);setTimeout(()=>{if(generation!==expSequenceGeneration||!state.sequencerTimer)return;const v=startSampleNote(samplerMidi,.9,null,true);if(state.sampler.playMode!=="oneshot")setTimeout(()=>stopSampleNote(samplerMidi,v),gate*1000);},delay);}if(synthMidi!=null&&state.synth.voiceMode==="poly"){seqScheduleSynth(synthMidi,t,gate);}else if(synthMidi!=null){const delay=Math.max(0,(t-state.ctx.currentTime)*1000);setTimeout(()=>{if(generation!==expSequenceGeneration||!state.sequencerTimer)return;startSynthNote(synthMidi,.88,null,true);setTimeout(()=>{if(generation===expSequenceGeneration)stopSynthNote(synthMidi);},gate*1000);},delay);}const delay=Math.max(0,(t-state.ctx.currentTime)*1000);setTimeout(()=>{if(generation!==expSequenceGeneration||!state.sequencerTimer)return;state.sequence.currentPlayStep=step;expPaintSequencePosition(step);},delay);}
+  function scheduleStep(step,time){const generation=expSequenceGeneration,index=expSequenceIndex(step);const swing=seqSwingOffset(step,secondsPerStep()),t=time+swing;state.pattern.forEach((row,padIndex)=>{const velocity=normaliseStepVelocity(row[index]);if(velocity>0&&!(LIVE_SKIP.size&&LIVE_SKIP.delete(`d${padIndex}:${index}`))){const source=playPad(padIndex,t,null,{fromSequencer:true,gainDb:20*Math.log10(velocity)});if(source)SEQ_QUEUED_PADS.push({source,t,pad:state.pads[padIndex]});}});const samplerMidi=LIVE_SKIP.size&&LIVE_SKIP.delete(`s:${index}`)?null:state.sequence.sampler[index],synthMidi=LIVE_SKIP.size&&LIVE_SKIP.delete(`y:${index}`)?null:state.sequence.synth[index],gate=secondsPerStep()*.78;if(samplerMidi!=null&&state.sampler.voiceMode==="poly"&&state.samplerProgram.buffer){seqScheduleSample(samplerMidi,t,gate);}else if(samplerMidi!=null){const delay=Math.max(0,(t-state.ctx.currentTime)*1000);setTimeout(()=>{if(generation!==expSequenceGeneration||!state.sequencerTimer)return;const v=startSampleNote(samplerMidi,.9,null,true);if(state.sampler.playMode!=="oneshot")setTimeout(()=>stopSampleNote(samplerMidi,v),gate*1000);},delay);}if(synthMidi!=null&&state.synth.voiceMode==="poly"){seqScheduleSynth(synthMidi,t,gate);}else if(synthMidi!=null){const delay=Math.max(0,(t-state.ctx.currentTime)*1000);setTimeout(()=>{if(generation!==expSequenceGeneration||!state.sequencerTimer)return;startSynthNote(synthMidi,.88,null,true);setTimeout(()=>{if(generation===expSequenceGeneration)stopSynthNote(synthMidi);},gate*1000);},delay);}const delay=Math.max(0,(t-state.ctx.currentTime)*1000);setTimeout(()=>{if(generation!==expSequenceGeneration||!state.sequencerTimer)return;state.sequence.currentPlayStep=step;expPaintSequencePosition(step);},delay);}
 
   async function exportPatternWav() {
     await initAudio();
@@ -8542,6 +8559,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     const bodyMix=context.createGain(),body2Mix=context.createGain();bodyMix.gain.value=.72;body2Mix.gain.value=.23;body.connect(bodyMix).connect(master);body2.connect(body2Mix).connect(master);
     noise.buffer=makeWoodNoiseBuffer(context,accent?.038:.032);filter.type="bandpass";filter.frequency.value=accent?2850:1850;filter.Q.value=2.3;noiseGain.gain.setValueAtTime(accent?.22:.14,when);noiseGain.gain.exponentialRampToValueAtTime(.0001,when+.024);noise.connect(filter).connect(noiseGain).connect(master);
     master.connect(destination);body.start(when);body2.start(when);noise.start(when);body.stop(when+.09);body2.stop(when+.07);noise.stop(when+.05);
+    return master;
   }
 
   function renderMetronomeDots(){const box=$("metronomeBeatDots");if(!box)return;const info=globalMeterInfo();box.innerHTML=Array.from({length:info.beats},(_,i)=>`<i class="metronome-beat-dot ${i===0?'accent':''} ${i===state.metronome.currentVisualBeat?'current':''}"></i>`).join("");}
@@ -9562,14 +9580,35 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   function formatGlobalTime(seconds){const mins=Math.floor(seconds/60),secs=Math.floor(seconds%60),tenths=Math.floor((seconds-Math.floor(seconds))*10);return`${String(mins).padStart(2,"0")}:${String(secs).padStart(2,"0")}.${tenths}`;}
 
   // EXP 0.3.10 — restore sequencer-only transport engine removed accidentally in CLEAN CORE.
+  /* EXP 0.3.35 A1 — slow-laptop dropouts.
+     The scheduler queues hits a little ahead of the audio clock. On a slow machine a long screen redraw
+     (e.g. the Daybreak echo picture) could hold the main thread longer than that queue lasted, and the
+     catch-up then skipped the steps it had missed. Now: the queue is 0.2 s deep (0.5 s at most), grows
+     when the scheduler sees it is being woken late, and the catch-up keeps every step that can still be
+     played. Hits queued ahead are cancelled on Stop and on a tempo/metre realign, and a queued hit chokes
+     its group only when it sounds, so the sound and feel are unchanged. */
+  const SEQ_AHEAD={min:.2,max:.5,lastWall:0,worst:0,worstAt:0};
+  const SEQ_QUEUED_PADS=[];
+  function sequencerLookahead(){
+    const w=performance.now(),gap=SEQ_AHEAD.lastWall?(w-SEQ_AHEAD.lastWall)/1000:0;SEQ_AHEAD.lastWall=w;
+    if(gap>=SEQ_AHEAD.worst||w-SEQ_AHEAD.worstAt>8000){SEQ_AHEAD.worst=gap;SEQ_AHEAD.worstAt=w;}
+    return state.scheduleAhead=clamp(SEQ_AHEAD.worst*1.5+.05,SEQ_AHEAD.min,SEQ_AHEAD.max);
+  }
+  function cancelQueuedSequencerHits(from){
+    for(let i=SEQ_QUEUED_PADS.length-1;i>=0;i--){const q=SEQ_QUEUED_PADS[i];if(q.t>=from-1e-4){releasePadSource(q.source,10);q.pad.activeSources.delete(q.source);SEQ_QUEUED_PADS.splice(i,1);}}
+    if(!state.ctx)return;const now=state.ctx.currentTime;
+    for(const r of SEQ_VOICES){if(r.start==null||r.start<from-1e-4)continue;try{if(r.kind==="synth")releaseSynthVoice(r.v,now);else{holdParamAt(r.v.gain.gain,now,.0001);r.v.gain.gain.setTargetAtTime(.0001,now,.01);try{r.v.source.stop(now+.08);}catch(_){}}}catch(_){}SEQ_VOICES.delete(r);}
+  }
   function startSequencerEngine(when){
     expSequenceGeneration++;
     LIVE_SKIP.clear();
+    cancelQueuedSequencerHits(when);
     ensureMeterSequenceShape();
     state.sequence.currentPlayStep=0;
     if(state.sequencerTimer)clearInterval(state.sequencerTimer);
     state.sequencerStep=0;
     state.nextStepTime=when;
+    SEQ_AHEAD.lastWall=0;SEQ_AHEAD.worst=0;
     state.sequencerTimer=setInterval(scheduler,state.schedulerInterval);
     scheduler();
   }
@@ -9578,6 +9617,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     LIVE_SKIP.clear();
     if(state.sequencerTimer)clearInterval(state.sequencerTimer);
     state.sequencerTimer=null;
+    SEQ_QUEUED_PADS.length=0;
     state.sequencerStep=0;
     state.sequence.currentPlayStep=0;
     expPaintSequencePosition(0,false);
@@ -9590,25 +9630,33 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   function scheduler(){
     const tr=ensureGlobalTransportState();
     if(!tr.running||!state.ctx)return;
-    const stepDuration=secondsPerStep(),now=state.ctx.currentTime;
-    if(state.nextStepTime<now-.05){
+    const stepDuration=secondsPerStep(),now=state.ctx.currentTime,ahead=sequencerLookahead();
+    for(let i=SEQ_QUEUED_PADS.length-1;i>=0;i--)if(SEQ_QUEUED_PADS[i].t<now-.01)SEQ_QUEUED_PADS.splice(i,1);
+    if(state.nextStepTime<now-2){
+      // far behind (e.g. the computer slept): rejoin the grid at the next step
       const elapsed=Math.max(0,now-tr.origin),absoluteStep=Math.ceil(elapsed/stepDuration);
       state.nextStepTime=tr.origin+absoluteStep*stepDuration;
       state.sequencerStep=absoluteStep%state.sequence.length;
     }
-    while(state.nextStepTime<now+state.scheduleAhead){
+    // a step only counts as missed if even its swung time is more than 50 ms gone; anything later is still played
+    while(state.nextStepTime+seqSwingOffset(state.sequencerStep,stepDuration)<now-.05){
+      state.nextStepTime+=stepDuration;
+      state.sequencerStep=(state.sequencerStep+1)%state.sequence.length;
+    }
+    while(state.nextStepTime<now+ahead){
       scheduleStep(state.sequencerStep,state.nextStepTime);
       state.nextStepTime+=stepDuration;
       state.sequencerStep=(state.sequencerStep+1)%state.sequence.length;
     }
   }
 
-  function stopMetronomeClock(){if(state.metronome.timer)clearInterval(state.metronome.timer);state.metronome.timer=null;}
+  const METRO_QUEUED=[];
+  function stopMetronomeClock(cancelFrom=state.ctx?.currentTime??0){if(state.metronome.timer)clearInterval(state.metronome.timer);state.metronome.timer=null;for(const q of METRO_QUEUED.splice(0))if(q.when>=cancelFrom-1e-4){try{q.master.disconnect();}catch(_){}}}
   function alignMetronomeClock(when=null){
-    stopMetronomeClock();if(!state.metronome.enabled||!state.ctx||!ensureGlobalTransportState().running)return;const tr=ensureGlobalTransportState(),beatDuration=globalBeatDuration(),info=globalMeterInfo(),now=state.ctx.currentTime,target=when??now+.035;let absoluteBeat=Math.max(0,Math.ceil((target-tr.origin-.001)/beatDuration));state.metronome.nextBeatTime=tr.origin+absoluteBeat*beatDuration;state.metronome.beatIndex=absoluteBeat%info.beats;state.metronome.timer=setInterval(metronomeScheduler,25);metronomeScheduler();
+    const now0=state.ctx?.currentTime??0;stopMetronomeClock(when??now0+.035);if(!state.metronome.enabled||!state.ctx||!ensureGlobalTransportState().running)return;const tr=ensureGlobalTransportState(),beatDuration=globalBeatDuration(),info=globalMeterInfo(),now=state.ctx.currentTime,target=when??now+.035;let absoluteBeat=Math.max(0,Math.ceil((target-tr.origin-.001)/beatDuration));state.metronome.nextBeatTime=tr.origin+absoluteBeat*beatDuration;state.metronome.beatIndex=absoluteBeat%info.beats;state.metronome.timer=setInterval(metronomeScheduler,25);metronomeScheduler();
   }
   function metronomeScheduler(){
-    const tr=ensureGlobalTransportState();if(!state.metronome.enabled||!tr.running||!state.ctx)return;const ahead=.12,info=globalMeterInfo(),beatDuration=globalBeatDuration(),now=state.ctx.currentTime;if(state.metronome.nextBeatTime<now-.05){const absoluteBeat=Math.ceil(Math.max(0,now-tr.origin)/beatDuration);state.metronome.nextBeatTime=tr.origin+absoluteBeat*beatDuration;state.metronome.beatIndex=absoluteBeat%info.beats;}while(state.metronome.nextBeatTime<now+ahead){const beat=state.metronome.beatIndex%info.beats;scheduleWoodClick(state.ctx,ensureMetronomeBus(),state.metronome.nextBeatTime,beat===0,state.metronome.levelDb);showMetronomeBeat(beat,state.metronome.nextBeatTime);state.metronome.nextBeatTime+=beatDuration;state.metronome.beatIndex=(beat+1)%info.beats;}
+    const tr=ensureGlobalTransportState();if(!state.metronome.enabled||!tr.running||!state.ctx)return;const ahead=Math.max(.12,state.sequencerTimer?state.scheduleAhead:.2),info=globalMeterInfo(),beatDuration=globalBeatDuration(),now=state.ctx.currentTime;for(let i=METRO_QUEUED.length-1;i>=0;i--)if(METRO_QUEUED[i].when<now-.01)METRO_QUEUED.splice(i,1);if(state.metronome.nextBeatTime<now-.05){const absoluteBeat=Math.ceil(Math.max(0,now-tr.origin)/beatDuration);state.metronome.nextBeatTime=tr.origin+absoluteBeat*beatDuration;state.metronome.beatIndex=absoluteBeat%info.beats;}while(state.metronome.nextBeatTime<now+ahead){const beat=state.metronome.beatIndex%info.beats;const click=scheduleWoodClick(state.ctx,ensureMetronomeBus(),state.metronome.nextBeatTime,beat===0,state.metronome.levelDb);if(click)METRO_QUEUED.push({master:click,when:state.metronome.nextBeatTime});showMetronomeBeat(beat,state.metronome.nextBeatTime);state.metronome.nextBeatTime+=beatDuration;state.metronome.beatIndex=(beat+1)%info.beats;}
   }
   function showMetronomeBeat(index,when){const delay=Math.max(0,(when-state.ctx.currentTime)*1000);setTimeout(()=>{if(!ensureGlobalTransportState().running)return;state.metronome.currentVisualBeat=index;renderMetronomeDots();},delay);}
   function updateMetronomeUI(){
@@ -9868,9 +9916,9 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   }
   /* ===== EXP 0.3.18 — 1. sequenced synth/sampler notes on the audio clock ===== */
   const SEQ_VOICES=new Set();
-  function seqTrack(kind,v,until){const rec={kind,v};SEQ_VOICES.add(rec);setTimeout(()=>SEQ_VOICES.delete(rec),Math.max(0,(until-state.ctx.currentTime)*1000)+3000);}
-  function seqScheduleSynth(midi,t,gate){if(!state.audioReady)return;const v=makeSynthVoice(midi,.88,midi,t);if(!v)return;releaseSynthVoice(v,t+gate);seqTrack("synth",v,t+gate);}
-  function seqScheduleSample(midi,t,gate){if(!state.audioReady||!state.samplerProgram.buffer)return;const v=makeSampleVoice(midi,.9,midi,t);if(!v)return;if(state.sampler.playMode!=="oneshot")releaseSampleVoice(v,t+gate);seqTrack("sample",v,t+gate+5);}
+  function seqTrack(kind,v,until,start=null){const rec={kind,v,start};SEQ_VOICES.add(rec);setTimeout(()=>SEQ_VOICES.delete(rec),Math.max(0,(until-state.ctx.currentTime)*1000)+3000);}
+  function seqScheduleSynth(midi,t,gate){if(!state.audioReady)return;const v=makeSynthVoice(midi,.88,midi,t);if(!v)return;releaseSynthVoice(v,t+gate);seqTrack("synth",v,t+gate,t);}
+  function seqScheduleSample(midi,t,gate){if(!state.audioReady||!state.samplerProgram.buffer)return;const v=makeSampleVoice(midi,.9,midi,t);if(!v)return;if(state.sampler.playMode!=="oneshot")releaseSampleVoice(v,t+gate);seqTrack("sample",v,t+gate+5,t);}
   function seqReleaseAll(){if(!state.ctx)return;const now=state.ctx.currentTime;for(const r of SEQ_VOICES){try{if(r.kind==="synth")releaseSynthVoice(r.v,now);else{holdParamAt(r.v.gain.gain,now,.0001);r.v.gain.gain.setTargetAtTime(.0001,now,.01);try{r.v.source.stop(now+.08);}catch(_){}}}catch(_){}}SEQ_VOICES.clear();}
 
   /* ===== EXP 0.3.18 — 2. autosave, recovery and named saves (reworked in EXP 0.3.34: B2–B6) ===== */

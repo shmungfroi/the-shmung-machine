@@ -31,9 +31,15 @@
   const now0 = Date.now;
   Date.now = () => now0() + T.dateShift;
   // the app's 30-second timers (autosave, save list refresh)
+  // also: the gap between runs of the short (<= 30 ms) timers the sequencer and metronome run on, [wall ms, gap ms]
+  T.tickGaps = [];
   const si0 = window.setInterval;
   window.setInterval = function (fn, delay, ...rest) {
     if (delay === 30000) { if (T.noAutosave) return 0; if (T.fastAutosave) delay = T.fastAutosave; }
+    if (typeof fn === "function" && delay <= 30) {
+      let last = 0; const f0 = fn;
+      fn = function (...a) { const t = performance.now(); if (last && t - last > 45) T.tickGaps.push([t, t - last]); last = t; return f0.apply(this, a); };
+    }
     return si0.call(window, fn, delay, ...rest);
   };
   // persistent storage request
@@ -65,4 +71,7 @@
     }, opts);
   }
   try { new PerformanceObserver(l => { for (const e of l.getEntries()) T.longtasks.push([e.startTime, e.duration]); }).observe({ type: "longtask", buffered: true }); } catch (_) {}
+  // long animation frames, with what took the time (script / style+layout / paint)
+  T.loaf = [];
+  try { new PerformanceObserver(l => { for (const e of l.getEntries()) T.loaf.push([e.startTime, e.duration, e.renderStart ? e.renderStart - e.startTime : 0, e.styleAndLayoutStart && e.renderStart ? e.styleAndLayoutStart - e.renderStart : 0, (e.scripts || []).map(s => [s.invoker || s.name, Math.round(s.duration), (s.sourceFunctionName || "") + "@" + (s.sourceCharPosition ?? "")]).slice(0, 4)]); }).observe({ type: "long-animation-frame", buffered: false }); } catch (_) {}
 })();

@@ -6,7 +6,7 @@ Run from anywhere:  python3 tests/run.py            (everything)
                     python3 tests/run.py --quick    (timing test with shorter runs)
 Needs: python playwright, Google Chrome at /usr/bin/google-chrome (or CHROME=path).
 Serves the repo over a local web server, drives the real app in Chrome, and writes
-tests/reports/batch-1/RESULTS.md and timing.json.
+tests/reports/<batch>/RESULTS.md and timing.json (batch-2a by default; REPORT_BATCH=name to change).
 """
 import json, os, re, shutil, socket, subprocess, sys, tempfile, threading, time, traceback
 from functools import partial
@@ -15,7 +15,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
-REPORT_DIR = ROOT / "tests" / "reports" / "batch-1"
+REPORT_DIR = ROOT / "tests" / "reports" / os.environ.get("REPORT_BATCH", "batch-2a")
 CHROME = os.environ.get("CHROME", "/usr/bin/google-chrome")
 ARGS = ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"]
 INSTRUMENT = (ROOT / "tests" / "instrument.js").read_text()
@@ -146,7 +146,7 @@ class App:
 
     def arm_record(self, on=True):
         cur = self.js("document.getElementById('seqRecordBtn').getAttribute('aria-pressed')==='true'")
-        if cur != on: self.page.click("#seqRecordBtn")
+        if cur != on: self.js("document.getElementById('seqRecordBtn').click()")   # works from any page
 
     def enable_midi(self):
         self.js("document.getElementById('midiBtn').click()")   # it sits in the closed "MIDI & Keys" menu
@@ -409,8 +409,9 @@ def t_b2(br, srv):
 
 
 # ------------------------------------------------------------------ B3
-def timing_run(br, srv, autosave, throttle, seconds):
+def timing_run(br, srv, autosave, throttle, seconds, daybreak=False):
     """Play a 1-bar loop with every 16th on pad 1 while live MIDI hits keep the project changing.
+    daybreak: the Daybreak delay is running on live input and its page (with "Inside the echoes") is on screen.
     Returns lateness / dropped-step figures from the scheduled sound starts."""
     cfg = {"noAutosave": True} if not autosave else {"fastAutosave": 2000}
     a = App(br, srv.url, cfg=cfg).open()
@@ -420,9 +421,17 @@ def timing_run(br, srv, autosave, throttle, seconds):
         for s in range(16): a.click_step(0, s)
         # make sure the sounds are already stored (a normal session after the first stop)
         a.play(); a.page.wait_for_timeout(600); a.stop(); a.page.wait_for_timeout(2500)
+        if daybreak:
+            a.tab("daybreak")
+            a.page.click("#daybreakMicBtn")
+            a.page.wait_for_function("!document.getElementById('daybreakDelayBtn').disabled", timeout=10000)
+            a.page.click("#daybreakDelayBtn")
+            a.page.wait_for_function("document.getElementById('daybreakDelayBtn').textContent.toLowerCase().includes('stop')", timeout=10000)
+            a.page.wait_for_timeout(500)
         cdp = a.ctx.new_cdp_session(a.page)
         if throttle > 1: cdp.send("Emulation.setCPUThrottlingRate", {"rate": throttle})
         a.arm_record(True)
+        g0 = len(a.js("window.__T.tickGaps")); f0 = len(a.js("window.__T.loaf"))
         n0 = len(a.js("window.__T.starts")); p0 = len(a.js("window.__T.puts")); lt0 = len(a.js("window.__T.longtasks")); i0 = len(a.js("window.__T.idle"))
         a.play()
         # a performance: a MIDI hit roughly every 700 ms (marks the project changed every time)
@@ -433,6 +442,8 @@ def timing_run(br, srv, autosave, throttle, seconds):
         puts = a.js("window.__T.puts")[p0:]
         longtasks = a.js("window.__T.longtasks")[lt0:]
         idle = a.js("window.__T.idle")[i0:]
+        gaps = a.js("window.__T.tickGaps")[g0:]
+        loaf = a.js("window.__T.loaf")[f0:]
         a.stop()
         if throttle > 1: cdp.send("Emulation.setCPUThrottlingRate", {"rate": 1})
         a.page.wait_for_timeout(1500)
@@ -464,7 +475,7 @@ def timing_run(br, srv, autosave, throttle, seconds):
     # where each save landed relative to the loop (seconds after a loop boundary), from the audio clock
     phase = [round(((p[2] - t0) % loop), 3) for p in saves_playing]
     return {
-        "autosave": autosave, "throttle": throttle, "seconds": seconds,
+        "autosave": autosave, "throttle": throttle, "seconds": seconds, "daybreak": daybreak,
         "steps_expected": expected, "steps_played": len(times), "dropped": dropped,
         "late_starts": len(late), "min_slack_ms": round(min(slack) * 1000, 2), "median_slack_ms": round(sorted(slack)[len(slack)//2] * 1000, 2),
         "max_off_grid_ms": round(off_grid * 1000, 3),
@@ -479,6 +490,9 @@ def timing_run(br, srv, autosave, throttle, seconds):
         "longtasks_containing_a_save": sum(1 for l in longtasks if any(l[0] - 1 <= p[1] <= l[0] + l[1] + 1 for p in puts)
                                            or any(l[0] - 1 <= i[0] <= l[0] + l[1] + 1 for i in idle)),
         "save_steps": len(idle), "longest_save_step_ms": round(max([i[1] for i in idle] or [0]), 2),
+        "max_timer_gap_ms": round(max([g[1] for g in gaps] or [0]), 1), "timer_gaps_over_100ms": sum(1 for g in gaps if g[1] > 100),
+        "long_frames": len(loaf), "longest_frame_ms": round(max([f[1] for f in loaf] or [0]), 1),
+        "long_frame_detail": [[round(f[1]), round(f[2]), round(f[3]), f[4]] for f in sorted(loaf, key=lambda f: -f[1])[:8]],
         "missing_step_times": missing, "late_detail": [[round(x, 4) for x in l[:2]] for l in late],
         "storage_write_times": [[p[0][:12], round(p[2], 3)] for p in puts],
         "longtask_times": [[round(wall_to_ctx(l[0]), 3), round(l[1], 1)] for l in longtasks],
@@ -986,7 +1000,7 @@ def main():
     srv.stop()
     passed = sum(1 for r in results if r[1])
     ver = subprocess.run(["google-chrome", "--version"], capture_output=True, text=True).stdout.strip()
-    out = [f"# Batch 1 regression results", "",
+    out = [f"# Regression results ({REPORT_DIR.name})", "",
            f"- Commit tested: `{commit}`{' (plus uncommitted app changes)' if dirty else ''}",
            f"- Date: {time.strftime('%Y-%m-%d %H:%M %Z')}",
            f"- Browser: {ver}, headless, driven by Playwright (`python3 tests/run.py{' ' + ' '.join(sys.argv[1:]) if sys.argv[1:] else ''}`)",
