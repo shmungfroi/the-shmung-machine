@@ -1,6 +1,6 @@
 # Batch 1 build report — EXP 0.3.34 Corrections
 
-Branch `batch-1-corrections`. App commit tested: `fe93248`. Nothing has gone to `main`. `preview/` is untouched.
+Branch `batch-1-corrections`. App commit first tested: `fe93248`; after the fixes below: `7ddf3f8` (27 of 27 PASS). Nothing has gone to `main`. `preview/` is untouched.
 Built by one Claude builder agent (Opus). Every check below is a **self-check** by that builder: the suite was written and run by the same agent that built the fixes. The independent check (an agent that didn't build them) has **not** been run yet.
 
 ## Result: 22 of 22 automated tests PASS
@@ -45,7 +45,7 @@ The tests were also run against the current live version (`main`): B7, B8 and B9
 4. The downloaded project file is still named `other_voices_sound_lab.ovslab`, and the browser database is still called "OtherVoicesSoundLab" (left alone: renaming the database would lose everyone's saves).
 5. The existing "Restore it" bar sits behind the tab bar on phones (the new boxes sit at the top on phones instead).
 6. `preview/sw.js` (the old service worker, mirrored from `main`) deletes every cache on its web address, which would also clear this version's offline copy when someone opens the preview. It goes away when `preview/` is next mirrored from `main`.
-7. Two tabs of the app open at once each keep their own list of saves (an older issue). With sounds stored once each, a sound tidied away by one tab could be missing from the other tab's save; restoring then keeps the pad's current sound.
+7. Two tabs of the app open at once each keep their own list of saves (an older issue: a save made in one tab may not be listed in the other). The sound loss this caused is fixed (see below).
 8. While the master Record button is recording, autosave still waits (unchanged).
 9. With a very long loop (for example 32 bars at a slow tempo) saves while playing are a whole loop apart.
 10. Loading a kit counts as work, so the next visit offers "Restore it" for it (older behaviour).
@@ -55,3 +55,19 @@ The tests were also run against the current live version (`main`): B7, B8 and B9
 - Tests: `tests/run.py`, `tests/instrument.js` (test-only watcher, injected by the test browser, never part of the app)
 - Reports: `tests/reports/batch-1/RESULTS.md`, `timing.json`, this file
 - Docs kept in step: `reviews/spec-machine-review/BATCH-1-SPEC.md` (new "Build notes" section), `LOG.md` (row B1), `REVIEWS.md` (next step)
+
+## Fixes after independent check (6 Dec 2026)
+Independent check: `INDEPENDENT-CHECK.md` (commit 2b1c6f3). Fixed on this branch, corrections only. Suite re-run on `7ddf3f8`: **27 of 27 PASS** (`RESULTS.md`). These are self-checks again: nobody independent has re-checked them yet.
+
+| finding | fix | test |
+|---|---|---|
+| Must 1: two tabs open → saves lost all their sounds | Every save now writes a small list of the sounds it needs. Unused sounds are tidied away only when the app is open in just one tab, and a sound is kept while any save on the device lists it. | `fix.two_tabs_keep_sounds` (two tabs, one browser profile, open from the start, the checker's steps). It **fails on the build before the fix** and passes now. |
+| Should 1: "Save as…" while playing falsely said "Save failed" | While playing it saves the notes and settings straight away and says "Its new sounds are stored when you stop". The sounds are added at the stop. | `fix.save_as_while_playing_not_a_failure`: save made, no failure message, opens after stop with 16 of 16 sounds |
+| Should 2: phone fields 12 px | Now 16 px, so iPhone shouldn't zoom in (not checked on a real iPhone) | `fix.phone_save_box` |
+| Should 3: Cancel on its own line on phones | Save and Cancel share one row under the fields | `fix.phone_save_box` (screenshot `phone-save-box-after-fix.png`) |
+| Should 4: "Download project file" vs the "Save project file" button | Everything now says "Save project file", like the button | `fix.one_wording_for_project_file` |
+| Should 5: page failed when the host redirects `/index.html` | **This was new in this batch** (the new offline worker). The worker now sends the browser on to the final address, and stored copies no longer carry the redirect. | `fix.host_redirecting_index_html`. It **fails on the build before the fix** and passes now. Not checked on Netlify itself. |
+
+**B3 timing during the fixes:** after the Must fix, one full run's 4× timing test failed. Autosave runs missed 8 steps against 3 for the control runs, and one miss had a save 0.2 s before it. A repeat of 4 runs each way showed autosave 4 misses and control 0. So I cut the work a save does while playing: one storage step instead of several, old autosaves tidied after stop rather than during play, and the saves list left to refresh on its own timer. After that, 4 more runs each way at 4× gave autosave 1 miss (no save near it) and control 0. The final full suite run had **zero misses and zero late hits in all six runs**, 1× and 4×, with the longest save step 3.9 ms. Honestly put: at 4× the odd step can still be missed, with or without autosave. The evidence no longer points to saving, but it comes from simulation and statistics, not from listening on a real school laptop.
+
+Still not tested: a real iPhone, real MIDI, listening, Netlify's own redirect behaviour.
