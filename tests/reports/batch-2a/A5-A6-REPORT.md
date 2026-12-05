@@ -46,3 +46,7 @@ Full-suite numbers, including A1's timing test, are in RESULTS.md.
 - On a very slow machine, a fragment the scheduler arrives too late for is skipped. The ones after it still match, but that run would have one fewer.
 - Not checked on phones or in Safari or Firefox.
 - The dot and the Reset tweaks button are left plain for the A3/E layout work.
+
+## Suite result
+
+32/32 PASS at `d68c2da`. A1's timing test: 0 missed, 0 late at x1 and x4. See RESULTS.md, including the note on two existing timing tests that fail now and then (also before this change).
