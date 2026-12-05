@@ -414,6 +414,7 @@ def timing_run(br, srv, autosave, throttle, seconds, daybreak=False):
     daybreak: the Daybreak delay is running on live input and its page (with "Inside the echoes") is on screen.
     Returns lateness / dropped-step figures from the scheduled sound starts."""
     cfg = {"noAutosave": True} if not autosave else {"fastAutosave": 2000}
+    if daybreak: cfg["loaf"] = True
     a = App(br, srv.url, cfg=cfg).open()
     try:
         a.start_audio(); a.tab("sequencer"); a.enable_midi()

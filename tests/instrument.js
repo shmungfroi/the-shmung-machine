@@ -80,7 +80,7 @@
     }, opts);
   }
   try { new PerformanceObserver(l => { for (const e of l.getEntries()) T.longtasks.push([e.startTime, e.duration]); }).observe({ type: "longtask", buffered: true }); } catch (_) {}
-  // long animation frames, with what took the time (script / style+layout / paint)
+  // long animation frames, with what took the time (script / style+layout / paint); only when a test asks (it adds work)
   T.loaf = [];
-  try { new PerformanceObserver(l => { for (const e of l.getEntries()) T.loaf.push([e.startTime, e.duration, e.renderStart ? e.renderStart - e.startTime : 0, e.styleAndLayoutStart && e.renderStart ? e.styleAndLayoutStart - e.renderStart : 0, (e.scripts || []).map(s => [s.invoker || s.name, Math.round(s.duration), (s.sourceFunctionName || "") + "@" + (s.sourceCharPosition ?? "")]).slice(0, 4)]); }).observe({ type: "long-animation-frame", buffered: false }); } catch (_) {}
+  if (CFG.loaf) try { new PerformanceObserver(l => { for (const e of l.getEntries()) T.loaf.push([e.startTime, e.duration, e.renderStart ? e.renderStart - e.startTime : 0, e.styleAndLayoutStart && e.renderStart ? e.styleAndLayoutStart - e.renderStart : 0, (e.scripts || []).map(s => [s.invoker || s.name, Math.round(s.duration), (s.sourceFunctionName || "") + "@" + (s.sourceCharPosition ?? "")]).slice(0, 4)]); }).observe({ type: "long-animation-frame", buffered: false }); } catch (_) {}
 })();
