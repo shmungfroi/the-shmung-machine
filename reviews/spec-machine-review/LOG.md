@@ -15,7 +15,10 @@ Newest at the bottom. Justin's words are quoted exactly. Open questions stay ope
 |---|---|---|---|
 | Q1 | 6 Dec 2026 | Which link is the canonical student link: GitHub Pages (current, free, already sent to students) or Netlify (chosen on 28 Nov for the lowest latency)? Justin: "not sure, whihc is best for the app to be used universally, i've recently been sending out a github link for it." For now the brief names GitHub Pages as the live app and asks the review (area 10) for evidence. Claude's recommendation comes with the register. | OPEN |
 
+### Evidence for Q1 (6 Dec 2026, from Netlify's own records)
+The Netlify site `the-shmung-machine` is still serving a manual drag-and-drop upload from 12 Nov 2026 (EXP 0.3.13.1). It is not linked to the repo, and that upload carried no header rules, so the low-latency settings in `netlify.toml` are not in effect there. GitHub Pages serves the current EXP 0.3.33.
+
 ## Findings to report, not fix (noticed during setup)
 - The page's search description says "EXP 0.3.13.1" while the app says EXP 0.3.33 Looks.
 - `preview/` is a full, identical copy of the app.
-- Claude couldn't confirm which version Netlify serves (the workspace can't reach it).
+- Netlify serves an out-of-date version (see Q1 evidence). Anyone given the Netlify link gets EXP 0.3.13.1.
