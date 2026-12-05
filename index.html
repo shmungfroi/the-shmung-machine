@@ -9912,9 +9912,14 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     project.audioStore=1;
     if(light)await idleStep();
     const time=Date.now(),key=kind==="auto"?`autosave:${time}`:`named:${name}`;
+    if(light){
+      // while playing: one small storage step (save, its sound list, the saves list); old autosaves are tidied after stop
+      const ix=await saveIndex();ix.items=ix.items.filter(it=>it.key!==key);ix.items.push({key,kind,name:name||"",time,refs});
+      await idbDo("readwrite",st=>{st.put(project,key);st.put(refs,`refs:${key}`);st.put(ix,"shmung-index");});
+      return {time,pending};
+    }
     await idbPut(key,project);
     await idbPut(`refs:${key}`,refs);                     // which stored sounds this save needs, readable by every tab
-    if(light)await idleStep();
     const ix=await saveIndex();ix.items=ix.items.filter(it=>it.key!==key);ix.items.push({key,kind,name:name||"",time,refs});
     const autos=ix.items.filter(it=>it.kind==="auto").sort((a,b)=>b.time-a.time);for(const old of autos.slice(5)){ix.items=ix.items.filter(it=>it.key!==old.key);try{await idbDel(old.key);await idbDel(`refs:${old.key}`);}catch(_){}}
     await idbPut("shmung-index",ix);
@@ -9954,7 +9959,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     if(SAVE_STATE.busy||!SAVE_STATE.dirty)return;SAVE_STATE.busy=true;SAVE_STATE.dirty=false;
     try{await idleStep();const r=await queueSave(()=>writeSave("auto",null,{light:true}));SAVE_STATE.lastAutosave=r.time;if(r.pending)SAVE_STATE.audioPending=true;saveSucceeded();}
     catch(err){SAVE_STATE.dirty=true;saveFailed(err);}
-    finally{SAVE_STATE.busy=false;idleStep().then(refreshSavesUI);}
+    finally{SAVE_STATE.busy=false;}                     // the saves list refreshes on its own 30-second timer
   }
   /* B3: any stop (button, space bar or anything else) is a natural moment to save; B6: and to suggest downloading */
   function onTransportStopped(){if(SAVE_STATE.lightTimer){clearTimeout(SAVE_STATE.lightTimer);SAVE_STATE.lightTimer=null;}setTimeout(()=>{autosaveNow("stop");if(SAVE_STATE.failNoticePending)showSaveProblem();maybeRemindDownload("stop");},400);}
