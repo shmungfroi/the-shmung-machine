@@ -3467,15 +3467,21 @@ body:not(.daybreak-focus-mode) .daybreak-guide-look{display:none!important}
 :root .pro-saves small{font-size:11px;color:var(--muted)}
 :root .pro-recover{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:200;display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--s-tip);color:var(--s-tip-text);border:1px solid var(--s-line-strong);border-left:3px solid var(--c-yellow);font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.35)!important}
 /* EXP 0.3.34: in-page questions (save name, "are you sure?") and save notices wear the recovery bar's look in every Look */
-:root .pro-ask{flex-wrap:wrap;max-width:min(640px,calc(100vw - 24px));z-index:210}
+:root .pro-ask{flex-wrap:wrap;max-width:min(640px,calc(100vw - 24px))}
+:root .pro-ask,:root .pro-save-problem,:root .pro-download-reminder{z-index:800}
 :root .pro-ask-text{flex-basis:100%;font-weight:600}
 :root .pro-ask-fields{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;flex:1 1 260px}
-:root .pro-ask-fields label{display:grid;gap:3px;font-size:11px;color:var(--s-tip-text);flex:1 1 140px}
+:root .pro-ask-fields label{display:grid;gap:3px;font-size:11px;flex:1 1 140px}
+:root .pro-ask .pro-ask-fields label,:root .pro-ask .pro-ask-fields label>span,:root .pro-ask small{color:var(--s-tip-text)!important;white-space:nowrap}
 :root .pro-ask-fields input{min-height:32px;font-size:13px;width:100%}
-:root .pro-ask-fields label:has(.pro-ask-code){flex:0 0 5.5em}
+:root .pro-ask-fields label:has(.pro-ask-code){flex:0 0 auto}
+:root .pro-ask-fields .pro-ask-code{width:5.5em}
 :root .pro-ask-fields .pro-ask-code{text-transform:uppercase;letter-spacing:.08em}
-:root .pro-ask small{flex-basis:100%;font-size:11px;opacity:.85}
+:root .pro-ask small{flex-basis:100%;font-size:11px;opacity:.8;white-space:normal!important}
 :root .pro-saves small.warn{color:var(--c-yellow);font-weight:600}
+/* phones: the bottom edge belongs to the tab bar, so these sit at the top; 16px fields stop iPhone zooming in */
+:root:root.phone .pro-ask,:root:root.phone .pro-save-problem,:root:root.phone .pro-download-reminder{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto;width:calc(100vw - 24px);flex-wrap:wrap}
+:root:root.phone .pro-ask-fields input{font-size:16px}
 :root .pro-transport .pro-tp-rec{color:var(--c-red)!important}
 :root .pro-transport .pro-tp-rec.on{background:var(--c-red)!important;border-color:var(--c-red)!important;color:#fff!important;animation:proRecPulse 1.2s ease-in-out infinite}
 @keyframes proRecPulse{50%{opacity:.6}}
@@ -5531,7 +5537,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
           <summary><i class="sg-crown"></i><span><b>Saving &amp; exporting</b><small>Keep your work safe</small></span></summary>
           <div class="sg-body">
             <ul>
-              <li><b>Saves on this device</b> (Project menu): <b>Save as…</b>, <b>Open</b>, <b>Delete</b>. Autosave runs every 30 seconds.</li>
+              <li><b>Saves on this device</b> (Project menu): <b>Save as…</b>, <b>Open</b>, <b>Delete</b>. Autosave runs every 30 seconds, keeps going while you play (it waits for the end of a loop and never touches the sound), and saves again whenever you stop.</li>
               <li><b>Student code</b>: every save on this device starts with your 2–3 character code (never your name). Same name again? It asks before replacing.</li>
               <li><b>Download project file</b> at the end of each session to keep a copy; shared computers can lose browser storage.</li>
               <li><b>Save project file</b> downloads your project to keep anywhere; <b>Load project file</b> opens one again.</li>

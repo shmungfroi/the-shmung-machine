@@ -54,5 +54,15 @@
     const tick = () => { if (T.ctx.currentTime >= time) { T.midi(bytes); res(T.ctx.currentTime); } else setTimeout(tick, 1); };
     tick();
   });
+  // the app's only idle-time callbacks are its save steps: time each one, including the promise steps that follow it
+  T.idle = [];
+  if (window.requestIdleCallback) {
+    const ric0 = window.requestIdleCallback.bind(window);
+    window.requestIdleCallback = (cb, opts) => ric0(dl => {
+      const t0 = performance.now(); cb(dl);
+      let hops = 0; const hop = () => { if (++hops < 40) Promise.resolve().then(hop); else T.idle.push([t0, performance.now() - t0]); };
+      Promise.resolve().then(hop);
+    }, opts);
+  }
   try { new PerformanceObserver(l => { for (const e of l.getEntries()) T.longtasks.push([e.startTime, e.duration]); }).observe({ type: "longtask", buffered: true }); } catch (_) {}
 })();
