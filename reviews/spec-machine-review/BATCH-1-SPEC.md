@@ -21,3 +21,15 @@ Rules for the builder: corrections only. No visual redesign, no new features bey
 
 ## Regression suite
 Kept in `tests/` (self-contained, re-runnable by a fresh session, results recorded against the commit). It covers B1–B10 plus a smoke check: the app loads with no console errors, every tab opens, pads trigger, the sequencer plays and stops, and a project saves, reloads and round-trips through a downloaded file.
+
+## Build notes (6 Dec 2026, builder; for the independent check)
+Choices the spec left open, made during the build. None changes what the acceptance tests ask.
+1. **Sounds are stored once each (B3).** Saves on this device now keep each sound as its own record and point to it, so a save made while playing writes only notes and settings (about 50 KB) and never encodes or writes audio. Sounds are written only while stopped (shortly after a new sound arrives, and after every stop). Unused sounds are tidied away after each save. Older saves, with the sound inside, still open. Project files you download are unchanged (sound inside).
+2. **When the while-playing save happens (B3).** At the next loop boundary after the 30-second timer, then in small idle-time steps. During master recording (Record button) autosave still waits, as before.
+3. **If a sound never got stored** (the tab died during the very first play, within 1.5 s of loading the sound), restoring keeps the notes and leaves that pad with whatever sound it has at the time; the toast says so.
+4. **Velocity bands (B8).** MIDI velocity 1–57 → Soft, 58–101 → Medium, 102–127 → Hard. On-screen pads have no strength, so they still record Medium. Sampler and synth sequences have no levels, so B8 applies to drums.
+5. **Nearest step (B7)** takes swing into account. A hit just before a step the sequencer hasn't queued yet is not replayed on that pass (no double hit at slow tempos).
+6. **Student code (B5).** The save box has a "Student code" field (2–3 letters or numbers, upper-cased, kept for the browser tab's session) and a "Save name" field; the save is called "XY · name". The old "Save locally" / "Load local" buttons are removed; the last quick save, if any, appears in the list as "Earlier quick save".
+7. **Download reminder (B6).** Shown on stop, or at a quiet moment (checked every 30 s, never while playing), once there have been 10 minutes of work since the last project-file download. "Not now" waits 15 minutes. Persistent storage is requested once, after the first successful save.
+8. **Offline copy (B10).** Only this app's own old caches are cleared (other apps sharing the same web address keep theirs). Requests for `preview/` are left to the preview copy's own service worker.
+9. **Choosing a save in the list, or typing in the save box, no longer counts as a change to the music** (it used to, which would have made B2's question appear when nothing had changed).
