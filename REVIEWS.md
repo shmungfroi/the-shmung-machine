@@ -5,7 +5,7 @@ Status is always one of: **WAITING FOR CHATGPT** · **WAITING FOR CLAUDE** · **
 
 | item | folder | branch | status | next |
 |---|---|---|---|---|
-| Whole-machine review of function and efficacy (EXP 0.3.33 Looks) | reviews/spec-machine-review/ | batch-1-corrections | WAITING FOR JUSTIN | Batch 1 built and independently checked (27/27). Justin previews it and says "push" (or not), and decides the B3 slow-laptop question |
+| Whole-machine review of function and efficacy (EXP 0.3.33 Looks) | reviews/spec-machine-review/ | main | WAITING FOR CLAUDE | Batch 1 live (EXP 0.3.34). Next: batch 2 framework for approval (slow-laptop dropouts, full quantise, MIDI device choice and mapping, note repeat, Character, all Looks on phones) |
 
 ## Done
 
