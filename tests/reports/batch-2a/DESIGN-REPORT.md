@@ -117,7 +117,7 @@ Built by a Fable agent (self-check only; no independent check has been run on th
 | 2 | "Character cuts the echoes" | Transform's line under the title and the Guide now say "Character cuts **your sound** into fragments and plays them back" | PASS (read in the page; test `a7` still passes) |
 | 3 | Fragments faint in dark Looks | On a dark picture the fragment shapes are drawn fuller and a little taller, and old ones fade less far. Same Look colours, no glow. Light Looks are untouched. | PASS by eye in Garden and Storm (shot 1) |
 | 4 | Phone Character scale had empty ticks | All five stage names show at 390 px. Collapse's stretch is too narrow for its name, so its tick runs longer and the name sits one row down. | PASS by eye (shot 2) |
-| 5 | Two tests cried wolf | See below | PASS, suite run twice (RESULTS.md) |
+| 5 | Two tests cried wolf | See below | PASS in three full runs. Suite: 36/36, 35/36, 36/36. The one failure was a different test, `a2`, which fails about one time in four with or without these fixes (RESULTS.md). Reported, not fixed. |
 | 6 | Label style | Daybreak's labels are back in the app's small capitals, the same as every other tab, including the Character scale. Panel titles, "More" and the row names (Repeat tone, Space, Auto Filter…) are headings, not labels, and stay as they were. | PASS by eye (shot 3) |
 
 **The two tests, and what they still protect**
