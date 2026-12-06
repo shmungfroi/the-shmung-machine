@@ -1,49 +1,10 @@
 # Batch 1 regression results
 
-- Commit tested: `11f76dd`
-- Date: 2026-12-06 07:11 AEDT
-- Browser: Google Chrome for Testing 158.0.8127.88, headless, driven by Playwright (`python3 tests/run.py`)
-- Result: **27 of 27 PASS**
+- Commit tested: `7ff72e4` (plus uncommitted app changes)
+- Date: 2026-12-07 02:06 AEDT
+- Browser: Google Chrome for Testing 158.0.8127.88, headless, driven by Playwright (`python3 tests/run.py b9`)
+- Result: **1 of 1 PASS**
 
 | test | result | what it showed | time |
 |---|---|---|---|
-| smoke.load_no_console_errors | PASS | page loaded with no console errors | 2s |
-| smoke.every_tab_opens | PASS | opened daybreak, pads, keyboard, synth, sequencer, mixer, effects, guide | 3s |
-| smoke.pads_trigger | PASS | 4 pad sounds started | 5s |
-| smoke.sequencer_plays_and_stops | PASS | 3 scheduled hits while playing; silent after stop | 9s |
-| smoke.save_reload_restore | PASS | named save reopened after reload; pattern and 16 pad sounds back | 9s |
-| smoke.project_file_round_trip | PASS | downloaded project file loads back with the same pattern and sounds | 8s |
-| b1.live_hits_mark_changed_and_space_stop_saves | PASS | 1 autosave(s) after space-bar stop, holding 4 live hits; restore offered after reload | 10s |
-| b1.audio_capture_marks_changed | PASS | captured sample marks the project changed (unsaved-work warning armed) | 7s |
-| b2.open_paths_ask_in_page | PASS | in-page box on open save ('Your current work has unsaved changes. Open “AB · first” and…') and project file; Cancel keeps work; no browser pop-ups | 9s |
-| b3.timing_autosave_never_late_or_dropped | PASS | control  cpu x1: 321/321 steps, 0 late, min slack 55.0 ms, 0 saves while playing; autosave cpu x1: 321/321 steps, 0 late, min slack 55.0 ms, 19 saves while playing; control  cpu x4: 322/322 steps, 0 late, min slack 17.51 ms, 0 saves while playing; autosave cpu x4: 322/322 steps, 0 late, min slack 34.48 ms, 12 saves while playing; control  cpu x4: 322/322 steps, 0 late, min slack 47.91 ms, 0 saves while playing; autosave cpu x4: 322/322 steps, 0 late, min slack 30.98 ms, 18 saves while playing; x4 totals: control 0 missed/late, autosave 0 missed/late, none near a save | 307s |
-| b3.light_save_restores_with_sounds | PASS | light save made while playing restores notes and 16 pad sounds | 12s |
-| b3.cold_start_light_save_keeps_kit | PASS | notes restored; 16 pads keep their sounds | 12s |
-| b4.failed_save_shown_in_page | PASS | message shown: 'Your work couldn’t be saved in this browser (it may be full or blocked…'; status: 'Autosave failed: save your project file'; download works | 5s |
-| b5.code_prefix_and_replace_confirm | PASS | code box shown, bad code refused, name = 'XY · beat', code remembered, same name asks, Cancel keeps, Replace replaces, single slot gone | 7s |
-| b5.old_quick_save_joins_list | PASS | the old single-slot save appears as '★ Earlier quick save' | 6s |
-| b6.persistent_storage_and_download_reminder | PASS | persist() requested 1x; reminder on stop after 10 min, not while playing, 'Not now' snoozes 15 min, gone after download | 13s |
-| b7.live_hit_goes_to_nearest_step | PASS | hit 60 ms early -> step 6 (not 5); hit 60 ms late -> step 10 | 13s |
-| b7.early_hit_not_doubled | PASS | recorded on the nearest step, heard once on this pass | 15s |
-| b8.live_velocity_kept | PASS | MIDI velocity 30 -> Soft (.65), 80 -> Medium (1), 127 -> Hard (1.25) | 14s |
-| b8.onscreen_pad_records_medium | PASS | on-screen pad hit recorded as Medium, as before | 7s |
-| b9.one_version_label | PASS | title, header, footer, description, project file and offline cache all say EXP 0.3.34 Corrections | 4s |
-| b10.newest_when_online_last_copy_offline | PASS | online: new deploy on next load; offline: app opens (fonts ok: True); old app cache cleared, other app's cache kept | 3s |
-| fix.two_tabs_keep_sounds | PASS | AA · tab one: 16/16; AA · tab one again: 16/16; BB · tab two: not listed in this tab; all sounds referenced by 5 saves still stored | 18s |
-| fix.save_as_while_playing_not_a_failure | PASS | toast while playing: 'Saved “XY · live”. Its new sounds are stored when you stop.'; after stop the save opens with 16/16 sounds | 9s |
-| fix.phone_save_box | PASS | fields [16, 16] px, Save and Cancel on one line, box fits the screen | 1s |
-| fix.one_wording_for_project_file | PASS | messages, reminder, status line and Guide all say 'Save project file', like the button | 0s |
-| fix.host_redirecting_index_html | PASS | with the worker in charge, /index.html redirected by the host opens (ended at /); offline both addresses open | 3s |
-
-## B3 timing detail
-
-Each run plays a one-bar loop (all 16 steps on pad 1, 120 BPM) while a fake MIDI player hits a pad every 700 ms with Live Record on, so the project changes all the time. "Control" runs have autosave switched off; "autosave" runs save every 2 seconds (15 times more often than the app's real 30 seconds). Slack = how far ahead of the audio clock each hit was handed to the audio engine (negative would mean late).
-
-| run | CPU | steps played / expected | dropped | late | missed/late near a save | min slack | median slack | saves while playing | sound written while playing | biggest save while playing (chars) | long tasks (ms) | long tasks containing a save | save steps while playing | longest save step |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| control | x1 | 321 / 321 | 0 | 0 | 0 | 55.0 ms | 84.77 ms | 0 | 0 | 0 | none | 0 | 0 | 0 ms |
-| autosave | x1 | 321 / 321 | 0 | 0 | 0 | 55.0 ms | 80.5 ms | 19 | 0 | 52481 | none | 0 | 38 | 0.4 ms |
-| control | x4 | 322 / 322 | 0 | 0 | 0 | 17.51 ms | 80.27 ms | 0 | 0 | 0 | 66 | 0 | 0 | 0 ms |
-| autosave | x4 | 322 / 322 | 0 | 0 | 0 | 34.48 ms | 84.37 ms | 12 | 0 | 52481 | none | 0 | 24 | 1.6 ms |
-| control | x4 | 322 / 322 | 0 | 0 | 0 | 47.91 ms | 84.09 ms | 0 | 0 | 0 | none | 0 | 0 | 0 ms |
-| autosave | x4 | 322 / 322 | 0 | 0 | 0 | 30.98 ms | 80.07 ms | 18 | 0 | 52481 | 50, 55 | 0 | 36 | 3.3 ms |
+| b9.one_version_label | PASS | title, header, footer, description, project file and offline cache all say EXP 0.3.35 Phone | 4s |

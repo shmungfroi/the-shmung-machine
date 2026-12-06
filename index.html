@@ -258,7 +258,7 @@ Reference SHA256: 7bb539ca4268a833be098e9dfa7015782018a420cf09190e5d8d5909143a50
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <meta name="theme-color" content="#f3c548" />
-  <meta name="description" content="Shmung Machine EXP 0.3.34 Corrections — free browser groovebox: Daybreak live-input delay, pads, sampler, synth, sequencer, mixer and effects." />
+  <meta name="description" content="Shmung Machine EXP 0.3.35 Phone — free browser groovebox: Daybreak live-input delay, pads, sampler, synth, sequencer, mixer and effects." />
   <style>
 :root {
   --ink: #222125;
@@ -2447,7 +2447,7 @@ body.transport-size-collapsed{padding-bottom:0!important}
 @media(max-width:900px){.sampler-program-actions{grid-template-columns:repeat(3,1fr)}.sampler-transfer-row{grid-template-columns:1fr 1fr}.sampler-program-readout{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.sampler-program-actions,.sampler-transfer-row,.sampler-program-readout{grid-template-columns:1fr}.sampler-wave-shell canvas{height:132px}}
 </style>
-  <title>Shmung Machine — EXP 0.3.34 Corrections</title>
+  <title>Shmung Machine — EXP 0.3.35 Phone</title>
 <style>
 /* Reset 1.18.8 — responsive auto-fit Pad workspace.
    Layout-only checkpoint: the complete 4 × 4 bank and essential waveform workbench
@@ -4389,7 +4389,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
 
   <header class="topbar">
     <div>
-      <div class="eyebrow">SHMUNG MACHINE · EXP 0.3.34 Corrections</div>
+      <div class="eyebrow">SHMUNG MACHINE · EXP 0.3.35 Phone</div>
       <h1>Shmung Machine</h1>
       <p class="subtitle">Interactive instrument · drum machine · sampler · synth · sequencer · Daybreak</p>
     </div>
@@ -5597,7 +5597,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   </main>
 
   <footer>
-    <span>Shmung Machine · EXP 0.3.34 Corrections</span>
+    <span>Shmung Machine · EXP 0.3.35 Phone</span>
     <span>No login · no cloud upload · audio remains on the device</span>
   </footer>
 
@@ -5606,7 +5606,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   <script>
 (() => {
   "use strict";
-  const SHMUNG_VERSION = "Shmung Machine EXP 0.3.34 Corrections"; /* EXP 0.3.34 B9: one version label everywhere */
+  const SHMUNG_VERSION = "Shmung Machine EXP 0.3.35 Phone"; /* EXP 0.3.34 B9: one version label everywhere */
 
   const $ = (id) => document.getElementById(id);
   const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -6274,7 +6274,8 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     }
 
     if(g.expDistDrive!==e.distDrive){g.shaper.curve = makeDistortionCurve(e.distDrive / 100);g.expDistDrive=e.distDrive;}
-    g.shaper.oversample = "4x";
+    /* EXP 0.3.35 P2: high-quality distortion only while distortion can be heard; silent distortion no longer costs the phone 4x work */
+    g.shaper.oversample = (!e.bypass && clamp(e.distMix,0,1) > 0) ? "4x" : "none";
 
     g.chorusLfo.frequency.setTargetAtTime(e.chorusRate, now, 0.01);
     g.chorusDelay.delayTime.setTargetAtTime(Math.max(.012, (Number(e.chorusDepth) || 0) + .004), now, .05);
@@ -6859,10 +6860,10 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
       const norm=(id,log=false)=>{const el=$(id),min=Number(el.min),max=Number(el.max),v=Number(el.value);return log?Math.log(v/min)/Math.log(max/min):(v-min)/(max-min);};
       const sync=()=>{dot.style.left=`${4+clamp(norm(spec.x,spec.log),0,1)*92}%`;dot.style.top=`${spec.y?8+(1-clamp(norm(spec.y),0,1))*84:50}%`;surface.title=spec.label+' · '+[spec.x,spec.y].filter(Boolean).map(id=>$(id).value).join(' / ');};
       let drag=null,frame=null,queued=null;
-      const apply=point=>{const r=surface.getBoundingClientRect(),x=clamp(((point.x-r.left)/r.width-.04)/.92,0,1),y=clamp(1-((point.y-r.top)/r.height-.08)/.84,0,1);expSetNative(spec.x,valueAt(spec.x,x,spec.log));if(spec.y)expSetNative(spec.y,valueAt(spec.y,y));sync();};
+      const apply=point=>{/* EXP 0.3.35 P3: measured once per drag */const r=(drag&&drag.rect)||surface.getBoundingClientRect(),x=clamp(((point.x-r.left)/r.width-.04)/.92,0,1),y=clamp(1-((point.y-r.top)/r.height-.08)/.84,0,1);expSetNative(spec.x,valueAt(spec.x,x,spec.log));if(spec.y)expSetNative(spec.y,valueAt(spec.y,y));sync();};
       const flush=()=>{if(frame)cancelAnimationFrame(frame);frame=null;if(queued){apply(queued);queued=null;}};
       const finish=(ev,cancel=false)=>{if(!drag||ev.pointerId!==drag.id)return;flush();if(cancel){for(const [id,v]of drag.before)expSetNative(id,v);cancelHistory();}else commitHistory(spec.key+' graphic');const id=drag.id;drag=null;surface.classList.remove('performing');try{surface.releasePointerCapture(id);}catch{}sync();};
-      surface.addEventListener('pointerdown',ev=>{if(drag)return;ev.preventDefault();beginHistory(spec.key+' graphic');drag={id:ev.pointerId,before:[spec.x,spec.y].filter(Boolean).map(id=>[id,Number($(id).value)])};surface.setPointerCapture(ev.pointerId);surface.classList.add('performing');apply({x:ev.clientX,y:ev.clientY});});
+      surface.addEventListener('pointerdown',ev=>{if(drag)return;ev.preventDefault();beginHistory(spec.key+' graphic');drag={id:ev.pointerId,rect:surface.getBoundingClientRect(),before:[spec.x,spec.y].filter(Boolean).map(id=>[id,Number($(id).value)])};surface.setPointerCapture(ev.pointerId);surface.classList.add('performing');apply({x:ev.clientX,y:ev.clientY});});
       surface.addEventListener('pointermove',ev=>{if(!drag||ev.pointerId!==drag.id)return;ev.preventDefault();queued={x:ev.clientX,y:ev.clientY};if(!frame)frame=requestAnimationFrame(()=>{frame=null;flush();});});
       surface.addEventListener('pointerup',ev=>finish(ev));surface.addEventListener('pointercancel',ev=>finish(ev,true));surface.addEventListener('lostpointercapture',ev=>finish(ev,true));
       surface.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&drag){ev.preventDefault();finish({pointerId:drag.id},true);return;}const horizontal=['ArrowLeft','ArrowRight'].includes(ev.key),vertical=['ArrowUp','ArrowDown'].includes(ev.key);if(!horizontal&&!(vertical&&spec.y))return;ev.preventDefault();ev.stopPropagation();const id=horizontal?spec.x:spec.y,log=horizontal&&spec.log,delta=['ArrowRight','ArrowUp'].includes(ev.key)?1:-1;beginHistory(spec.key+' graphic');expSetNative(id,valueAt(id,clamp(norm(id,log)+delta*(ev.shiftKey?.002:.02),0,1),log));commitHistory();sync();});
@@ -7475,12 +7476,12 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   function stopSampleNote(midi,voice=null,opts={}){const s=state.sampler;if(s.voiceMode==="poly"){const v=voice||state.sampleVoices.get(midi);if(!v)return;if(s.playMode!=="oneshot")releaseSampleVoice(v);if(state.sampleVoices.get(midi)===v)state.sampleVoices.delete(midi);return;}state.sampleHeld=state.sampleHeld.filter(n=>n!==midi);const v=state.monoSampleVoice;if(!v)return;if(v.currentMidi===midi&&state.sampleHeld.length){const next=state.sampleHeld.at(-1);retuneSampleVoice(v,next,s.glideEnabled);}else if(!state.sampleHeld.length&&s.playMode!=="oneshot"){releaseSampleVoice(v);state.monoSampleVoice=null;}}
   function stopAllSamples(){for(const v of state.sampleVoices.values())releaseSampleVoice(v);state.sampleVoices.clear();if(state.monoSampleVoice)releaseSampleVoice(state.monoSampleVoice);state.monoSampleVoice=null;state.sampleHeld=[];}
 
-  function makeSynthVoice(midi,velocity=1,startMidi=midi,when=null){const c=state.ctx,t=when??c.currentTime,syn=state.synth;const filter=c.createBiquadFilter(),gain=c.createGain(),osc1=c.createOscillator(),osc2=syn.wave2!=="off"?c.createOscillator():null,lfo=c.createOscillator(),lfoGain=c.createGain();const octaveShift=(syn.octave-4)*12,startFreq=midiToFreq(startMidi+octaveShift),targetFreq=midiToFreq(midi+octaveShift);
+  function makeSynthVoice(midi,velocity=1,startMidi=midi,when=null,opts={}){const c=state.ctx,t=when??c.currentTime,syn=state.synth;/* EXP 0.3.35 P1: a sequenced note with no wobble skips the wobble oscillator (held notes keep it, so wobble can be turned up while they sound) */const noWobble=!!opts.noIdleWobble&&!(Number(syn.lfoDepth)>0);const filter=c.createBiquadFilter(),gain=c.createGain(),osc1=c.createOscillator(),osc2=syn.wave2!=="off"?c.createOscillator():null,lfo=noWobble?null:c.createOscillator(),lfoGain=noWobble?null:c.createGain();const octaveShift=(syn.octave-4)*12,startFreq=midiToFreq(startMidi+octaveShift),targetFreq=midiToFreq(midi+octaveShift);
     osc1.type=syn.wave;osc1.frequency.value=startFreq;osc1.detune.value=syn.detune+state.pitchBend*100;if(osc2){osc2.type=syn.wave2;osc2.frequency.value=startFreq;osc2.detune.value=syn.detune+7+state.pitchBend*100;}
     filter.type="lowpass";filter.frequency.setValueAtTime(Math.max(80,syn.cutoff*.45),t);filter.frequency.exponentialRampToValueAtTime(Math.max(81,Math.min(16000,syn.cutoff*(1+syn.envAmount*2.5))),t+syn.attackMs/1000+.01);filter.frequency.exponentialRampToValueAtTime(Math.max(80,syn.cutoff),t+(syn.attackMs+syn.decayMs)/1000+.02);filter.Q.value=syn.q;
     const peak=dbToGain(syn.levelDb)*velocity,sustain=Math.max(.0001,peak*syn.sustain);gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(Math.max(.0001,peak),t+syn.attackMs/1000);gain.gain.linearRampToValueAtTime(sustain,t+(syn.attackMs+syn.decayMs)/1000);
-    lfo.frequency.value=syn.lfoRate;lfoGain.gain.value=syn.lfoDepth;lfo.connect(lfoGain).connect(osc1.detune);if(osc2)lfoGain.connect(osc2.detune);
-    osc1.connect(filter);if(osc2)osc2.connect(filter);filter.connect(gain).connect(routeFor("synth"));osc1.start(t);if(osc2)osc2.start(t);lfo.start(t);
+    if(lfo){lfo.frequency.value=syn.lfoRate;lfoGain.gain.value=syn.lfoDepth;lfo.connect(lfoGain).connect(osc1.detune);if(osc2)lfoGain.connect(osc2.detune);}
+    osc1.connect(filter);if(osc2)osc2.connect(filter);filter.connect(gain).connect(routeFor("synth"));osc1.start(t);if(osc2)osc2.start(t);if(lfo)lfo.start(t);
     const voice={osc1,osc2,lfo,lfoGain,filter,gain,currentMidi:midi,level:peak};if(startMidi!==midi)retuneSynthVoice(voice,midi,true);return voice;}
   function retuneSynthVoice(voice,midi,useGlide){if(!voice)return;const syn=state.synth,t=state.ctx.currentTime,target=midiToFreq(midi+(syn.octave-4)*12),sec=syn.glideMs/1000;for(const osc of [voice.osc1,voice.osc2].filter(Boolean)){const p=osc.frequency;p.cancelScheduledValues(t);p.setValueAtTime(Math.max(1,p.value),t);if(useGlide&&sec>.001)p.exponentialRampToValueAtTime(target,t+sec);else p.setValueAtTime(target,t);}voice.currentMidi=midi;}
   function retriggerSynthEnvelope(voice,velocity=1){const t=state.ctx.currentTime,s=state.synth,peak=Math.max(.0001,dbToGain(s.levelDb)*velocity);holdParamAt(voice.gain.gain,t,.0001);voice.gain.gain.linearRampToValueAtTime(peak,t+Math.max(.003,s.attackMs/1000));voice.gain.gain.linearRampToValueAtTime(peak*s.sustain,t+(s.attackMs+s.decayMs)/1000);}
@@ -8980,6 +8981,8 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   function updateRotaryVisual(button,input) {
     if(!button||!input)return;
     const min=Number(input.min||0),max=Number(input.max||100),value=Number(input.value||0),pct=clamp((value-min)/Math.max(.00001,max-min),0,1);
+    /* EXP 0.3.35 P3: skip knobs whose value and readout have not changed (dragging one effect pad used to repaint every knob in the app) */
+    const outEl=input.closest("label,.mixer-send-cell")?.querySelector("output"),paintKey=`${min}|${max}|${value}|${outEl?outEl.textContent:""}`;if(button.__rotaryPaint===paintKey)return;button.__rotaryPaint=paintKey;
     button.style.setProperty("--rotary-fill",`${pct*270}deg`);
     button.style.setProperty("--rotary-turn",`${-135+pct*270}deg`);
     button.setAttribute("role","slider");button.setAttribute("aria-valuemin",String(min));button.setAttribute("aria-valuemax",String(max));button.setAttribute("aria-valuenow",String(value));
@@ -9869,7 +9872,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   /* ===== EXP 0.3.18 — 1. sequenced synth/sampler notes on the audio clock ===== */
   const SEQ_VOICES=new Set();
   function seqTrack(kind,v,until){const rec={kind,v};SEQ_VOICES.add(rec);setTimeout(()=>SEQ_VOICES.delete(rec),Math.max(0,(until-state.ctx.currentTime)*1000)+3000);}
-  function seqScheduleSynth(midi,t,gate){if(!state.audioReady)return;const v=makeSynthVoice(midi,.88,midi,t);if(!v)return;releaseSynthVoice(v,t+gate);seqTrack("synth",v,t+gate);}
+  function seqScheduleSynth(midi,t,gate){if(!state.audioReady)return;const v=makeSynthVoice(midi,.88,midi,t,{noIdleWobble:true});if(!v)return;releaseSynthVoice(v,t+gate);seqTrack("synth",v,t+gate);}
   function seqScheduleSample(midi,t,gate){if(!state.audioReady||!state.samplerProgram.buffer)return;const v=makeSampleVoice(midi,.9,midi,t);if(!v)return;if(state.sampler.playMode!=="oneshot")releaseSampleVoice(v,t+gate);seqTrack("sample",v,t+gate+5);}
   function seqReleaseAll(){if(!state.ctx)return;const now=state.ctx.currentTime;for(const r of SEQ_VOICES){try{if(r.kind==="synth")releaseSynthVoice(r.v,now);else{holdParamAt(r.v.gain.gain,now,.0001);r.v.gain.gain.setTargetAtTime(.0001,now,.01);try{r.v.source.stop(now+.08);}catch(_){}}}catch(_){}}SEQ_VOICES.clear();}
 
