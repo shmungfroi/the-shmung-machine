@@ -20,6 +20,7 @@ Newest at the bottom. Justin's words are quoted exactly. Open questions stay ope
 | D9 | 6 Dec 2026 | Batch 1 (EXP 0.3.34 Corrections) published to `main` after a pre-publish suite run (27/27). Autosave while playing ships as built (Claude's recommendation; Justin approved the batch with "push" and didn't choose the fallback). GitHub Pages confirmed serving 0.3.34. An earlier docs-only merge to main by Justin's account (PR #2, 01:40) was folded in; no app change was lost. Netlify still serves the 12 Nov upload until it's linked (needs Justin's click). | "push" |
 
 | D10 | 7 Dec 2026 | Phone glitch fixes, only the ones that remove waste: (P1) sequenced synth notes skip the wobble oscillator when wobble is at 0 (held notes keep it); (P2) distortion runs at high quality only while it can be heard; (P3) dragging an effect pad no longer repaints every knob in the app, and measures itself once per drag. Dropped, with reasons: putting effects to sleep (clicks on wake-up, tails cut), lighter page switching (the measuring keeps the full-screen pads locked), a bigger phone buffer (costs pad latency; Safari likely ignores it). Built on `phone-dropouts` as EXP 0.3.35 Phone. Q2(a) closed: no phone buffer. Q2(b) closed: now, ahead of batch 2. | "Go with recommendations" |
+| D11 | 7 Dec 2026 | EXP 0.3.35 Phone published to `main` on Justin's word, before the independent check and before his iPhone test (both still to do; recorded here so they are not forgotten). Suite 27/27 before publishing. | "Push" |
 ## Open questions
 
 | id | raised | question | status |
