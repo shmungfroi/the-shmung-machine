@@ -112,3 +112,70 @@ Specific places that are weaker:
 - `check-shots/` — six screenshots.
 - `check-evidence/probes.py`, `stopstress.py` — my probe scripts; `probe-*.json` — their raw results.
 - `check-evidence/full-run-first-26.log`, `b3-timing-runs-2-to-5.log` — suite output.
+
+---
+
+# Re-check after Should fixes
+
+**Date:** 6 Dec 2026 · **Checked:** branch `batch-2` at `b9f708b` (the fixes are commit `8956a57`) · **Kind of check:** independent check, by a Fable agent that built none of this and none of the fixes. I did not change the app or the tests.
+
+## Verdict
+
+**Ready for Justin's preview.** All six fixes from D13 are done, nothing else in the app changed, and the full suite passed 36 of 36 in one unbroken run. One test (`a2`) is known to fail now and then; I could not make it fail, and my reading is that the test is fragile, not the app (details below). Nothing here is a Must.
+
+## The six fixes
+
+| # | Fix | Result | What I saw |
+|---|---|---|---|
+| 1 | Guide no longer says "lower Repeats" | **PASS** | Troubleshooting → Squealing feedback now reads "lower **Feedback** or **Echo level**". No control is called Repeats anywhere in the app; the word only appears as ordinary English ("how many times the sound repeats"). |
+| 2 | Character wording is about the fragments only | **PASS** | Transform's subtitle and the Guide both say "Character cuts **your sound** into fragments and plays them back". The Guide adds "It changes the fragments only; the echoes stay as the Echo panel makes them." The phrase "cuts the echoes" is gone. |
+| 3 | Fragments clearly visible in dark Looks | **PASS** | Measured how strongly the fragment shapes stand out from the dark picture (1 = invisible, 3 = clearly readable). Garden: typical shape went from 1.06 before the fix to 3.5 now. Storm: from 1.2 to about 2.1, brightest shapes above 5 in both. In my Garden screenshot the blue, violet and orange shapes are plain to see. Light Looks are untouched (the brighter drawing only switches on when the picture's background is dark). Note: older, fading fragments in Storm are still the quietest thing on the page, by design. |
+| 4 | Phone Character scale shows the middle stage names | **PASS** | At 390 px all five names are shown and readable: Dawn, Daybreak, Fracture, Rupture on one row, Collapse tucked one row down at the right end (its stretch of the slider is too short for the word). Nothing overlaps, nothing runs off the screen, and the current stage is highlighted. Same result at 360 px. |
+| 5 | The two timing tests loosened without weakening them | **PASS** | See below. |
+| 6 | Daybreak labels back to the app's old label style | **PASS** | I compared every Daybreak label with the app as it was before batch 2a, and with the other tabs. 40 of 44 labels are now identical to the old app (small capitals, same size and spacing as Pads, Synth, Sequencer, Effects). The other four (Time, Feedback, Echo level, Character) are small capitals too, just a little larger (13 px, not 10.5) because they head the big controls. No text anywhere on Daybreak changed case compared with the old app. No label on any other tab changed. |
+
+## Fix 5 in detail: are the two tests still doing their job?
+
+**Yes.** In both, the part that catches a real problem is still there; only the false alarm was removed.
+
+- **Stop test (`a1.queued…`)**. Before: any hit due after Stop that started at all was a failure. Now: a hit due in the first 20 thousandths of a second after Stop is allowed to start, because the app is already fading everything out at that moment (I confirmed in the code that Stop fades over 10 ms and cuts at 18 ms). But a new check was added: those hits **must still be cut off with the fade**, or the test fails. Any hit due later than 20 ms after Stop must not sound at all, as before. The test still insists on seeing at least 3 queued hits, so it cannot pass by measuring nothing. This run: 7 queued hits, all silenced.
+- **Save test (`b3.timing…`)**. Before: it demanded one more save after Stop even when nothing had changed. Now: the test makes a real change just before Stop (it switches on one step) and then checks that the newest saved copy **contains that change**. If the save did not happen, the test fails. That is a stricter check of the thing that matters.
+- Same test, slow-screen part. Before: any slow moment that happened to overlap a save was blamed on saving. Now: saving is blamed only if the save work itself took 25 ms or more of that slow moment, and a new check fails the test if any single save step takes 50 ms or more.
+- **Unchanged and still enforced:** at normal speed, zero missed and zero late hits; at any speed, zero missed or late hits near a save; at least three saves must happen while playing; no sound data written while playing.
+- One honest limit: in this test a save happens every 2 seconds, so the regular timer could rescue a broken "save on Stop". That is covered by a separate test (`b1.live_hits…space_stop_saves`), which switches the timer off so that only Stop can save. It passed.
+
+## Full suite
+
+One unbroken run of all 36 tests at `b9f708b`: **36 of 36 passed** (about 16 minutes). Both timing tests passed: 0 missed and 0 late at normal speed and at 4× slowdown.
+
+## Did anything else change?
+
+**No.** I read every line the fix round changed in the app (39 lines in `index.html`). All of it belongs to the six fixes: two wording changes, the Guide word, the fragment brightness, the phone scale and the label style. The version label, the offline file and the preview copy were not touched. The test file changed only in the two timing tests and their results table.
+
+## Test `a2` (echo picture heights): is the app wrong sometimes, or the test?
+
+**My judgement: the test's measurement is fragile. The echo picture is not misbehaving in a way a student would see.**
+
+What I did:
+- Ran `a2` alone 6 times: **6 of 6 passed**. It also passed in the full run.
+- Sent the identical test sound through the delay 72 more times (at normal speed and at 4× and 6× slowdown) and read the bump heights each time. The order was **never wrong**: the sound itself was always the tallest, and each echo was shorter than the one before.
+- So I could not reproduce the failure. The builder saw it 2 times in 8.
+
+What I found:
+- Even with exactly the same sound every time, the measured height of a bump wobbles. The first bump read anywhere from 43 to 49, the third from 21 to 29. So the test is comparing numbers that carry a few pixels of noise.
+- In the builder's failed run the three echoes were their normal height (37, 27, 17) and only the original sound read low (35, normally about 47). The echoes were drawn correctly; one bump was drawn about 6 pixels short.
+- Likely cause (from reading the code, not proven): the picture listens once per screen frame, and the Test sound is a very short click whose loudest moment lasts only a few thousandths of a second. If a frame lands badly, or the screen stalls for a moment, the picture catches the click just after its loudest point and draws it a little short. A voice or an instrument lasts far longer than that, so this would not show in real use.
+- The positions of the bumps (which is what shows Time) were right every time.
+
+What the test should measure instead (not changed, for a later round):
+- Not "bump 1 is taller than bump 2 is taller than bump 3" on a single click. Instead, the **overall fade**: for example, that the third echo is clearly shorter than the first (by a set margin), with a few pixels of tolerance between neighbours, or the average over three or four test sounds.
+- It should keep checking what it already checks well: that the bumps appear, that they are one Time apart, that Feedback changes how fast they fade, and that Hold keeps them level.
+
+Could (for the app, later, not a fault): have the picture read all the sound since the last frame, so that even a very short click is always drawn at full height.
+
+## What I used and what I did not run
+
+- Independent check by one Fable agent. Headless Chrome only (`/usr/bin/google-chrome`).
+- Run: the full suite once; `a2` alone 6 times; my own measurements of labels (old app, before the fixes, now), the phone scale at 390 and 360 px, fragment visibility before and after the fixes in Garden and Storm, and 72 bump-height readings.
+- Looked at 2 screenshots (phone Character scale at 390 px; Daybreak at 1280 px in Garden with fragments playing). They are not saved in the repo; the builder's `fix-shots/` show the same things.
+- Not run: a real phone, Safari, Firefox, a real microphone, listening by ear, Looks other than Garden and Storm for the fragment check, and no deliberate break-the-app trial to prove each loosened test still fails (that part is from reading the tests).
