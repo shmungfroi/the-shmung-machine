@@ -265,7 +265,7 @@ Reference SHA256: 7bb539ca4268a833be098e9dfa7015782018a420cf09190e5d8d5909143a50
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <meta name="theme-color" content="#f3c548" />
-  <meta name="description" content="Shmung Machine EXP 0.3.36 Daybreak — free browser groovebox: Daybreak live-input delay, pads, sampler, synth, sequencer, mixer and effects." />
+  <meta name="description" content="Shmung Machine EXP 0.3.37 Daybreak — free browser groovebox: Daybreak live-input delay, pads, sampler, synth, sequencer, mixer and effects." />
   <style>
 :root {
   --ink: #222125;
@@ -2454,7 +2454,7 @@ body.transport-size-collapsed{padding-bottom:0!important}
 @media(max-width:900px){.sampler-program-actions{grid-template-columns:repeat(3,1fr)}.sampler-transfer-row{grid-template-columns:1fr 1fr}.sampler-program-readout{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.sampler-program-actions,.sampler-transfer-row,.sampler-program-readout{grid-template-columns:1fr}.sampler-wave-shell canvas{height:132px}}
 </style>
-  <title>Shmung Machine — EXP 0.3.36 Daybreak</title>
+  <title>Shmung Machine — EXP 0.3.37 Daybreak</title>
 <style>
 /* Reset 1.18.8 — responsive auto-fit Pad workspace.
    Layout-only checkpoint: the complete 4 × 4 bank and essential waveform workbench
@@ -4652,7 +4652,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
 
   <header class="topbar">
     <div>
-      <div class="eyebrow">SHMUNG MACHINE · EXP 0.3.36 Daybreak</div>
+      <div class="eyebrow">SHMUNG MACHINE · EXP 0.3.37 Daybreak</div>
       <h1>Shmung Machine</h1>
       <p class="subtitle">Interactive instrument · drum machine · sampler · synth · sequencer · Daybreak</p>
     </div>
@@ -5910,7 +5910,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   </main>
 
   <footer>
-    <span>Shmung Machine · EXP 0.3.36 Daybreak</span>
+    <span>Shmung Machine · EXP 0.3.37 Daybreak</span>
     <span>No login · no cloud upload · audio remains on the device</span>
   </footer>
 
@@ -5919,7 +5919,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   <script>
 (() => {
   "use strict";
-  const SHMUNG_VERSION = "Shmung Machine EXP 0.3.36 Daybreak"; /* EXP 0.3.34 B9: one version label everywhere */
+  const SHMUNG_VERSION = "Shmung Machine EXP 0.3.37 Daybreak"; /* EXP 0.3.34 B9: one version label everywhere */
 
   const $ = (id) => document.getElementById(id);
   const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -10063,7 +10063,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     if(wasRunning)onTransportStopped();
   }
   function realignGlobalTransport(){
-    const tr=ensureGlobalTransportState();if(!tr.running||!state.ctx)return;const t=state.ctx.currentTime+.075;tr.origin=t;tr.generation++;startSequencerEngine(t);alignMetronomeClock(t);updateGlobalTransportUI();updateMetronomeUI();
+    const tr=ensureGlobalTransportState();if(!tr.running||!state.ctx)return;const t=state.ctx.currentTime+.075;/* EXP 0.3.37 Q3: a tempo change restarts the pattern at t, so hits already queued for the 75 ms lead-in (not yet sounding) are cancelled too; otherwise one can land just before the restart's own hit on the same pad and flam. */cancelQueuedSequencerHits(state.ctx.currentTime+.005);tr.origin=t;tr.generation++;startSequencerEngine(t);alignMetronomeClock(t);updateGlobalTransportUI();updateMetronomeUI();
   }
   async function startSequencer(){return startGlobalTransport();}
   function stopSequencer(){stopGlobalTransport();}
