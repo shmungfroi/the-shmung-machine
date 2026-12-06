@@ -4,7 +4,7 @@
 (() => {
   const CFG = window.__TCFG || {};
   const T = window.__T = {
-    starts: [], puts: [], persist: 0, failPuts: false, dateShift: 0, longtasks: [], dialogs: 0, ctx: null,
+    starts: [], src: [], puts: [], persist: 0, failPuts: false, dateShift: 0, longtasks: [], dialogs: 0, ctx: null,
     fastAutosave: CFG.fastAutosave || 0, noAutosave: !!CFG.noAutosave
   };
   // remember the app's AudioContext so tests can read audio time
@@ -14,10 +14,21 @@
     window[name] = class extends AC { constructor(...a) { super(...a); T.ctx = this; } };
   }
   // every buffer start: [when, audio time at the call, wall ms, buffer duration]
+  // (5th item: an id per sound, matching T.stops)
+  let srcId = 0;
   const start0 = AudioBufferSourceNode.prototype.start;
   AudioBufferSourceNode.prototype.start = function (when, ...rest) {
-    try { T.starts.push([when || 0, this.context.currentTime, performance.now(), this.buffer ? this.buffer.duration : 0]); } catch (_) {}
+    try { this.__id = ++srcId; this.__when = when || 0; T.starts.push([when || 0, this.context.currentTime, performance.now(), this.buffer ? this.buffer.duration : 0, this.__id]); } catch (_) {}
+    // A6: what each buffer start was asked to do [when, loop, playback rate, buffer length, loop end] (fragment event log)
+    try { T.src.push([when || 0, !!this.loop, this.playbackRate.value, this.buffer ? this.buffer.length : 0, this.loopEnd || 0]); } catch (_) {}
     return start0.call(this, when, ...rest);
+  };
+  // every buffer stop: [id, its start time, stop time asked for, audio time at the call]
+  T.stops = [];
+  const stop0 = AudioBufferSourceNode.prototype.stop;
+  AudioBufferSourceNode.prototype.stop = function (when, ...rest) {
+    try { T.stops.push([this.__id || 0, this.__when ?? -1, when || 0, this.context.currentTime]); } catch (_) {}
+    return stop0.call(this, when, ...rest);
   };
   // every storage write: [key, wall ms, audio time, rough size]
   const put0 = IDBObjectStore.prototype.put;
@@ -31,9 +42,15 @@
   const now0 = Date.now;
   Date.now = () => now0() + T.dateShift;
   // the app's 30-second timers (autosave, save list refresh)
+  // also: the gap between runs of the short (<= 30 ms) timers the sequencer and metronome run on, [wall ms, gap ms]
+  T.tickGaps = [];
   const si0 = window.setInterval;
   window.setInterval = function (fn, delay, ...rest) {
     if (delay === 30000) { if (T.noAutosave) return 0; if (T.fastAutosave) delay = T.fastAutosave; }
+    if (typeof fn === "function" && delay <= 30) {
+      let last = 0; const f0 = fn;
+      fn = function (...a) { const t = performance.now(); if (last && t - last > 45) T.tickGaps.push([t, t - last]); last = t; return f0.apply(this, a); };
+    }
     return si0.call(window, fn, delay, ...rest);
   };
   // persistent storage request
@@ -65,4 +82,7 @@
     }, opts);
   }
   try { new PerformanceObserver(l => { for (const e of l.getEntries()) T.longtasks.push([e.startTime, e.duration]); }).observe({ type: "longtask", buffered: true }); } catch (_) {}
+  // long animation frames, with what took the time (script / style+layout / paint); only when a test asks (it adds work)
+  T.loaf = [];
+  if (CFG.loaf) try { new PerformanceObserver(l => { for (const e of l.getEntries()) T.loaf.push([e.startTime, e.duration, e.renderStart ? e.renderStart - e.startTime : 0, e.styleAndLayoutStart && e.renderStart ? e.styleAndLayoutStart - e.renderStart : 0, (e.scripts || []).map(s => [s.invoker || s.name, Math.round(s.duration), (s.sourceFunctionName || "") + "@" + (s.sourceCharPosition ?? "")]).slice(0, 4)]); }).observe({ type: "long-animation-frame", buffered: false }); } catch (_) {}
 })();

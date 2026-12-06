@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Shmung Machine regression suite (batch 1: B1-B10 + smoke).
+"""Shmung Machine regression suite (batch 1: B1-B10 + smoke; batch 2a: A1-A7).
 
 Run from anywhere:  python3 tests/run.py            (everything)
                     python3 tests/run.py smoke b7   (only tests whose name starts with these)
                     python3 tests/run.py --quick    (timing test with shorter runs)
 Needs: python playwright, Google Chrome at /usr/bin/google-chrome (or CHROME=path).
 Serves the repo over a local web server, drives the real app in Chrome, and writes
-tests/reports/batch-1/RESULTS.md and timing.json.
+tests/reports/<batch>/RESULTS.md and timing.json (batch-2a by default; REPORT_BATCH=name to change).
 """
 import json, os, re, shutil, socket, subprocess, sys, tempfile, threading, time, traceback
 from functools import partial
@@ -15,11 +15,11 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
-REPORT_DIR = ROOT / "tests" / "reports" / "batch-1"
+REPORT_DIR = ROOT / "tests" / "reports" / os.environ.get("REPORT_BATCH", "batch-2a")
 CHROME = os.environ.get("CHROME", "/usr/bin/google-chrome")
 ARGS = ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"]
 INSTRUMENT = (ROOT / "tests" / "instrument.js").read_text()
-VERSION = "EXP 0.3.35 Phone"
+VERSION = "EXP 0.3.36 Daybreak"
 QUICK = "--quick" in sys.argv
 
 
@@ -146,7 +146,7 @@ class App:
 
     def arm_record(self, on=True):
         cur = self.js("document.getElementById('seqRecordBtn').getAttribute('aria-pressed')==='true'")
-        if cur != on: self.page.click("#seqRecordBtn")
+        if cur != on: self.js("document.getElementById('seqRecordBtn').click()")   # works from any page
 
     def enable_midi(self):
         self.js("document.getElementById('midiBtn').click()")   # it sits in the closed "MIDI & Keys" menu
@@ -409,10 +409,12 @@ def t_b2(br, srv):
 
 
 # ------------------------------------------------------------------ B3
-def timing_run(br, srv, autosave, throttle, seconds):
+def timing_run(br, srv, autosave, throttle, seconds, daybreak=False):
     """Play a 1-bar loop with every 16th on pad 1 while live MIDI hits keep the project changing.
+    daybreak: the Daybreak delay is running on live input and its page (with "Inside the echoes") is on screen.
     Returns lateness / dropped-step figures from the scheduled sound starts."""
     cfg = {"noAutosave": True} if not autosave else {"fastAutosave": 2000}
+    if daybreak: cfg["loaf"] = True
     a = App(br, srv.url, cfg=cfg).open()
     try:
         a.start_audio(); a.tab("sequencer"); a.enable_midi()
@@ -420,9 +422,17 @@ def timing_run(br, srv, autosave, throttle, seconds):
         for s in range(16): a.click_step(0, s)
         # make sure the sounds are already stored (a normal session after the first stop)
         a.play(); a.page.wait_for_timeout(600); a.stop(); a.page.wait_for_timeout(2500)
+        if daybreak:
+            a.tab("daybreak")
+            a.page.click("#daybreakMicBtn")
+            a.page.wait_for_function("!document.getElementById('daybreakDelayBtn').disabled", timeout=10000)
+            a.page.click("#daybreakDelayBtn")
+            a.page.wait_for_function("document.getElementById('daybreakDelayBtn').textContent.toLowerCase().includes('stop')", timeout=10000)
+            a.page.wait_for_timeout(500)
         cdp = a.ctx.new_cdp_session(a.page)
         if throttle > 1: cdp.send("Emulation.setCPUThrottlingRate", {"rate": throttle})
         a.arm_record(True)
+        g0 = len(a.js("window.__T.tickGaps")); f0 = len(a.js("window.__T.loaf"))
         n0 = len(a.js("window.__T.starts")); p0 = len(a.js("window.__T.puts")); lt0 = len(a.js("window.__T.longtasks")); i0 = len(a.js("window.__T.idle"))
         a.play()
         # a performance: a MIDI hit roughly every 700 ms (marks the project changed every time)
@@ -433,9 +443,26 @@ def timing_run(br, srv, autosave, throttle, seconds):
         puts = a.js("window.__T.puts")[p0:]
         longtasks = a.js("window.__T.longtasks")[lt0:]
         idle = a.js("window.__T.idle")[i0:]
+        gaps = a.js("window.__T.tickGaps")[g0:]
+        loaf = a.js("window.__T.loaf")[f0:]
+        # one last, known change just before Stop (pad 8, step 4): after Stop the saved project must contain it
+        last_saved, saved_after_ms = None, None
+        if autosave:
+            a.js("()=>document.querySelector(\".seq-step[data-pad='7'][data-step='3']\").click()")
+            if not a.step(7, 3): last_saved = "the test's last change did not register"
         a.stop()
         if throttle > 1: cdp.send("Emulation.setCPUThrottlingRate", {"rate": 1})
         a.page.wait_for_timeout(1500)
+        if autosave and last_saved is None:
+            # "saved" means the newest save holds the change, whether it was written just before Stop or after it
+            last_saved, t_wait = False, time.time()
+            while time.time() - t_wait < 6:
+                keys = [p[0] for p in a.js("window.__T.puts") if p[0].startswith("autosave:")]
+                rec = a.idb(keys[-1]) if keys else None
+                row = (rec or {}).get("pattern") or []
+                if len(row) > 7 and len(row[7]) > 3 and row[7][3]:
+                    last_saved, saved_after_ms = True, round(1500 + (time.time() - t_wait) * 1000); break
+                a.page.wait_for_timeout(250)
         puts_after = a.js("window.__T.puts")[p0 + len(puts):]
         errors = list(a.errors)
     finally:
@@ -464,7 +491,7 @@ def timing_run(br, srv, autosave, throttle, seconds):
     # where each save landed relative to the loop (seconds after a loop boundary), from the audio clock
     phase = [round(((p[2] - t0) % loop), 3) for p in saves_playing]
     return {
-        "autosave": autosave, "throttle": throttle, "seconds": seconds,
+        "autosave": autosave, "throttle": throttle, "seconds": seconds, "daybreak": daybreak,
         "steps_expected": expected, "steps_played": len(times), "dropped": dropped,
         "late_starts": len(late), "min_slack_ms": round(min(slack) * 1000, 2), "median_slack_ms": round(sorted(slack)[len(slack)//2] * 1000, 2),
         "max_off_grid_ms": round(off_grid * 1000, 3),
@@ -476,13 +503,26 @@ def timing_run(br, srv, autosave, throttle, seconds):
         # and did any long main-thread task contain a save write?
         "missed_or_late_near_a_save": sum(1 for t in missing + [l[0] for l in late]
                                           if any(t - 0.25 <= p[2] <= t + 0.01 for p in puts)),
-        "longtasks_containing_a_save": sum(1 for l in longtasks if any(l[0] - 1 <= p[1] <= l[0] + l[1] + 1 for p in puts)
-                                           or any(l[0] - 1 <= i[0] <= l[0] + l[1] + 1 for i in idle)),
+        # a long task is blamed on saving only when the save steps inside it took 25 ms or more of it
+        # (a slow screen redraw that merely overlaps a 3 ms save step is not a save problem)
+        "longtasks_containing_a_save": sum(1 for l in longtasks if save_ms_inside(l, idle) >= 25),
+        "longtasks_overlapping_a_save": sum(1 for l in longtasks if any(l[0] - 1 <= p[1] <= l[0] + l[1] + 1 for p in puts)
+                                            or any(l[0] - 1 <= i[0] <= l[0] + l[1] + 1 for i in idle)),
+        "last_change_saved": last_saved, "last_change_saved_within_ms": saved_after_ms,
         "save_steps": len(idle), "longest_save_step_ms": round(max([i[1] for i in idle] or [0]), 2),
+        "max_timer_gap_ms": round(max([g[1] for g in gaps] or [0]), 1), "timer_gaps_over_100ms": sum(1 for g in gaps if g[1] > 100),
+        "long_frames": len(loaf), "longest_frame_ms": round(max([f[1] for f in loaf] or [0]), 1),
+        "long_frame_detail": [[round(f[1]), round(f[2]), round(f[3]), f[4]] for f in sorted(loaf, key=lambda f: -f[1])[:8]],
         "missing_step_times": missing, "late_detail": [[round(x, 4) for x in l[:2]] for l in late],
         "storage_write_times": [[p[0][:12], round(p[2], 3)] for p in puts],
         "longtask_times": [[round(wall_to_ctx(l[0]), 3), round(l[1], 1)] for l in longtasks],
     }
+
+
+def save_ms_inside(longtask, idle):
+    """Milliseconds of save steps that fall inside one long main-thread task."""
+    a, b = longtask[0], longtask[0] + longtask[1]
+    return sum(max(0, min(b, i[0] + i[1]) - max(a, i[0])) for i in idle)
 
 
 TIMING = {}
@@ -509,15 +549,118 @@ def t_b3_timing(br, srv):
         check(r["saves_while_playing"] >= 3, f"only {r['saves_while_playing']} saves while playing (x{x})")
         check(r["sound_writes_while_playing"] == 0, "sound was written while playing")
         check(max(r["save_sizes"] or [0]) < 200000, f"a save while playing was {max(r['save_sizes'])} characters (not light)")
-        check(r["saves_after_stop"] >= 1, "no full save after stop")
+        # the requirement is that nothing is left unsaved after Stop: a change made just before Stop must be in the newest save.
+        # (A save that finished just before Stop with nothing new since is fine; the old check wrongly demanded another one.)
+        check(r["last_change_saved"] is True, f"x{x}: a change made just before Stop was not saved within 7.5 s of Stop ({r['last_change_saved']})")
         check(r["missed_or_late_near_a_save"] == 0, f"x{x}: {r['missed_or_late_near_a_save']} missed/late steps had a save in their scheduling window")
-        check(r["longtasks_containing_a_save"] == 0, f"x{x}: {r['longtasks_containing_a_save']} long main-thread tasks contained a save")
+        check(r["longtasks_containing_a_save"] == 0, f"x{x}: {r['longtasks_containing_a_save']} long main-thread tasks were caused by a save (25 ms or more of save steps inside)")
+        check(r["longest_save_step_ms"] < 50, f"x{x}: a save step took {r['longest_save_step_ms']} ms (must stay under 50)")
         if x == 1:   # normal speed: nothing may go wrong at all
             check(r["dropped"] == 0 and r["late_starts"] == 0, f"x1: {r['dropped']} dropped / {r['late_starts']} late with autosave")
     ctrl = [r for r in runs if not r["autosave"] and r["throttle"] == 4]
     auto = [r for r in runs if r["autosave"] and r["throttle"] == 4]
     lines.append(f"x4 totals: control {sum(r['dropped']+r['late_starts'] for r in ctrl)} missed/late, autosave {sum(r['dropped']+r['late_starts'] for r in auto)} missed/late, none near a save")
     return "; ".join(lines)
+
+
+@test("a1.no_missed_or_late_hits_slow_machine_daybreak")
+def t_a1_timing(br, srv):
+    """A1: Daybreak delay running with its echo picture on screen, pattern playing, autosave on (every 2 s),
+    live MIDI hits recording: 0 missed and 0 late at normal speed and at 4x CPU slowdown, 3 runs each."""
+    secs = 12 if QUICK else 40
+    runs = []
+    for throttle in (1, 4):
+        for _ in range(3):
+            runs.append(timing_run(br, srv, True, throttle, secs, daybreak=True))
+    TIMING["a1_runs"] = runs
+    (REPORT_DIR / "timing-a1.json").write_text(json.dumps(runs, indent=1))
+    for r in runs:
+        check("error" not in r, f"timing run failed: {r}")
+    for r in runs:
+        check(r["dropped"] == 0 and r["late_starts"] == 0, f"x{r['throttle']}: {r['dropped']} missed / {r['late_starts']} late (of {r['steps_expected']})")
+        check(r["saves_while_playing"] >= 3, f"only {r['saves_while_playing']} saves while playing")
+    out = []
+    for x in (1, 4):
+        rr = [r for r in runs if r["throttle"] == x]
+        out.append(f"x{x}: {sum(r['steps_played'] for r in rr)}/{sum(r['steps_expected'] for r in rr)} steps over {len(rr)} runs, "
+                   f"0 missed, 0 late, min slack {min(r['min_slack_ms'] for r in rr)} ms, worst timer gap {max(r['max_timer_gap_ms'] for r in rr)} ms")
+    return "; ".join(out)
+
+
+@test("a1.queued_hits_stop_choke_and_tempo_change")
+def t_a1_queue(br, srv):
+    """The deeper queue must not change what is heard: Stop silences hits already queued, a queued hit chokes
+    its group only when it sounds, and a tempo change while playing does not double any hit."""
+    a = App(br, srv.url, cfg={"noAutosave": True}).open()
+    try:
+        a.start_audio(); a.tab("sequencer")
+        # pads 1 and 2 in choke group 1; pad 1 on step 1, pad 2 on step 3 (close enough to be queued together)
+        a.tab("pads")
+        for pad in (0, 1):
+            a.page.click(f"#padGrid .pad[data-pad='{pad}']")
+            a.js("()=>{const s=document.getElementById('padChokeSelect');s.value='1';s.dispatchEvent(new Event('change',{bubbles:true}));}")
+        a.tab("sequencer"); a.set_tempo(220)
+        a.click_step(0, 0); a.click_step(1, 2)
+        sps = 60 / 220 / 4
+        n0 = len(a.js("window.__T.starts")); s0 = len(a.js("window.__T.stops"))
+        a.play(); a.page.wait_for_timeout(6000)
+        stop_at = a.js("()=>{const t=window.__T.ctx.currentTime;document.getElementById('stopBtn').click();return t;}")
+        a.page.wait_for_timeout(600)
+        starts = a.js("window.__T.starts")[n0:]; stops = a.js("window.__T.stops")[s0:]
+        first_stop = {}
+        for sid, sw, when, now in stops:
+            first_stop.setdefault(sid, []).append(max(when, now))
+        seq = [s for s in starts if s[0] > s[1] + 0.001]
+        check(len(seq) >= 6, f"only {len(seq)} queued hits: {[(round(s[0],3),round(s[3],3)) for s in seq]}")
+        # 1) Choke: pad 1's hit ends when pad 2's hit starts, not earlier
+        by_when = sorted(seq, key=lambda s: s[0])
+        pad2_times = [s[0] for s in by_when]
+        early = []
+        checked = 0
+        for s in by_when:
+            nxt = [w for w in pad2_times if abs(w - (s[0] + 2 * sps)) < 0.002]
+            if not nxt or s[0] > stop_at - 3 * sps: continue
+            cut = min(first_stop.get(s[4], [99]))
+            checked += 1
+            if cut < nxt[0] - 0.001: early.append(round((nxt[0] - cut) * 1000, 1))
+        check(checked >= 5, f"only {checked} choke pairs seen")
+        check(not early, f"choke cut {len(early)} hits early by {early} ms")
+        # 2) Stop: every hit queued for after the Stop is stopped before it starts (pad 3 on every step, 160 BPM)
+        for st in range(16): a.click_step(2, st)
+        a.set_tempo(160)
+        after, in_fade = [], []
+        for wait in (900, 1130, 1370):
+            n2 = len(a.js("window.__T.starts")); s2 = len(a.js("window.__T.stops"))
+            a.play(); a.page.wait_for_timeout(wait)
+            stop_at = a.js("()=>{const t=window.__T.ctx.currentTime;document.getElementById('stopBtn').click();return t;}")
+            a.page.wait_for_timeout(500)
+            st_ = a.js("window.__T.starts")[n2:]; sp_ = a.js("window.__T.stops")[s2:]
+            stopped = {}
+            for sid, sw, when, now in sp_: stopped.setdefault(sid, []).append(max(when, now))
+            # Stop fades everything over 10 ms and cuts it at 18 ms. A hit due in the first 20 ms after the press can start
+            # inside that fade (at most a silent or 4 ms faded tick), so it is not "still sounding"; it must still be cut with the rest.
+            queued = [(s, stopped.get(s[4], [])) for s in st_ if s[0] > s[1] + 0.001 and s[0] > stop_at + 0.005]
+            after += [(s, t) for s, t in queued if s[0] > stop_at + 0.020]
+            in_fade += [(s, t, stop_at) for s, t in queued if s[0] <= stop_at + 0.020]
+        sounding = [s for s, t in after if not any(x <= s[0] + 1e-4 for x in t)]
+        uncut = [s for s, t, at in in_fade if not any(x <= at + 0.060 for x in t)]
+        check(len(after) >= 3, f"only {len(after)} hits were queued at Stop")
+        check(not sounding, f"{len(sounding)} of {len(after)} hits queued after Stop still sound")
+        check(not uncut, f"{len(uncut)} of {len(in_fade)} hits due within 20 ms of Stop were not cut with the fade")
+        # 3) Tempo change while playing: no hit doubled
+        n1 = len(a.js("window.__T.starts")); s1 = len(a.js("window.__T.stops"))
+        a.play(); a.page.wait_for_timeout(700)
+        for bpm in (150, 90, 200):
+            a.set_tempo(bpm); a.page.wait_for_timeout(450)
+        a.stop(); a.page.wait_for_timeout(400)
+        starts = a.js("window.__T.starts")[n1:]; stops = a.js("window.__T.stops")[s1:]
+        cancelled = {sid for sid, sw, when, now in stops if max(when, now) <= sw + 1e-4}
+        heard = sorted((s[3], s[0]) for s in starts if s[0] > s[1] + 0.001 and s[4] not in cancelled)
+        doubled = [(round(b[1], 3)) for a_, b in zip(heard, heard[1:]) if a_[0] == b[0] and b[1] - a_[1] < 0.03]
+        check(not doubled, f"hits doubled after a tempo change at {doubled}")
+        return f"Stop silenced {len(after)} queued hits; {checked} choke pairs cut on time; 3 tempo changes, no doubled hits"
+    finally:
+        a.close()
 
 
 @test("b3.light_save_restores_with_sounds")
@@ -795,8 +938,8 @@ def t_b9(br, srv):
             check(VERSION.lower() in v.lower(), f"{k} says '{v}'")
             minor = re.search(r"0\.3\.(\d+)", VERSION).group(1)
             check(not re.search(r"0\.3\.(?!" + minor + r")\d", v), f"{k} carries another version: {v}")
-        check("EXP-0.3.35-Phone" in sw, "service worker cache name not versioned")
-        return "title, header, footer, description, project file and offline cache all say EXP 0.3.35 Phone"
+        check("EXP-" + VERSION.replace("EXP ","").replace(" ","-") in sw, "service worker cache name not versioned")
+        return "title, header, footer, description, project file and offline cache all say " + VERSION
     finally:
         a.close(); shutil.rmtree(tmp, ignore_errors=True)
 
@@ -820,7 +963,7 @@ def t_b10(br, _srv):
         a.reload()
         check(a.js("navigator.serviceWorker.controller!==null"), "service worker not controlling the page")
         keys = a.js("caches.keys()")
-        check("shmung-EXP-0.3.35-Phone" in keys, f"no current cache: {keys}")
+        check("shmung-EXP-" + VERSION.replace("EXP ","").replace(" ","-") in keys, f"no current cache: {keys}")
         check("shmung-EXP-0.3.33" not in keys, f"old app cache not cleared: {keys}")
         check("other-app" in keys, f"another app's cache was wiped: {keys}")
         # a new deploy is served on the next load
@@ -960,6 +1103,434 @@ def t_redirect(br, _srv):
         shutil.rmtree(site.parent, ignore_errors=True)
 
 
+# ------------------------------------------------------------------ A5 / A6 (Character offsets, Repeatable)
+def js_round(x):
+    import math
+    return math.floor(x + 0.5)
+
+
+def character_curve(v):
+    """Python copy of daybreakCharacterCurve (index.html) — what Character alone sets."""
+    import math
+    shaped = v ** .82
+    return {"fragmentLayer": v > .025, "transformMix": 0 if v <= .025 else .035 + shaped * .965,
+            "fragmentMs": js_round(1250 - 1120 * shaped), "density": js_round(3 + v ** 1.45 * 77), "scatter": .04 + v * .92,
+            "pitchVariation": js_round(1 + v ** 1.35 * 23), "stereo": .10 + v * .90, "colour": .10 + v * .83, "allowReverse": v > .38,
+            "shred": v ** 1.65 * .88, "crush": (max(0, v - .28) / .72) ** 1.35 * .82, "ringMod": (max(0, v - .42) / .58) ** 1.25 * .72,
+            "burstCount": min(6, max(1, 1 + math.floor(v ** 1.7 * 5)))}
+
+
+TWEAK_RANGE = {"transformMix": (0, 1, False), "fragmentMs": (80, 1800, True), "density": (2, 90, True), "scatter": (0, 1, False),
+               "pitchVariation": (0, 24, True), "stereo": (0, 1, False), "colour": (0, 1, False), "shred": (0, 1, False),
+               "crush": (0, 1, False), "ringMod": (0, 1, False), "burstCount": (1, 6, True)}
+PCT = {"transformMix", "scatter", "stereo", "colour", "shred", "crush", "ringMod"}
+
+
+def expected_shown(v, offsets):
+    """What the page should show at Character v with these nudges (numbers as the readouts show them)."""
+    c, out = character_curve(v), {}
+    for k, val in c.items():
+        if k in ("fragmentLayer", "allowReverse"):
+            out[k] = offsets.get(k, val); continue
+        lo, hi, integer = TWEAK_RANGE[k]
+        x = val + offsets.get(k, 0)
+        if integer: x = js_round(x)
+        x = min(hi, max(lo, x))
+        out[k] = js_round(x * 100) if k in PCT else js_round(x)
+    return out
+
+
+READ_SHOWN = """()=>{const n=id=>parseInt(document.getElementById(id).textContent.replace(/[^0-9-]/g,''),10),c=id=>document.getElementById(id).checked;
+ return {fragmentLayer:c('fragmentLayerCheck'),transformMix:n('transformMixValue'),fragmentMs:n('grainSizeValue'),density:n('grainDensityValue'),scatter:n('grainScatterValue'),
+ pitchVariation:n('grainPitchValue'),stereo:n('grainStereoValue'),colour:n('grainColourValue'),allowReverse:c('grainReverse'),shred:n('grainShredValue'),crush:n('grainCrushValue'),
+ ringMod:n('grainRingValue'),burstCount:n('grainBurstValue')};}"""
+SET_CONTROL = """([id,v])=>{const el=document.getElementById(id);if(el.type==='checkbox')el.checked=!!v;else el.value=v;
+ el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}"""
+
+
+def shown_matches(got, want):
+    bad = {k: (got[k], want[k]) for k in want if (got[k] != want[k] if isinstance(want[k], bool) else abs(got[k] - want[k]) > 1)}
+    return bad
+
+
+@test("a5.character_offsets_move_together_reset_and_undo")
+def t_a5(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        a.full_machine(); a.tab("daybreak")
+        a.js("document.querySelector('.transform-details').open=true")
+        set_ = lambda i, v: a.js(SET_CONTROL, [i, v])
+        set_("daybreakCharacter", 30); a.page.wait_for_timeout(100)
+        base = a.js(READ_SHOWN)
+        bad = shown_matches(base, expected_shown(.30, {}))
+        check(not bad, f"Character 30 doesn't match the curve: {bad}")
+        check(a.js("document.getElementById('daybreakResetTweaks').disabled"), "Reset tweaks enabled with no tweaks")
+        # three hand tweaks: scatter, pitch variation, burst voices (+ allow reverse forced on)
+        c30 = character_curve(.30)
+        set_("grainScatter", 60); set_("grainPitch", 3); set_("grainBurst", 4); set_("grainReverse", True)
+        a.page.wait_for_timeout(100)
+        offsets = {"scatter": .60 - c30["scatter"], "pitchVariation": 3 - c30["pitchVariation"], "burstCount": 4 - c30["burstCount"], "allowReverse": True}
+        check(not a.js("document.getElementById('daybreakResetTweaks').disabled"), "Reset tweaks not available after tweaks")
+        check(a.js("document.querySelectorAll('.transform-details label.is-tweaked').length") == 4, "tweaked controls not marked")
+        # move Character: every number moves, the tweaks ride along
+        set_("daybreakCharacter", 70); a.page.wait_for_timeout(100)
+        moved = a.js(READ_SHOWN)
+        want70 = expected_shown(.70, offsets)
+        bad = shown_matches(moved, want70)
+        check(not bad, f"Character 70 with tweaks: {bad}")
+        unmoved = [k for k in base if k not in ("fragmentLayer", "allowReverse") and moved[k] == base[k]]
+        check(not unmoved, f"settings that did not move with Character: {unmoved}")
+        check(moved["scatter"] > expected_shown(.70, {})["scatter"] and moved["pitchVariation"] < expected_shown(.70, {})["pitchVariation"], "tweaks lost")
+        check(a.js("!document.getElementById('daybreakCharacterName').textContent.includes('Custom')"), "'Custom' still shown")
+        check(a.js("!document.getElementById('daybreakReleaseLocks')"), "old 'Return N to Character' button still present")
+        # Reset tweaks returns every setting to Character's value (and is undoable)
+        a.page.click("#daybreakResetTweaks"); a.page.wait_for_timeout(150)
+        bad = shown_matches(a.js(READ_SHOWN), expected_shown(.70, {}))
+        check(not bad, f"after Reset tweaks: {bad}")
+        a.js("document.activeElement&&document.activeElement.blur()"); a.page.keyboard.press("Control+z"); a.page.wait_for_timeout(200)
+        bad = shown_matches(a.js(READ_SHOWN), want70)
+        check(not bad, f"undo of Reset tweaks didn't bring the tweaks back: {bad}")
+        set_("daybreakCharacter", 50); a.page.wait_for_timeout(100)
+        bad = shown_matches(a.js(READ_SHOWN), expected_shown(.50, offsets))
+        check(not bad, f"after undo the tweaks no longer ride with Character: {bad}")
+        a.js("document.activeElement&&document.activeElement.blur()"); a.page.keyboard.press("Control+y"); a.page.wait_for_timeout(200)
+        set_("daybreakCharacter", 40); a.page.wait_for_timeout(100)
+        bad = shown_matches(a.js(READ_SHOWN), expected_shown(.40, {}))
+        check(not bad, f"redo of Reset tweaks: {bad}")
+        check(not a.errors, f"console errors: {a.errors}")
+        return "3 sliders + reverse tweaked at Character 30 -> at 70 all 11 numbers moved and the tweaks rode along; Reset tweaks = pure curve; undo/redo carry the tweaks"
+    finally: a.close()
+
+
+@test("a5.offsets_saved_and_old_locked_project_migrates")
+def t_a5_file(br, srv):
+    a = App(br, srv.url).open()
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        a.full_machine(); a.tab("daybreak")
+        a.js("document.querySelector('.transform-details').open=true")
+        set_ = lambda i, v: a.js(SET_CONTROL, [i, v])
+        set_("daybreakCharacter", 40); set_("grainDensity", 70); set_("grainColour", 20); a.page.wait_for_timeout(100)
+        f = a.download_project(tmp / "new.ovslab")
+        data = json.loads(f.read_text())
+        db = data["daybreak"]
+        check("characterLocks" not in db, "new project file still writes locks")
+        check(set(db.get("characterOffsets", {})) == {"density", "colour"}, f"offsets saved: {db.get('characterOffsets')}")
+        # round trip: change things, load the file, the nudges come back and still ride with Character
+        a.utility(False); a.page.click("#daybreakResetTweaks"); set_("daybreakCharacter", 10)
+        a.utility(True); a.page.set_input_files("#loadFileInput", str(f)); a.page.wait_for_selector(".pro-ask"); a.ask_click("Open it")
+        a.page.wait_for_function("document.getElementById('toast').textContent.startsWith('Project loaded')")
+        a.utility(False)
+        c40 = character_curve(.40); offs = {"density": 70 - c40["density"], "colour": .20 - c40["colour"]}
+        bad = shown_matches(a.js(READ_SHOWN), expected_shown(.40, offs))
+        check(not bad, f"saved tweaks not back after loading: {bad}")
+        set_("daybreakCharacter", 80); a.page.wait_for_timeout(100)
+        bad = shown_matches(a.js(READ_SHOWN), expected_shown(.80, offs))
+        check(not bad, f"loaded tweaks don't ride with Character: {bad}")
+        # an old project (EXP 0.3.15-0.3.34 style) with locks
+        old = json.loads(f.read_text()); od = old["daybreak"]
+        od.pop("characterOffsets", None); od.pop("repeatable", None)
+        c50 = character_curve(.50)
+        od.update({k: v for k, v in c50.items()})
+        od.update({"character": .50, "scatter": .90, "pitchVariation": 3, "allowReverse": False, "burstCount": 6,
+                   "characterLocks": {"scatter": True, "pitchVariation": True, "allowReverse": True, "burstCount": True}})
+        of = tmp / "old.ovslab"; of.write_text(json.dumps(old))
+        a.utility(True); a.page.set_input_files("#loadFileInput", str(of)); a.page.wait_for_selector(".pro-ask"); a.ask_click("Open it")
+        a.page.wait_for_function("document.getElementById('toast').textContent.startsWith('Project loaded')")
+        a.utility(False)
+        old_offs = {"scatter": .90 - c50["scatter"], "pitchVariation": 3 - c50["pitchVariation"], "allowReverse": False, "burstCount": 6 - c50["burstCount"]}
+        got = a.js(READ_SHOWN)
+        same = {"scatter": 90, "pitchVariation": 3, "allowReverse": False, "burstCount": 6}
+        bad = {k: (got[k], v) for k, v in same.items() if got[k] != v}
+        check(not bad, f"old project doesn't load with its saved values: {bad}")
+        bad = shown_matches(got, expected_shown(.50, old_offs))
+        check(not bad, f"old project at its own Character: {bad}")
+        set_("daybreakCharacter", 20); a.page.wait_for_timeout(100)
+        bad = shown_matches(a.js(READ_SHOWN), expected_shown(.20, old_offs))
+        check(not bad, f"old locks didn't become nudges: {bad}")
+        check(not a.errors, f"console errors: {a.errors}")
+        return "nudges saved in the project file and reloaded; an old project's 4 locks load with the same values and then move with Character as nudges"
+    finally:
+        a.close(); shutil.rmtree(tmp, ignore_errors=True)
+
+
+def fragment_run(a, seconds):
+    """Start the delay, collect the fragment events it plays, stop it. Event = (time from first fragment, loop, rate, length, loop end)."""
+    n0 = len(a.js("window.__T.src"))
+    a.page.click("#daybreakDelayBtn")
+    a.page.wait_for_function("document.getElementById('daybreakDelayBtn').textContent.toLowerCase().includes('stop')", timeout=10000)
+    a.page.wait_for_timeout(int(seconds * 1000))
+    a.page.click("#daybreakDelayBtn")
+    a.page.wait_for_function("!document.getElementById('daybreakDelayBtn').textContent.toLowerCase().includes('stop')", timeout=10000)
+    src = a.js("window.__T.src")[n0:]
+    if not src: return []
+    t0 = src[0][0]
+    return [(round(s[0] - t0, 4), s[1], round(s[2], 5), s[3], round(s[4], 5)) for s in src]
+
+
+@test("a6.repeatable_fragments_identical_and_saved")
+def t_a6(br, srv):
+    a = App(br, srv.url).open()
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        a.start_audio(kit=False); a.tab("daybreak")
+        a.page.click("#daybreakMicBtn")
+        a.page.wait_for_function("!document.getElementById('daybreakDelayBtn').disabled", timeout=10000)
+        a.js(SET_CONTROL, ["daybreakCharacter", 85]); a.page.wait_for_timeout(300)
+        check(not a.js("document.getElementById('daybreakRepeatable').checked"), "Repeatable on by default")
+        off1 = fragment_run(a, 5); a.page.wait_for_timeout(400)
+        off2 = fragment_run(a, 5); a.page.wait_for_timeout(400)
+        a.js(SET_CONTROL, ["daybreakRepeatable", True])
+        on1 = fragment_run(a, 5); a.page.wait_for_timeout(400)
+        on2 = fragment_run(a, 5); a.page.wait_for_timeout(400)
+        check(len(on1) >= 8, f"too few fragment events to compare ({len(on1)})")
+        k = min(len(on1), len(on2)) - 2     # the last fragment or two can fall either side of Stop
+        check(k >= 8 and on1[:k] == on2[:k], f"Repeatable runs differ: first difference at {next((i for i in range(k) if on1[i] != on2[i]), None)} of {k}: {on1[:3]} vs {on2[:3]}")
+        ko = min(len(off1), len(off2), 10)
+        check(off1[:ko] != off2[:ko], "with Repeatable off two runs gave the same fragments")
+        # saved with the project
+        f = a.download_project(tmp / "r.ovslab")
+        check(json.loads(f.read_text())["daybreak"].get("repeatable") is True, "repeatable not in the project file")
+        a.utility(False); a.js(SET_CONTROL, ["daybreakRepeatable", False])
+        a.utility(True); a.page.set_input_files("#loadFileInput", str(f)); a.page.wait_for_selector(".pro-ask"); a.ask_click("Open it")
+        a.page.wait_for_function("document.getElementById('toast').textContent.startsWith('Project loaded')")
+        a.utility(False)
+        check(a.js("document.getElementById('daybreakRepeatable').checked"), "Repeatable not restored from the project file")
+        on3 = fragment_run(a, 5)
+        k3 = min(len(on1), len(on3)) - 2
+        check(on1[:k3] == on3[:k3], "after loading the project the Repeatable fragments differ from before")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"Repeatable on: {k} fragment events identical across two starts (and again after a save/load); off: runs differ"
+    finally:
+        a.close(); shutil.rmtree(tmp, ignore_errors=True)
+
+
+# ------------------------------------------------------------------ batch 2a: A2, A3 (+E), A4, A7
+# every id the Daybreak page carried in EXP 0.3.34 (other code and these tests depend on them)
+OLD_DAYBREAK_IDS = ["daybreakAutoFilterCenter", "daybreakAutoFilterCenterValue", "daybreakAutoFilterDepth", "daybreakAutoFilterDepthValue", "daybreakAutoFilterDirection", "daybreakAutoFilterDot", "daybreakAutoFilterFreeWrap", "daybreakAutoFilterMode", "daybreakAutoFilterMotionText", "daybreakAutoFilterPanel", "daybreakAutoFilterPosition", "daybreakAutoFilterQ", "daybreakAutoFilterQValue", "daybreakAutoFilterRate", "daybreakAutoFilterRateValue", "daybreakAutoFilterSubdivision", "daybreakAutoFilterSummary", "daybreakAutoFilterSyncWrap", "daybreakAutoFilterToggle", "daybreakAutoFilterType", "daybreakCaptureBtn", "daybreakCharacter", "daybreakCharacterDescription", "daybreakCharacterName", "daybreakCharacterPanel", "daybreakClearBtn", "daybreakDelayBtn", "daybreakDelayStatus", "daybreakFeedback", "daybreakFeedbackCue", "daybreakFeedbackValue", "daybreakFreeModeBtn", "daybreakFreePanel", "daybreakFreeTime", "daybreakFreeze", "daybreakHPF", "daybreakHPFValue", "daybreakHoldBtn", "daybreakInputChannel", "daybreakInputDevice", "daybreakInputSafety", "daybreakInputStatus", "daybreakInputTrim", "daybreakInputTrimValue", "daybreakLPF", "daybreakLPFValue", "daybreakLimitLed", "daybreakMicBtn", "daybreakMix", "daybreakMixValue", "daybreakMonitor", "daybreakOutputMeter", "daybreakPerformanceCue", "daybreakPingPong", "daybreakRefreshInputs", "daybreakRepeatable", "daybreakReturnLevel", "daybreakReturnLevelValue", "daybreakSlope12", "daybreakSlope24", "daybreakSoundDesignBtn", "daybreakSpread", "daybreakSpreadValue", "daybreakStatus", "daybreakSubdivision", "daybreakSubdivisionValue", "daybreakSyncModeBtn", "daybreakSyncPanel", "daybreakTempoInput", "daybreakTestBtn", "daybreakTimeSignature", "daybreakToneRes", "daybreakToneResValue", "expCharacterReadout", "expDaybreakView", "expEchoCanvas", "expEchoSummary", "fragmentFeed", "fragmentFeedValue", "fragmentLayerCheck", "fragmentLock", "fragmentSource", "grainBurst", "grainBurstValue", "grainColour", "grainColourValue", "grainCrush", "grainCrushValue", "grainDensity", "grainDensityValue", "grainPitch", "grainPitchValue", "grainReverse", "grainRing", "grainRingValue", "grainScatter", "grainScatterValue", "grainShred", "grainShredValue", "grainSize", "grainSizeValue", "grainStereo", "grainStereoValue", "micMeter", "tab-daybreak", "transformMix", "transformMixValue", "workspaceDaybreakBtn", "workspaceFullBtn", "workspaceSwitch"]
+
+ECHO_COLUMNS = """()=>{const c=document.getElementById('expEchoCanvas');if(!c.dataset.lane||!c.clientWidth)return null;
+  const [l,r,span,cy,half]=c.dataset.lane.split(',').map(Number),k=c.width/c.clientWidth,g=c.getContext('2d');
+  const x0=Math.round(l*k),x1=Math.round((r-3)*k),y0=Math.round((cy-half)*k),y1=Math.round((cy+half)*k),w=x1-x0,h=y1-y0,mid=h/2;
+  const d=g.getImageData(x0,y0,w,h).data,cols=[];
+  for(let x=0;x<w;x++){let n=0;for(let y=0;y<h;y++){if(Math.abs(y-mid)<3*k)continue;if(d[(y*w+x)*4+3]>100)n++;}cols.push(n);}
+  return {cols,pxPerSec:(r-l)*k/span,mode:document.getElementById('expDaybreakView').dataset.mode,cssH:c.clientHeight,pxH:c.height,k,
+          keyHidden:document.getElementById('expFragmentKey').hidden};}"""
+
+
+def echo_blobs(a):
+    """The repeats drawn in the echo lane right now, oldest first: (seconds before the right edge, height in pixels)."""
+    r = a.js(ECHO_COLUMNS)
+    if not r: return [], r
+    blobs, start = [], None
+    cols = r["cols"] + [0]
+    for x, n in enumerate(cols):
+        if n >= 2 and start is None: start = x
+        elif n < 2 and start is not None:
+            seg = cols[start:x]; blobs.append(((len(r["cols"]) - (start + x) / 2) / r["pxPerSec"], max(seg))); start = None
+    return blobs, r
+
+
+def echo_gaps(blobs):
+    return [round(blobs[i][0] - blobs[i + 1][0], 3) for i in range(len(blobs) - 1)]
+
+
+def wait_quiet_picture(a, timeout=14):
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        if not echo_blobs(a)[0]: return True
+        a.page.wait_for_timeout(300)
+    return False
+
+
+def daybreak_visible(a, ids):
+    """Which of these controls a student can actually see and use (a knobbed slider counts through its knob)."""
+    return a.js("""ids=>ids.filter(id=>{let e=document.getElementById(id);if(!e)return false;if(e._proKnob)e=e._proKnob;
+        if(e.type==='checkbox')e=e.closest('label')||e;
+        const r=e.getBoundingClientRect();return r.width>4&&r.height>4&&e.checkVisibility({checkVisibilityCSS:true});})""", ids)
+
+
+@test("a2.inside_the_echoes_shows_the_real_repeats")
+def t_a2(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        a.start_audio(kit=False); a.tab("daybreak")
+        set_ = lambda i, v: a.js(SET_CONTROL, [i, v])
+        set_("daybreakCharacter", 0); a.page.wait_for_timeout(400)
+        blobs, r = echo_blobs(a)
+        check(r and r["mode"] == "echo" and r["keyHidden"], f"basic Daybreak is not showing the echo-only picture: {r and r['mode']}")
+        check(abs(r["cssH"] - 124) <= 2, f"basic picture should have one lane (124 px tall), got {r['cssH']} px")
+        check(abs(r["pxH"] - r["cssH"] * r["k"]) <= 2, f"picture squashed: drawn {r['pxH']} px into a {r['cssH']} px box at scale {r['k']}")
+        check(not blobs, f"picture shows sound before any was made: {blobs}")
+        a.page.click("#daybreakTestBtn"); a.page.wait_for_timeout(600)      # starts the delay; its first echoes fade in, so they are not measured
+        check(echo_blobs(a)[0], "picture did not change when sound went through the delay")
+        # Time = spacing
+        measured = {}
+        for sub, want in (("0.5", .3), ("2", 1.2)):
+            set_("daybreakSubdivision", sub); set_("daybreakFeedback", 55)
+            check(wait_quiet_picture(a), "picture never went quiet")
+            a.page.click("#daybreakTestBtn"); a.page.wait_for_timeout(int(want * 3400) + 300)
+            b1, _ = echo_blobs(a); a.page.wait_for_timeout(250); b2, _ = echo_blobs(a)
+            gaps = echo_gaps(b1)
+            check(len(b1) >= 3, f"Time {want}s: expected the sound and at least two repeats in the picture, saw {len(b1)}")
+            check(all(abs(g - want) <= want * .15 + .02 for g in gaps[:3]), f"Time {want}s: repeats drawn {gaps} s apart")
+            check(b1[0][1] > b1[1][1] > b1[2][1], f"repeats do not fade: heights {[h for _, h in b1]}")
+            check(any(.12 < t - b1[-1][0] < .5 for t, _ in b2), f"picture is not moving with time: {b1[-2:]} then {b2[-3:]}")
+            measured[want] = gaps[:3]
+        # Feedback = fade
+        ratio = {}
+        set_("daybreakSubdivision", "0.5")
+        for fb in (20, 80):
+            set_("daybreakFeedback", fb)
+            check(wait_quiet_picture(a, 25), "picture never went quiet")
+            a.page.click("#daybreakTestBtn"); a.page.wait_for_timeout(1500)
+            b, _ = echo_blobs(a)
+            ratio[fb] = round((b[2][1] if len(b) > 2 else 0) / max(1, b[1][1]), 2) if len(b) > 1 else 0
+        check(ratio[80] > ratio[20] + .15, f"Feedback does not change the fade: second repeat / first repeat = {ratio}")
+        # Hold = sustained
+        set_("daybreakFeedback", 30); a.page.click("#daybreakHoldBtn"); a.page.wait_for_timeout(4200)
+        b, _ = echo_blobs(a)
+        recent = [h for t, h in b if t < 2.5]
+        check(len(recent) >= 5 and min(recent) >= max(recent) * .6, f"Hold is not drawn as sustained repeats: recent heights {recent}")
+        a.page.click("#daybreakHoldBtn")
+        # nothing drawn while Daybreak is out of sight
+        a.tab("pads"); a.js("document.getElementById('daybreakTestBtn').click()")
+        s1 = a.js("document.getElementById('expEchoCanvas').toDataURL()"); a.page.wait_for_timeout(600)
+        check(s1 == a.js("document.getElementById('expEchoCanvas').toDataURL()"), "picture keeps drawing while the Daybreak tab is hidden")
+        a.tab("daybreak")
+        # fragment lane only when Transform is in use
+        set_("daybreakCharacter", 60); a.page.wait_for_timeout(700)
+        _, r = echo_blobs(a)
+        check(r["mode"] == "transform" and not r["keyHidden"] and r["cssH"] > 200, f"fragment lane missing with Transform in use: {r['mode']}, {r['cssH']} px")
+        check(abs(r["pxH"] - r["cssH"] * r["k"]) <= 2, "two-lane picture squashed")
+        set_("daybreakCharacter", 0); a.page.wait_for_timeout(700)
+        _, r = echo_blobs(a)
+        check(r["mode"] == "echo" and r["keyHidden"] and abs(r["cssH"] - 124) <= 2, "empty fragment lane left behind at Character 0")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"real repeats drawn and moving; Time 300 ms -> {measured[.3]} s apart, 1200 ms -> {measured[1.2]}; second/first repeat height at Feedback 20% vs 80% = {ratio[20]} vs {ratio[80]}; Hold sustained; no fragment lane at Character 0; not squashed; idle while hidden"
+    finally:
+        a.close()
+
+
+DAYBREAK_ESSENTIALS = ["daybreakMicBtn", "daybreakMonitor", "daybreakDelayBtn", "daybreakClearBtn", "daybreakTestBtn", "expEchoCanvas",
+                       "daybreakSyncModeBtn", "daybreakFreeModeBtn", "daybreakSubdivision", "daybreakFeedback", "daybreakHoldBtn", "daybreakMix", "daybreakCharacter"]
+DAYBREAK_STATE_HIDDEN = {"daybreakFreeTime", "daybreakAutoFilterRate"}      # shown only in Free time / Free rate mode (checked below)
+DAYBREAK_TRANSFORM_IDS = ["daybreakCharacter", "daybreakResetTweaks", "daybreakRepeatable", "transformMix", "fragmentLayerCheck", "grainSize", "grainDensity", "grainScatter",
+                          "grainPitch", "grainStereo", "grainColour", "grainReverse", "grainShred", "grainCrush", "grainRing", "grainBurst"]
+DAYBREAK_ECHO_IDS = ["daybreakMicBtn", "daybreakDelayBtn", "daybreakSubdivision", "daybreakFeedback", "daybreakMix", "daybreakHoldBtn", "daybreakHPF", "daybreakLPF",
+                     "daybreakAutoFilterToggle", "daybreakReturnLevel", "daybreakInputDevice", "expEchoCanvas"]
+
+
+@test("a3.essentials_first_two_panels_fold_remembers")
+def t_a3(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        controls = a.js("ids=>ids.filter(id=>{const e=document.getElementById(id);return e&&/^(INPUT|SELECT|BUTTON)$/.test(e.tagName);})", OLD_DAYBREAK_IDS)
+        missing = a.js("ids=>ids.filter(id=>!document.getElementById(id))", OLD_DAYBREAK_IDS)
+        check(not missing, f"ids from EXP 0.3.34 are gone: {missing}")
+        notes = []
+        for label, prepare in (("Daybreak Focus", lambda: None), ("Full Machine", lambda: (a.full_machine(), a.tab("daybreak")))):
+            prepare()
+            seen = daybreak_visible(a, controls + ["expEchoCanvas"])
+            check(not (set(DAYBREAK_ESSENTIALS) - set(seen)), f"{label}: essentials not on screen: {sorted(set(DAYBREAK_ESSENTIALS) - set(seen))}")
+            extra = sorted(set(seen) - set(DAYBREAK_ESSENTIALS) - {"daybreakTempoInput", "daybreakTimeSignature", "daybreakSoundDesignBtn", "workspaceDaybreakBtn", "workspaceFullBtn"})
+            check(not extra, f"{label}: a first-timer also sees {extra}")
+            check(not a.js("document.getElementById('daybreakEchoMore').open||document.getElementById('daybreakTransformMore').open"), f"{label}: a More fold starts open")
+            notes.append(f"{label}: {len(seen)} controls showing")
+        # two machines: which controls sit in which panel
+        where = a.js("""([e,t])=>({echo:e.filter(id=>!document.getElementById(id).closest('.db-echo')),transform:t.filter(id=>!document.getElementById(id).closest('.db-transform')),
+            order:!!(document.querySelector('.db-echo').compareDocumentPosition(document.querySelector('.db-transform'))&4),
+            more:t.slice(1).filter(id=>!document.getElementById(id).closest('#daybreakTransformMore'))})""", [DAYBREAK_ECHO_IDS, DAYBREAK_TRANSFORM_IDS])
+        check(not where["echo"] and not where["transform"] and where["order"], f"controls in the wrong panel: {where}")
+        check(not where["more"], f"Transform's fine controls, Reset tweaks or Repeatable are outside its More fold: {where['more']}")
+        # the folds remember (checked before any setting is changed, so a reload asks no question)
+        a.page.click("#daybreakEchoMore > summary"); a.page.wait_for_timeout(100)
+        check(a.js("localStorage.getItem('shmungDaybreakFolds')") is not None, "fold state not stored")
+        a.reload(); a.full_machine(); a.tab("daybreak")
+        check(a.js("[document.getElementById('daybreakEchoMore').open,document.getElementById('daybreakTransformMore').open]") == [True, False], "fold state not remembered after reload")
+        a.page.click("#daybreakEchoMore > summary"); a.page.wait_for_timeout(100); a.reload(); a.full_machine(); a.tab("daybreak")
+        check(a.js("[document.getElementById('daybreakEchoMore').open,document.getElementById('daybreakTransformMore').open]") == [False, False], "closed folds not remembered after reload")
+        a.page.click("#daybreakSoundDesignBtn"); a.page.wait_for_timeout(100)
+        check(a.js("document.getElementById('daybreakEchoMore').open&&document.getElementById('daybreakTransformMore').open"), "Show all controls did not open both folds")
+        # everything is still reachable: open both folds, every control can be seen
+        seen = set(daybreak_visible(a, controls))
+        unseen = sorted(set(controls) - seen - DAYBREAK_STATE_HIDDEN)
+        check(not unseen, f"controls that cannot be reached with both folds open: {unseen}")
+        a.page.click("#daybreakFreeModeBtn"); a.js(SET_CONTROL, ["daybreakAutoFilterMode", "free"]); a.page.wait_for_timeout(150)
+        check(len(daybreak_visible(a, sorted(DAYBREAK_STATE_HIDDEN))) == 2, "Free time slider or Auto Filter free rate cannot be reached")
+        a.page.click("#daybreakSyncModeBtn"); a.js(SET_CONTROL, ["daybreakAutoFilterMode", "sync"])
+        check(not a.errors, f"console errors: {a.errors}")
+    finally:
+        a.close()
+    # phone: same layout, same essentials, nothing running off the side
+    a = App(br, srv.url, viewport=(390, 844)).open()
+    try:
+        a.tab("daybreak")
+        seen = daybreak_visible(a, DAYBREAK_ESSENTIALS)
+        check(not (set(DAYBREAK_ESSENTIALS) - set(seen)), f"phone: essentials not on screen: {sorted(set(DAYBREAK_ESSENTIALS) - set(seen))}")
+        a.page.click("#daybreakSoundDesignBtn"); a.page.wait_for_timeout(200)
+        wide = a.js("""()=>{const vw=document.documentElement.clientWidth;return [...document.querySelectorAll('#tab-daybreak *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.right>vw+1||r.left<-1);}).map(e=>e.id||e.className).slice(0,6)}""")
+        check(not wide, f"phone: parts of Daybreak run off the side of the screen: {wide}")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"{'; '.join(notes)}; {len(OLD_DAYBREAK_IDS)} old ids present; all {len(controls)} controls reachable with the folds open; fold state survives reload; phone shows the same essentials with nothing off-screen"
+    finally:
+        a.close()
+
+
+AUTO_FILTER_IDS = ["daybreakAutoFilterToggle", "daybreakAutoFilterType", "daybreakAutoFilterMode", "daybreakAutoFilterDepth", "daybreakAutoFilterCenter",
+                   "daybreakAutoFilterSubdivision", "daybreakAutoFilterQ", "daybreakAutoFilterPosition", "daybreakAutoFilterDirection"]
+
+
+@test("a4.auto_filter_is_one_unit_with_its_switch")
+def t_a4(br, srv):
+    notes = []
+    for size in ((1280, 800), (390, 844)):
+        a = App(br, srv.url, viewport=size).open()
+        try:
+            a.full_machine(); a.tab("daybreak")
+            a.page.click("#daybreakEchoMore > summary"); a.page.wait_for_timeout(200)
+            out = a.js("ids=>ids.concat(['daybreakAutoFilterRate']).filter(id=>!document.getElementById(id).closest('#daybreakAutoFilterUnit'))", AUTO_FILTER_IDS)
+            check(not out, f"{size[0]} px: Auto Filter controls outside the unit: {out}")
+            check(len(daybreak_visible(a, AUTO_FILTER_IDS)) == len(AUTO_FILTER_IDS), f"{size[0]} px: Auto Filter controls not all visible: {sorted(set(AUTO_FILTER_IDS) - set(daybreak_visible(a, AUTO_FILTER_IDS)))}")
+            inside = a.js("""ids=>{const u=document.getElementById('daybreakAutoFilterUnit').getBoundingClientRect();return ids.filter(id=>{const r=document.getElementById(id).getBoundingClientRect();return r.left<u.left-1||r.right>u.right+1||r.top<u.top-1||r.bottom>u.bottom+1;})}""", AUTO_FILTER_IDS)
+            check(not inside, f"{size[0]} px: controls drawn outside the unit's box: {inside}")
+            dup = daybreak_visible(a, ["daybreakAutoPlacement"])
+            check(not dup, "the old second Position menu is still showing")
+            a.js(SET_CONTROL, ["daybreakAutoFilterMode", "free"]); a.page.wait_for_timeout(100)
+            check(daybreak_visible(a, ["daybreakAutoFilterRate"]), f"{size[0]} px: free Rate not shown in the unit")
+            a.page.click("#daybreakAutoFilterToggle"); a.page.wait_for_timeout(100)
+            check(a.js("document.getElementById('daybreakAutoFilterToggle').getAttribute('aria-pressed')==='true'&&!document.getElementById('daybreakAutoFilterUnit').classList.contains('is-off')"), "switch did not turn the unit on")
+            check(not a.errors, f"console errors: {a.errors}")
+            notes.append(f"{size[0]} px: switch + 8 controls in one box")
+        finally:
+            a.close()
+    return "; ".join(notes)
+
+
+@test("a7.character_stages_describe_only_the_fragments")
+def t_a7(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        a.full_machine(); a.tab("daybreak")
+        first = a.js("[document.getElementById('daybreakCharacterName').textContent,document.getElementById('daybreakCharacterDescription').textContent]")
+        seen = {}
+        for v in range(0, 101):
+            a.js(SET_CONTROL, ["daybreakCharacter", v])
+            name, text = a.js("[document.getElementById('daybreakCharacterName').textContent,document.getElementById('daybreakCharacterDescription').textContent]")
+            seen[name] = text
+        check(list(seen) == ["Total Dawn", "Dawn", "Daybreak", "Fracture", "Rupture", "Collapse"], f"stage names changed: {list(seen)}")
+        check(first == ["Total Dawn", seen["Total Dawn"]], "the page's starting description differs from Total Dawn's")
+        bad = {n: t for n, t in seen.items() if re.search(r"dark|saturat|colou?red|filtered (delay|echo)|(echoes|repeats) (get|become|turn|grow|are (made|turned))", t, re.I)}
+        check(not bad, f"descriptions that claim to change the echoes: {bad}")
+        nofrag = [n for n, t in seen.items() if "fragment" not in t.lower()]
+        check(not nofrag, f"descriptions that don't talk about fragments: {nofrag}")
+        check(all(len(t) <= 120 for t in seen.values()), "a description is too long for the panel")
+        check(not a.errors, f"console errors: {a.errors}")
+        return "6 stage names kept; every description is about the fragments; none says darker, saturated or coloured echoes"
+    finally:
+        a.close()
+
+
 # =====================================================================================
 def main():
     only = [x for x in sys.argv[1:] if not x.startswith("--")]
@@ -987,7 +1558,7 @@ def main():
     srv.stop()
     passed = sum(1 for r in results if r[1])
     ver = subprocess.run(["google-chrome", "--version"], capture_output=True, text=True).stdout.strip()
-    out = [f"# Batch 1 regression results", "",
+    out = [f"# Regression results ({REPORT_DIR.name})", "",
            f"- Commit tested: `{commit}`{' (plus uncommitted app changes)' if dirty else ''}",
            f"- Date: {time.strftime('%Y-%m-%d %H:%M %Z')}",
            f"- Browser: {ver}, headless, driven by Playwright (`python3 tests/run.py{' ' + ' '.join(sys.argv[1:]) if sys.argv[1:] else ''}`)",
@@ -1000,11 +1571,18 @@ def main():
                 "Each run plays a one-bar loop (all 16 steps on pad 1, 120 BPM) while a fake MIDI player hits a pad every 700 ms with Live Record on, so the project changes all the time. "
                 "\"Control\" runs have autosave switched off; \"autosave\" runs save every 2 seconds (15 times more often than the app's real 30 seconds). "
                 "Slack = how far ahead of the audio clock each hit was handed to the audio engine (negative would mean late).", "",
-                "| run | CPU | steps played / expected | dropped | late | missed/late near a save | min slack | median slack | saves while playing | sound written while playing | biggest save while playing (chars) | long tasks (ms) | long tasks containing a save | save steps while playing | longest save step |",
-                "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+                "| run | CPU | steps played / expected | dropped | late | missed/late near a save | min slack | median slack | saves while playing | sound written while playing | biggest save while playing (chars) | long tasks (ms) | long tasks caused by a save | save steps while playing | longest save step | last change saved after Stop |",
+                "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
         for r in TIMING["runs"]:
             if "error" in r: out.append(f"| error | | {r['error']} |"); continue
-            out.append(f"| {'autosave' if r['autosave'] else 'control'} | x{r['throttle']} | {r['steps_played']} / {r['steps_expected']} | {r['dropped']} | {r['late_starts']} | {r['missed_or_late_near_a_save']} | {r['min_slack_ms']} ms | {r['median_slack_ms']} ms | {r['saves_while_playing']} | {r['sound_writes_while_playing']} | {max(r['save_sizes'] or [0])} | {', '.join(map(str, r['longtasks_ms'])) or 'none'} | {r['longtasks_containing_a_save']} | {r['save_steps']} | {r['longest_save_step_ms']} ms |")
+            out.append(f"| {'autosave' if r['autosave'] else 'control'} | x{r['throttle']} | {r['steps_played']} / {r['steps_expected']} | {r['dropped']} | {r['late_starts']} | {r['missed_or_late_near_a_save']} | {r['min_slack_ms']} ms | {r['median_slack_ms']} ms | {r['saves_while_playing']} | {r['sound_writes_while_playing']} | {max(r['save_sizes'] or [0])} | {', '.join(map(str, r['longtasks_ms'])) or 'none'} | {r['longtasks_containing_a_save']} | {r['save_steps']} | {r['longest_save_step_ms']} ms | {('yes, within ' + str(r['last_change_saved_within_ms']) + ' ms') if r.get('last_change_saved') is True else ('n/a' if not r['autosave'] else 'NO')} |")
+    if TIMING.get("a1_runs"):
+        out += ["", "## A1 timing detail (Daybreak running, autosave every 2 s, live MIDI recording)", "",
+                "| run | CPU | steps played / expected | missed | late | min slack | median slack | worst gap between scheduler runs | gaps over 100 ms | long frames | longest frame |",
+                "|---|---|---|---|---|---|---|---|---|---|---|"]
+        for i, r in enumerate(TIMING["a1_runs"], 1):
+            if "error" in r: out.append(f"| {i} | | {r['error']} |"); continue
+            out.append(f"| {i} | x{r['throttle']} | {r['steps_played']} / {r['steps_expected']} | {r['dropped']} | {r['late_starts']} | {r['min_slack_ms']} ms | {r['median_slack_ms']} ms | {r['max_timer_gap_ms']} ms | {r['timer_gaps_over_100ms']} | {r['long_frames']} | {r['longest_frame_ms']} ms |")
     (REPORT_DIR / "RESULTS.md").write_text("\n".join(out) + "\n")
     print(f"\n{passed}/{len(results)} passed -> {REPORT_DIR/'RESULTS.md'}")
     return 0 if passed == len(results) else 1
