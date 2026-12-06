@@ -28,6 +28,14 @@ Newest at the bottom. Justin's words are quoted exactly. Open questions stay ope
 ### Evidence for Q1 (6 Dec 2026, from Netlify's own records)
 The Netlify site `the-shmung-machine` is still serving a manual drag-and-drop upload from 12 Nov 2026 (EXP 0.3.13.1). It is not linked to the repo, and that upload carried no header rules, so the low-latency settings in `netlify.toml` are not in effect there. GitHub Pages serves the current EXP 0.3.33.
 
+| Q2 | 7 Dec 2026 | Phone glitch (EXP 0.3.34): on Justin's iPhone, with a synth pattern playing, switching pages or dragging a filter pad makes the audio stutter and drag "as if it is loading". Claude could not reproduce it in desktop Chrome (no dropouts, even limited to one processor core) and found where the load comes from (see "Phone glitch evidence"). Framework sent; waiting on: (a) a slightly bigger audio buffer on phones only, yes/no; (b) fix now, ahead of batch 2, or as part of it. | OPEN |
+
+### Phone glitch evidence (7 Dec 2026, self-check, desktop Chrome, not an iPhone)
+- Dropouts counted with Chrome's playback stats: 0 in every case (stopped, synth playing, synth + switching pages, synth + synth filter pad, synth + effects filter pad), also with Chrome held to one processor core. The page never froze for more than 50 ms.
+- Load on the sound engine: each sequenced synth note builds a new voice of 3 oscillators (one is the wobble, which runs even when wobble depth is 0); about 7 voices overlap at 120 bpm sixteenths. The effects chain keeps processing at zero mix, including 4× oversampled distortion.
+- Load on the screen: dragging the effects filter pad redraws every knob on the page on each move (most of the drawing work in that test). Switching pages re-measures the panels.
+- The audio is opened with the smallest buffer ("interactive"), so a phone has no slack when the screen work spikes.
+
 ## Findings to report, not fix (noticed during setup)
 - The page's search description says "EXP 0.3.13.1" while the app says EXP 0.3.33 Looks.
 - `preview/` is a full, identical copy of the app.
