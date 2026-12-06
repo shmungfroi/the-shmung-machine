@@ -106,3 +106,30 @@ Family design checker (`check_design.py --lab shmung`): 25 PASS, 2 FAIL, 12 WARN
 - Built and self-checked by one Claude Fable 5.2 agent. No other model or agent was used.
 - Run: the regression suite in Chrome (headless, Playwright), the family design checker, and screenshots read by the same agent.
 - Not run: an independent check; any real-device test.
+
+## Fixes after check (6 Dec 2026, decision D13)
+
+Built by a Fable agent (self-check only; no independent check has been run on these fixes). Version stays EXP 0.3.35 Daybreak. Nothing else was changed.
+
+| # | Should item | What changed | Result |
+|---|---|---|---|
+| 1 | Guide said "lower Repeats" | Troubleshooting → Squealing feedback now says "lower **Feedback** or **Echo level**" | PASS (read in the page) |
+| 2 | "Character cuts the echoes" | Transform's line under the title and the Guide now say "Character cuts **your sound** into fragments and plays them back" | PASS (read in the page; test `a7` still passes) |
+| 3 | Fragments faint in dark Looks | On a dark picture the fragment shapes are drawn fuller and a little taller, and old ones fade less far. Same Look colours, no glow. Light Looks are untouched. | PASS by eye in Garden and Storm (shot 1) |
+| 4 | Phone Character scale had empty ticks | All five stage names show at 390 px. Collapse's stretch is too narrow for its name, so its tick runs longer and the name sits one row down. | PASS by eye (shot 2) |
+| 5 | Two tests cried wolf | See below | PASS, suite run twice (RESULTS.md) |
+| 6 | Label style | Daybreak's labels are back in the app's small capitals, the same as every other tab, including the Character scale. Panel titles, "More" and the row names (Repeat tone, Space, Auto Filter…) are headings, not labels, and stay as they were. | PASS by eye (shot 3) |
+
+**The two tests, and what they still protect**
+
+- `b3.timing…` used to demand a fresh save after every Stop. It now makes one known change just before Stop and requires that change to be in the newest save. So "nothing is left unsaved after Stop" is checked directly, and a save that finished a moment before Stop no longer counts as a failure.
+- `b3.timing…` used to fail if any slow moment overlapped a save step. It now blames saving only when the save steps inside that slow moment took 25 ms or more, and adds a new rule that no single save step may take 50 ms.
+- `a1.queued…` no longer counts a hit due in the first 20 ms after Stop as "still sounding" (Stop fades over 10 ms and cuts at 18 ms). Those hits must still be cut with the fade, which is a new check. Every hit due later than 20 ms must be silenced before it starts, as before.
+- Unchanged: 0 missed and 0 late hits, at normal speed and 4× slowdown.
+
+**Screenshots** (`fix-shots/`): `1-fragments-dark-looks-garden-storm.png`, `2-phone-character-scale-390.png`, `3-daybreak-labels-1280.png`.
+
+**Not checked:** the other dark Looks (Studio, Dark, Ember, Regal, Neon) were not opened; brightness is decided from how dark each Look's picture is, so they should follow. No real phone. Family design checker unchanged: 25 PASS, 2 FAIL, 12 WARN (the same two old FAILs).
+
+**Side effect of going back to small capitals:** labels inside Daybreak are 10.5 px again (the family design skill asks for 12 px). That is the app's existing style on every tab, as decided in D13.
+

@@ -445,9 +445,24 @@ def timing_run(br, srv, autosave, throttle, seconds, daybreak=False):
         idle = a.js("window.__T.idle")[i0:]
         gaps = a.js("window.__T.tickGaps")[g0:]
         loaf = a.js("window.__T.loaf")[f0:]
+        # one last, known change just before Stop (pad 8, step 4): after Stop the saved project must contain it
+        last_saved, saved_after_ms = None, None
+        if autosave:
+            a.js("()=>document.querySelector(\".seq-step[data-pad='7'][data-step='3']\").click()")
+            if not a.step(7, 3): last_saved = "the test's last change did not register"
         a.stop()
         if throttle > 1: cdp.send("Emulation.setCPUThrottlingRate", {"rate": 1})
         a.page.wait_for_timeout(1500)
+        if autosave and last_saved is None:
+            # "saved" means the newest save holds the change, whether it was written just before Stop or after it
+            last_saved, t_wait = False, time.time()
+            while time.time() - t_wait < 6:
+                keys = [p[0] for p in a.js("window.__T.puts") if p[0].startswith("autosave:")]
+                rec = a.idb(keys[-1]) if keys else None
+                row = (rec or {}).get("pattern") or []
+                if len(row) > 7 and len(row[7]) > 3 and row[7][3]:
+                    last_saved, saved_after_ms = True, round(1500 + (time.time() - t_wait) * 1000); break
+                a.page.wait_for_timeout(250)
         puts_after = a.js("window.__T.puts")[p0 + len(puts):]
         errors = list(a.errors)
     finally:
@@ -488,8 +503,12 @@ def timing_run(br, srv, autosave, throttle, seconds, daybreak=False):
         # and did any long main-thread task contain a save write?
         "missed_or_late_near_a_save": sum(1 for t in missing + [l[0] for l in late]
                                           if any(t - 0.25 <= p[2] <= t + 0.01 for p in puts)),
-        "longtasks_containing_a_save": sum(1 for l in longtasks if any(l[0] - 1 <= p[1] <= l[0] + l[1] + 1 for p in puts)
-                                           or any(l[0] - 1 <= i[0] <= l[0] + l[1] + 1 for i in idle)),
+        # a long task is blamed on saving only when the save steps inside it took 25 ms or more of it
+        # (a slow screen redraw that merely overlaps a 3 ms save step is not a save problem)
+        "longtasks_containing_a_save": sum(1 for l in longtasks if save_ms_inside(l, idle) >= 25),
+        "longtasks_overlapping_a_save": sum(1 for l in longtasks if any(l[0] - 1 <= p[1] <= l[0] + l[1] + 1 for p in puts)
+                                            or any(l[0] - 1 <= i[0] <= l[0] + l[1] + 1 for i in idle)),
+        "last_change_saved": last_saved, "last_change_saved_within_ms": saved_after_ms,
         "save_steps": len(idle), "longest_save_step_ms": round(max([i[1] for i in idle] or [0]), 2),
         "max_timer_gap_ms": round(max([g[1] for g in gaps] or [0]), 1), "timer_gaps_over_100ms": sum(1 for g in gaps if g[1] > 100),
         "long_frames": len(loaf), "longest_frame_ms": round(max([f[1] for f in loaf] or [0]), 1),
@@ -498,6 +517,12 @@ def timing_run(br, srv, autosave, throttle, seconds, daybreak=False):
         "storage_write_times": [[p[0][:12], round(p[2], 3)] for p in puts],
         "longtask_times": [[round(wall_to_ctx(l[0]), 3), round(l[1], 1)] for l in longtasks],
     }
+
+
+def save_ms_inside(longtask, idle):
+    """Milliseconds of save steps that fall inside one long main-thread task."""
+    a, b = longtask[0], longtask[0] + longtask[1]
+    return sum(max(0, min(b, i[0] + i[1]) - max(a, i[0])) for i in idle)
 
 
 TIMING = {}
@@ -524,9 +549,12 @@ def t_b3_timing(br, srv):
         check(r["saves_while_playing"] >= 3, f"only {r['saves_while_playing']} saves while playing (x{x})")
         check(r["sound_writes_while_playing"] == 0, "sound was written while playing")
         check(max(r["save_sizes"] or [0]) < 200000, f"a save while playing was {max(r['save_sizes'])} characters (not light)")
-        check(r["saves_after_stop"] >= 1, "no full save after stop")
+        # the requirement is that nothing is left unsaved after Stop: a change made just before Stop must be in the newest save.
+        # (A save that finished just before Stop with nothing new since is fine; the old check wrongly demanded another one.)
+        check(r["last_change_saved"] is True, f"x{x}: a change made just before Stop was not saved within 7.5 s of Stop ({r['last_change_saved']})")
         check(r["missed_or_late_near_a_save"] == 0, f"x{x}: {r['missed_or_late_near_a_save']} missed/late steps had a save in their scheduling window")
-        check(r["longtasks_containing_a_save"] == 0, f"x{x}: {r['longtasks_containing_a_save']} long main-thread tasks contained a save")
+        check(r["longtasks_containing_a_save"] == 0, f"x{x}: {r['longtasks_containing_a_save']} long main-thread tasks were caused by a save (25 ms or more of save steps inside)")
+        check(r["longest_save_step_ms"] < 50, f"x{x}: a save step took {r['longest_save_step_ms']} ms (must stay under 50)")
         if x == 1:   # normal speed: nothing may go wrong at all
             check(r["dropped"] == 0 and r["late_starts"] == 0, f"x1: {r['dropped']} dropped / {r['late_starts']} late with autosave")
     ctrl = [r for r in runs if not r["autosave"] and r["throttle"] == 4]
@@ -600,7 +628,7 @@ def t_a1_queue(br, srv):
         # 2) Stop: every hit queued for after the Stop is stopped before it starts (pad 3 on every step, 160 BPM)
         for st in range(16): a.click_step(2, st)
         a.set_tempo(160)
-        after = []
+        after, in_fade = [], []
         for wait in (900, 1130, 1370):
             n2 = len(a.js("window.__T.starts")); s2 = len(a.js("window.__T.stops"))
             a.play(); a.page.wait_for_timeout(wait)
@@ -609,10 +637,16 @@ def t_a1_queue(br, srv):
             st_ = a.js("window.__T.starts")[n2:]; sp_ = a.js("window.__T.stops")[s2:]
             stopped = {}
             for sid, sw, when, now in sp_: stopped.setdefault(sid, []).append(max(when, now))
-            after += [(s, stopped.get(s[4], [])) for s in st_ if s[0] > s[1] + 0.001 and s[0] > stop_at + 0.005]
+            # Stop fades everything over 10 ms and cuts it at 18 ms. A hit due in the first 20 ms after the press can start
+            # inside that fade (at most a silent or 4 ms faded tick), so it is not "still sounding"; it must still be cut with the rest.
+            queued = [(s, stopped.get(s[4], [])) for s in st_ if s[0] > s[1] + 0.001 and s[0] > stop_at + 0.005]
+            after += [(s, t) for s, t in queued if s[0] > stop_at + 0.020]
+            in_fade += [(s, t, stop_at) for s, t in queued if s[0] <= stop_at + 0.020]
         sounding = [s for s, t in after if not any(x <= s[0] + 1e-4 for x in t)]
+        uncut = [s for s, t, at in in_fade if not any(x <= at + 0.060 for x in t)]
         check(len(after) >= 3, f"only {len(after)} hits were queued at Stop")
         check(not sounding, f"{len(sounding)} of {len(after)} hits queued after Stop still sound")
+        check(not uncut, f"{len(uncut)} of {len(in_fade)} hits due within 20 ms of Stop were not cut with the fade")
         # 3) Tempo change while playing: no hit doubled
         n1 = len(a.js("window.__T.starts")); s1 = len(a.js("window.__T.stops"))
         a.play(); a.page.wait_for_timeout(700)
@@ -1536,11 +1570,11 @@ def main():
                 "Each run plays a one-bar loop (all 16 steps on pad 1, 120 BPM) while a fake MIDI player hits a pad every 700 ms with Live Record on, so the project changes all the time. "
                 "\"Control\" runs have autosave switched off; \"autosave\" runs save every 2 seconds (15 times more often than the app's real 30 seconds). "
                 "Slack = how far ahead of the audio clock each hit was handed to the audio engine (negative would mean late).", "",
-                "| run | CPU | steps played / expected | dropped | late | missed/late near a save | min slack | median slack | saves while playing | sound written while playing | biggest save while playing (chars) | long tasks (ms) | long tasks containing a save | save steps while playing | longest save step |",
-                "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+                "| run | CPU | steps played / expected | dropped | late | missed/late near a save | min slack | median slack | saves while playing | sound written while playing | biggest save while playing (chars) | long tasks (ms) | long tasks caused by a save | save steps while playing | longest save step | last change saved after Stop |",
+                "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
         for r in TIMING["runs"]:
             if "error" in r: out.append(f"| error | | {r['error']} |"); continue
-            out.append(f"| {'autosave' if r['autosave'] else 'control'} | x{r['throttle']} | {r['steps_played']} / {r['steps_expected']} | {r['dropped']} | {r['late_starts']} | {r['missed_or_late_near_a_save']} | {r['min_slack_ms']} ms | {r['median_slack_ms']} ms | {r['saves_while_playing']} | {r['sound_writes_while_playing']} | {max(r['save_sizes'] or [0])} | {', '.join(map(str, r['longtasks_ms'])) or 'none'} | {r['longtasks_containing_a_save']} | {r['save_steps']} | {r['longest_save_step_ms']} ms |")
+            out.append(f"| {'autosave' if r['autosave'] else 'control'} | x{r['throttle']} | {r['steps_played']} / {r['steps_expected']} | {r['dropped']} | {r['late_starts']} | {r['missed_or_late_near_a_save']} | {r['min_slack_ms']} ms | {r['median_slack_ms']} ms | {r['saves_while_playing']} | {r['sound_writes_while_playing']} | {max(r['save_sizes'] or [0])} | {', '.join(map(str, r['longtasks_ms'])) or 'none'} | {r['longtasks_containing_a_save']} | {r['save_steps']} | {r['longest_save_step_ms']} ms | {('yes, within ' + str(r['last_change_saved_within_ms']) + ' ms') if r.get('last_change_saved') is True else ('n/a' if not r['autosave'] else 'NO')} |")
     if TIMING.get("a1_runs"):
         out += ["", "## A1 timing detail (Daybreak running, autosave every 2 s, live MIDI recording)", "",
                 "| run | CPU | steps played / expected | missed | late | min slack | median slack | worst gap between scheduler runs | gaps over 100 ms | long frames | longest frame |",

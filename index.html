@@ -4414,21 +4414,12 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
 :root:root #tab-daybreak .db-title{margin:0!important;font-size:22px!important;line-height:1.1!important;font-weight:500;letter-spacing:.01em;color:var(--s-strong,var(--ink))}
 :root[data-theme="garden"]:root #tab-daybreak .db-title{font-family:"G Poiret",serif!important;font-weight:400!important;font-size:25px!important;letter-spacing:.2em;text-transform:uppercase;color:#f0d48a}
 :root:root #tab-daybreak .db-sub{margin:0;font-size:13px;line-height:1.45;color:var(--db-quiet);flex:1 1 240px;max-width:86ch}
-:root:root #tab-daybreak .db-machine label,
-:root:root #tab-daybreak .db-machine label>span:first-child:not([id]),
-:root:root #tab-daybreak .db-machine [class*="label"]:not(.toggle-row),
-:root:root #tab-daybreak .daybreak-meter>span,
-:root:root #tab-daybreak .status-pill,
-:root:root #tab-daybreak .db-limit-led{text-transform:none!important;letter-spacing:0!important}
-:root:root #tab-daybreak .db-machine label{font-size:12.5px;font-weight:500;color:var(--db-quiet)}
-:root:root #tab-daybreak .daybreak-meter>span{font-size:12px;font-weight:500}
-:root:root #tab-daybreak .status-pill{font-size:12px!important;font-weight:500!important;padding:5px 10px!important}
-:root:root #tab-daybreak .db-limit-led{font:500 12px/1 inherit;font-family:inherit}
+/* labels keep the app's own label style (small capitals), the same as every other tab (D13) */
+:root:root #tab-daybreak .db-more-label{text-transform:none!important;letter-spacing:0!important}
 
 /* --- Echo: input + Start, then the picture, then the three --- */
 :root:root #tab-daybreak .daybreak-status-row{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:0}
 :root:root #tab-daybreak .daybreak-tempo-mirror{margin:0 6px 0 0}
-:root:root #tab-daybreak .daybreak-tempo-mirror label{font-size:12.5px;font-weight:500}
 :root:root #tab-daybreak .daybreak-action-row{display:grid!important;grid-template-columns:1.25fr .8fr 1.1fr .95fr .8fr!important;gap:8px!important;margin:0!important}
 :root:root #tab-daybreak .daybreak-action-row>*{grid-column:auto!important;width:100%;min-height:44px!important;margin:0}
 :root:root #tab-daybreak .daybreak-meter-bank{margin:12px 0 0!important}
@@ -4543,9 +4534,9 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
 :root:root #tab-daybreak .daybreak-character-control{display:grid!important;gap:8px;min-width:0;padding:0!important;border:0!important;background:none!important;font-size:12.5px;color:var(--db-quiet)}
 :root:root #tab-daybreak .daybreak-character-control input[type="range"]{width:100%!important;min-height:34px;margin:0}
 /* the scale under the slider is ruled where the stages really change (2.5, 18, 46, 72 and 91 of 100) */
-:root:root #tab-daybreak .daybreak-spectrum-labels{display:grid!important;grid-template-columns:18fr 28fr 26fr 19fr 9fr;width:100%!important;margin:0;font-size:12px!important;color:var(--db-quiet);text-transform:none;letter-spacing:0}
-:root:root #tab-daybreak .daybreak-spectrum-labels>span{min-width:0;padding:5px 0 0 6px;border-left:1px solid var(--s-line-strong,var(--line));white-space:nowrap;font-size:12px!important;font-weight:400!important;color:var(--db-quiet)!important}
-:root:root #tab-daybreak .daybreak-spectrum-labels>span:last-child{direction:rtl;text-align:right;padding:5px 6px 0 0;border-left:0;border-right:1px solid var(--s-line-strong,var(--line));overflow:visible;justify-self:end;width:max-content}
+:root:root #tab-daybreak .daybreak-spectrum-labels{display:grid!important;grid-template-columns:18fr 28fr 26fr 19fr 9fr;width:100%!important;margin:0;font-size:10.5px!important;color:var(--db-quiet);text-transform:uppercase;letter-spacing:.06em}
+:root:root #tab-daybreak .daybreak-spectrum-labels>span{min-width:0;padding:5px 0 0 6px;border-left:1px solid var(--s-line-strong,var(--line));white-space:nowrap;font-size:10.5px!important;font-weight:600!important;text-transform:uppercase!important;letter-spacing:.06em!important;border-radius:0!important;color:var(--db-quiet)!important}
+:root:root #tab-daybreak .daybreak-spectrum-labels>span:last-child{direction:rtl;text-align:right;padding:5px 6px 0 0;border-left:0;border-right:1px solid var(--s-line-strong,var(--line));overflow:visible;justify-self:stretch;width:auto}
 :root:root #tab-daybreak .daybreak-character-panel[data-stage="dawn"] .daybreak-spectrum-labels>span:nth-child(1),
 :root:root #tab-daybreak .daybreak-character-panel[data-stage="daybreak"] .daybreak-spectrum-labels>span:nth-child(2),
 :root:root #tab-daybreak .daybreak-character-panel[data-stage="fracture"] .daybreak-spectrum-labels>span:nth-child(3),
@@ -4644,8 +4635,10 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   :root:root #tab-daybreak .transform-mix-control{grid-template-columns:1fr auto}
   :root:root #tab-daybreak .transform-mix-control>input{grid-column:1/-1;width:100%}
   :root:root #tab-daybreak .transform-actions>*{flex:1 1 100%;min-height:44px}
-  :root:root #tab-daybreak .daybreak-spectrum-labels>span:nth-child(n+2):nth-child(-n+4){font-size:0!important}
-  :root:root #tab-daybreak .daybreak-character-panel .daybreak-spectrum-labels>span:nth-child(n+2):nth-child(-n+4){color:transparent!important}
+  /* all five stage names on a phone: Collapse's short stretch is too narrow for its name, so its tick runs longer and the name sits one row down */
+  :root:root #tab-daybreak .daybreak-spectrum-labels{align-items:start}
+  :root:root #tab-daybreak .daybreak-spectrum-labels>span{padding-left:5px;letter-spacing:.04em!important}
+  :root:root #tab-daybreak .daybreak-spectrum-labels>span:last-child{padding:22px 5px 0 0}
   :root:root #tab-daybreak .daybreak-character-control input[type="range"]{min-height:44px}
 }
 @media (prefers-reduced-motion:reduce){
@@ -5516,7 +5509,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
           <div class="db-machine-head">
             <div class="db-machine-name">
               <h3 id="dbTransformTitle" class="db-title">Transform</h3>
-              <p class="db-sub">Character cuts the echoes into fragments and plays them back. It sets every control in this panel.</p>
+              <p class="db-sub">Character cuts your sound into fragments and plays them back. It sets every control in this panel.</p>
             </div>
           </div>
           <div id="daybreakCharacterPanel" class="daybreak-character-panel" data-stage="dawn" aria-label="Daybreak character spectrum">
@@ -5651,7 +5644,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
             </dl>
             <h4>Transform <span class="sg-where">the second panel</span></h4>
             <dl>
-              <dt>Character</dt><dd>One slider that cuts the echoes into fragments and plays them back. It changes the fragments only; the echoes stay as the Echo panel makes them. <b>Total Dawn</b> has no fragments. <b>Dawn</b> plays a long, quiet fragment now and then. <b>Daybreak</b> brings more of them, shifting in pitch and drifting left and right. <b>Fracture</b> shortens them, plays some backwards and scatters them. <b>Rupture</b> fires short, gritty fragments in quick bursts. <b>Collapse</b> is as far as it goes.</dd>
+              <dt>Character</dt><dd>One slider that cuts your sound into fragments and plays them back. It changes the fragments only; the echoes stay as the Echo panel makes them. <b>Total Dawn</b> has no fragments. <b>Dawn</b> plays a long, quiet fragment now and then. <b>Daybreak</b> brings more of them, shifting in pitch and drifting left and right. <b>Fracture</b> shortens them, plays some backwards and scatters them. <b>Rupture</b> fires short, gritty fragments in quick bursts. <b>Collapse</b> is as far as it goes.</dd>
               <dt>More</dt><dd>For deep diving. Character sets every control here; move one and it becomes your tweak, which still rides along when Character moves. <b>Reset tweaks</b> hands them all back to Character. <b>Repeatable</b> makes the fragments come out the same each time the delay starts. The controls: <b>Transform mix</b>, <b>Fragment size</b>, <b>Activity</b>, <b>Scatter</b>, <b>Pitch variation</b>, <b>Stereo movement</b>, <b>Tape colour</b>, reverse fragments and <b>Freeze recent sound</b>, then the <b>Extreme behaviours</b>: Shred / stutter, Digital crush, Ring modulation and Burst multiplicity. The output limiter stays on throughout.</dd>
             </dl>
             <p class="sg-try"><b>Try this.</b> Time <b>Dotted 1/8</b>, Feedback around <b>50%</b>, then sing a phrase while you slowly raise Character to <b>Daybreak</b>.</p>
@@ -5875,7 +5868,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
           <div class="sg-body">
             <dl>
               <dt>No sound</dt><dd>Tap the page once, check the device volume, and check the <b>Master</b> fader and Mute on the Mixer. On an iPhone, if it's still silent, reload the page.</dd>
-              <dt>Squealing feedback</dt><dd>Put headphones on, switch <b>Monitor</b> off, lower <b>Repeats</b> or <b>Echo level</b>, then <b>Clear echoes</b>.</dd>
+              <dt>Squealing feedback</dt><dd>Put headphones on, switch <b>Monitor</b> off, lower <b>Feedback</b> or <b>Echo level</b>, then <b>Clear echoes</b>.</dd>
               <dt>Input won't connect</dt><dd>Allow the microphone when the browser asks. If you said no, allow it again in the browser's site settings, then tap <b>Refresh inputs</b>.</dd>
               <dt>It feels late</dt><dd>Bluetooth adds delay; wired headphones or an interface are tighter. <b>Latency details</b> on the Pads page shows a live measurement.</dd>
               <dt>Stuck notes or echoes</dt><dd><b>Release all</b> on the Synth, <b>Clear echoes</b> on Daybreak, <b>Stop</b> in the top bar.</dd>
@@ -8646,7 +8639,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
       const lum=text=>{const m=String(text).match(/[\d.]+/g)||[],unit=/color\(/.test(text)?1:255,c=m.slice(0,3).map(x=>{const u=Number(x)/unit;return u<=.03928?u/12.92:Math.pow((u+.055)/1.055,2.4);});return c.length<3?0:.2126*c[0]+.7152*c[1]+.0722*c[2];};
       const hexLum=hex=>lum(`${parseInt(hex.slice(1,3),16)} ${parseInt(hex.slice(3,5),16)} ${parseInt(hex.slice(5,7),16)}`),well=lum(getComputedStyle(canvas).backgroundColor),clear=hex=>{const a=hexLum(hex);return (Math.max(a,well)+.05)/(Math.min(a,well)+.05)>=3;};
       const ink=solid(v('--s-strong')||v('--ink')),mark=[solid(v('--gold')),solid(v('--module'))].find(clear)||ink;   // the marks take the Look's accent when it reads clearly on the picture
-      col={ink,muted:solid(v('--muted')),mark,fwd:solid(v('--c-blue')||v('--teal')),rev:solid(v('--c-violet')||v('--purple')),stut:solid(v('--c-orange')||v('--coral')),band:solid(v('--c-pink')||v('--coral')),warm:solid(v('--c-orange')||v('--coral')),font:getComputedStyle(document.body).fontFamily||'sans-serif'};};
+      col={ink,muted:solid(v('--muted')),mark,fwd:solid(v('--c-blue')||v('--teal')),rev:solid(v('--c-violet')||v('--purple')),stut:solid(v('--c-orange')||v('--coral')),band:solid(v('--c-pink')||v('--coral')),warm:solid(v('--c-orange')||v('--coral')),dark:well<.18,font:getComputedStyle(document.body).fontFamily||'sans-serif'};};
     const height=v=>{if(v<=0)return 0;const d=20*Math.log10(v);return d<=FLOOR_DB?0:Math.min(1,(d-FLOOR_DB)/-FLOOR_DB);};
     const drawTone=(db,ratio)=>{
       const c=$('expToneCanvas');if(!c)return;const w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
@@ -8736,11 +8729,11 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
         for(let n=first;n<expFragmentEvents.length;n++){
           const ev=expFragmentEvents[n],age=now-ev.when;if(age<-.02)continue;
           const dur=Math.max(.03,ev.duration),x0=right-age*pxSec,x1=Math.min(right,x0+dur*pxSec);if(x1<left)continue;
-          const y=mid-clamp(ev.pitch,-24,24)*pxSt,playing=age<=dur,fade=playing?1:Math.max(.16,1-(age-dur)/(span*.8)),colour=ev.stutter?col.stut:ev.band?col.band:ev.reverse?col.rev:col.fwd;
-          const env=ev.env||[],m=env.length||1,amp=7+11*(ev.level??.6),reps=ev.stutter?Math.max(1,Math.min(12,Math.round(1/Math.max(.08,ev.loopFrac||1)))):1,steps=Math.max(6,Math.min(28,Math.round((x1-x0)/3))),xa=Math.max(left,x0),ta=(xa-x0)/Math.max(1,x1-x0),ups=[];
+          const y=mid-clamp(ev.pitch,-24,24)*pxSt,playing=age<=dur,fade=playing?1:Math.max(col.dark?.56:.16,1-(age-dur)/(span*.8)),colour=ev.stutter?col.stut:ev.band?col.band:ev.reverse?col.rev:col.fwd;
+          const env=ev.env||[],m=env.length||1,amp=(col.dark?9:7)+11*(ev.level??.6),reps=ev.stutter?Math.max(1,Math.min(12,Math.round(1/Math.max(.08,ev.loopFrac||1)))):1,steps=Math.max(6,Math.min(28,Math.round((x1-x0)/3))),xa=Math.max(left,x0),ta=(xa-x0)/Math.max(1,x1-x0),ups=[];
           for(let s=0;s<=steps;s++){const t=ta+(1-ta)*s/steps;let e;if(ev.stutter){const local=(t*reps)%1;e=(env[Math.min(m-1,Math.floor(local*(ev.loopFrac||1)*m))]||0)*(1-.5*local);}else e=env[Math.min(m-1,Math.floor(t*m))]||0;ups.push(Math.max(.22,e)*amp*Math.min(1,t*14,(1-t)*14+.15));}
           g.beginPath();g.moveTo(xa,y);for(let s=0;s<=steps;s++)g.lineTo(xa+(x1-xa)*s/steps,y-ups[s]);for(let s=steps;s>=0;s--)g.lineTo(xa+(x1-xa)*s/steps,y+ups[s]);g.closePath();
-          g.fillStyle=colour;g.globalAlpha=(playing?.78:.4)*fade;g.fill();
+          g.fillStyle=colour;g.globalAlpha=(playing?(col.dark?.96:.78):(col.dark?.74:.4))*fade;g.fill();   // a dark picture needs more of the same Look colour to read
         }
       }
       g.globalAlpha=1;
