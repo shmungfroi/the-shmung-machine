@@ -1,0 +1,25 @@
+PASS  smoke.load_no_console_errors  (2s)  page loaded with no console errors
+PASS  smoke.every_tab_opens  (3s)  opened daybreak, pads, keyboard, synth, sequencer, mixer, effects, guide
+PASS  smoke.pads_trigger  (5s)  4 pad sounds started
+PASS  smoke.sequencer_plays_and_stops  (9s)  3 scheduled hits while playing; silent after stop
+PASS  smoke.save_reload_restore  (9s)  named save reopened after reload; pattern and 16 pad sounds back
+PASS  smoke.project_file_round_trip  (8s)  downloaded project file loads back with the same pattern and sounds
+PASS  b1.live_hits_mark_changed_and_space_stop_saves  (10s)  1 autosave(s) after space-bar stop, holding 4 live hits; restore offered after reload
+PASS  b1.audio_capture_marks_changed  (7s)  captured sample marks the project changed (unsaved-work warning armed)
+PASS  b2.open_paths_ask_in_page  (8s)  in-page box on open save ('Your current work has unsaved changes. Open “AB · first” and…') and project file; Cancel keeps work; no browser pop-ups
+PASS  b3.timing_autosave_never_late_or_dropped  (310s)  control  cpu x1: 322/322 steps, 0 late, min slack 55.0 ms, 0 saves while playing; autosave cpu x1: 322/322 steps, 0 late, min slack 55.0 ms, 19 saves while playing; control  cpu x4: 322/322 steps, 0 late, min slack 55.0 ms, 0 saves while playing; autosave cpu x4: 323/323 steps, 0 late, min slack 55.0 ms, 10 saves while playing; control  cpu x4: 323/323 steps, 0 late, min slack 43.39 ms, 0 saves while playing; autosave cpu x4: 323/323 steps, 0 late, min slack 55.0 ms, 19 saves while playing; x4 totals: control 0 missed/late, autosave 0 missed/late, none near a save
+PASS  a1.no_missed_or_late_hits_slow_machine_daybreak  (317s)  x1: 966/966 steps over 3 runs, 0 missed, 0 late, min slack 55.0 ms, worst timer gap 109.5 ms; x4: 968/968 steps over 3 runs, 0 missed, 0 late, min slack 55.0 ms, worst timer gap 114.4 ms
+PASS  a1.queued_hits_stop_choke_and_tempo_change  (23s)  Stop silenced 7 queued hits; 6 choke pairs cut on time; 3 tempo changes, no doubled hits
+PASS  b3.light_save_restores_with_sounds  (14s)  light save made while playing restores notes and 16 pad sounds
+PASS  b3.cold_start_light_save_keeps_kit  (13s)  notes restored; 16 pads keep their sounds
+PASS  b4.failed_save_shown_in_page  (8s)  message shown: 'Your work couldn’t be saved in this browser (it may be full or blocked…'; status: 'Autosave failed: save your project file'; download works
+PASS  b5.code_prefix_and_replace_confirm  (7s)  code box shown, bad code refused, name = 'XY · beat', code remembered, same name asks, Cancel keeps, Replace replaces, single slot gone
+PASS  b5.old_quick_save_joins_list  (5s)  the old single-slot save appears as '★ Earlier quick save'
+PASS  b6.persistent_storage_and_download_reminder  (13s)  persist() requested 1x; reminder on stop after 10 min, not while playing, 'Not now' snoozes 15 min, gone after download
+PASS  b7.live_hit_goes_to_nearest_step  (12s)  hit 60 ms early -> step 6 (not 5); hit 60 ms late -> step 10
+PASS  b7.early_hit_not_doubled  (14s)  recorded on the nearest step, heard once on this pass
+PASS  b8.live_velocity_kept  (12s)  MIDI velocity 30 -> Soft (.65), 80 -> Medium (1), 127 -> Hard (1.25)
+PASS  b8.onscreen_pad_records_medium  (6s)  on-screen pad hit recorded as Medium, as before
+PASS  b9.one_version_label  (5s)  title, header, footer, description, project file and offline cache all say EXP 0.3.35 Daybreak
+PASS  b10.newest_when_online_last_copy_offline  (4s)  online: new deploy on next load; offline: app opens (fonts ok: True); old app cache cleared, other app's cache kept
+PASS  fix.two_tabs_keep_sounds  (18s)  AA · tab one: 16/16; AA · tab one again: 16/16; BB · tab two: not listed in this tab; all sounds referenced by 5 saves still stored

@@ -1,0 +1,70 @@
+{
+ "external_requests": [],
+ "request_count": 19,
+ "local_requests": [
+  "/",
+  "/apple-touch-icon.png",
+  "/fonts/Outfit-Bold.ttf",
+  "/fonts/Outfit-Regular.ttf",
+  "/fonts/PoiretOne-Regular.ttf",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/icon-maskable-512.png",
+  "/index.html",
+  "/manifest.webmanifest",
+  "/sw.js"
+ ],
+ "version": {
+  "title": "Shmung Machine \u2014 EXP 0.3.35 Daybreak",
+  "desc": "Shmung Machine EXP 0.3.35 Daybreak \u2014 free browser groovebox: Daybreak live-input delay, pads, sampler, synth, sequencer, mixer and effects.",
+  "footer": "Shmung Machine \u00b7 EXP 0.3.35 Daybreak\n    No login \u00b7 no cloud",
+  "header": [
+   "SHMUNG MACHINE \u00b7 EXP 0.3.35 Daybreak"
+  ],
+  "allExp": [
+   "EXP 0.3.35 DAYBREAK",
+   "EXP 0.3.35 Daybreak"
+  ]
+ },
+ "guide_lines": [
+  "          StartDaybreakPadsSampling keyboardSynthSequencerMixerEffectsRecipesPhoneKeys & MIDISavingTroubleshootingClassroom",
+  "            Two ways in. Daybreak Focus shows only the live delay, for performing with a mic or instrument. Full Machine brings back every module. Both buttons are on the Daybreak page.",
+  "          DaybreakLive-input delay, from clean echo to glitch",
+  "            Daybreak repeats whatever comes in through your mic or audio interface. One slider, Character, takes those repeats from a clean echo all the way to controlled chaos.",
+  "              Enable input asks to use your microphone or interface. To pick a different one, open Echo's More: Input device, Input channel, and Refresh inputs for anything you've just plugged in.",
+  "              Monitor lets you hear your dry sound. Use headphones. Through speakers, the mic hears the echoes and squeals.",
+  "              Start delay turns the echoes on. Clear echoes empties the delay instantly. Test sound plays a built-in sound through Daybreak when you have no input.",
+  "            Echo: the three main controls",
+  "              TimeTempo sync locks echoes to the beat: 1/16 note up to 1 bar, with triplets and a dotted 1/8. Free time sets them in milliseconds.",
+  "              FeedbackHow long the echoes last, from one short slap to a long fading tail. Hold keeps repeating what's already in the delay forever and stops new sound getting in, so you can build a loop and play over it.",
+  "              Echo levelHow loud the echoes are, added on top of your dry sound. When the Limit light comes on, the safety limiter is catching peaks: turning up further won't make it louder.",
+  "              Inside the echoesA moving picture of the real sound: what goes into the delay and every echo that comes back, newest on the right. The numbered marks are one Time apart. A sound returns each time it slides past a mark, a little quieter each time.",
+  "            More echo controls tap More in the Echo panel",
+  "              Repeat toneEach echo goes back through a high-pass (HPF) and low-pass (LPF) filter, so tails get thinner or darker as they fade. Resonance adds a peak at the filter edge; 12 dB / 24 dB sets how steep the filter is.",
+  "              SpaceWidth spreads echoes left and right. Ping-pong bounces them between the speakers.",
+  "              Auto FilterA filter that sweeps by itself, with its own On/Off switch: low-, high- or band-pass, moving in time with the tempo, at a free rate, or following how loudly you play (Input envelope). Position puts it before the delay, on the echoes only, or after everything.",
+  "              Return levelHow loud everything from Daybreak is in the mix: echoes and fragments together.",
+  "              CharacterOne slider that cuts the echoes into fragments and plays them back. It changes the fragments only; the echoes stay as the Echo panel makes them. Total Dawn has no fragments. Dawn plays a long, quiet fragment now and then. Daybreak brings more of them, shifting in pitch and drifting left and right. Fracture shortens them, plays some backwards and scatters them. Rupture fires short, gritty fragments in quick bursts. Collapse is as far as it goes.",
+  "              MoreFor deep diving. Character sets every control here; move one and it becomes your tweak, which still rides along when Character moves. Reset tweaks hands them all back to Character. Repeatable makes the fragments come out the same each time the delay starts. The controls: Transform mix, Fragment size, Activity, Scatter, Pitch variation, Stereo movement, Tape colour, reverse fragments and Freeze recent sound, then the Extreme behaviours: Shred / stutter, Digital crush, Ring modulation and Burst multiplicity. The output limiter stays on throughout.",
+  "            Try this. Time Dotted 1/8, Feedback around 50%, then sing a phrase while you slowly raise Character to Daybreak.",
+  "            Take me to Daybreak",
+  "              Load sample opens an audio file. \u25cf Capture sample records from the shared input (set it up on the Daybreak page). \u25b6 Play selection plays the edited part; Reset edit undoes your trims.",
+  "            Routing (under each pad): Mute pad, and Daybreak send to feed that pad into the live delay.",
+  "              AlsoVelocity \u2192 level (play harder, louder), Level, Start position, Reverse program and Daybreak send.",
+  "              Level and Daybreak sendOutput volume, and how much goes into the live delay.",
+  "              Master is everything you hear. Performance holds the Drum bus (all pads together), Sampler, Synth, Live (your filtered mic monitor) and the Daybreak return. Drums shows all 16 pads as their own channels.",
+  "              Sends: eight knobs feed the shared effects. FLT is Filter, AUTO is Auto Filter, DIST is Distortion, CHOR is Chorus, DLY is Delay, VERB is Reverb, COMP is Compression and DAY is Daybreak.",
+  "              DelayA rhythmic echo for the whole machine. Use Sync with a Rhythm from 1/32 to 1 bar (T = triplet, a dot = dotted), or Free, with Feedback.",
+  "              DaybreakQuick Character and Echo knobs, plus a button to open the full instrument.",
+  "              Daybreak page: Enable input (headphones on).",
+  "            A Daybreak ambient wash",
+  "              Open Echo's More: bring LPF down to about 3 kHz, Width to about 60%, Ping-pong on.",
+  "              Raise Character into Dawn or Daybreak. Press Hold to freeze the cloud and play over it.",
+  "              Mic: allow microphone access when asked, and use headphones with Daybreak to avoid feedback.",
+  "              Squealing feedbackPut headphones on, switch Monitor off, lower Repeats or Echo level, then Clear echoes.",
+  "              Stuck notes or echoesRelease all on the Synth, Clear echoes on Daybreak, Stop in the top bar.",
+  "                  Perform over the project in Daybreak mode and export the refined version."
+ ],
+ "errors": [],
+ "dialogs": []
+}
