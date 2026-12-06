@@ -32,6 +32,7 @@ Newest at the bottom. Justin's words are quoted exactly. Open questions stay ope
 
 | D10 | 7 Dec 2026 | Phone glitch fixes, only the ones that remove waste: (P1) sequenced synth notes skip the wobble oscillator when wobble is at 0 (held notes keep it); (P2) distortion runs at high quality only while it can be heard; (P3) dragging an effect pad no longer repaints every knob in the app, and measures itself once per drag. Dropped, with reasons: putting effects to sleep (clicks on wake-up, tails cut), lighter page switching (the measuring keeps the full-screen pads locked), a bigger phone buffer (costs pad latency; Safari likely ignores it). Built on `phone-dropouts` as EXP 0.3.35 Phone. Q2(a) closed: no phone buffer. Q2(b) closed: now, ahead of batch 2. | "Go with recommendations" |
 | D11 | 7 Dec 2026 | EXP 0.3.35 Phone published to `main` on Justin's word, before the independent check and before his iPhone test (both still to do; recorded here so they are not forgotten). Suite 27/27 before publishing. | "Push" |
+| D14 | 7 Dec 2026 | EXP 0.3.36 Daybreak published to `main` on Justin's word ("merge and push it now"), without his preview. Batch 2a (`batch-2`, built as 0.3.35 Daybreak) merged onto EXP 0.3.35 Phone; both carried 0.3.35, so the combined build is 0.3.36. Only conflicts: version labels and the sequencer voice helpers (kept both the phone fix's no-idle-wobble and batch 2a's start-time tracking). Suite on the merged build (self-check, Opus): 35/36. The failure is `a1.queued_hits_stop_choke_and_tempo_change` (see Q3). Small Shoulds and sentence case (Q2) still open. | "merge and push it now" |
 ## Open questions
 
 | id | raised | question | status |
@@ -55,3 +56,4 @@ The Netlify site `the-shmung-machine` is still serving a manual drag-and-drop up
 - The page's search description says "EXP 0.3.13.1" while the app says EXP 0.3.33 Looks.
 - `preview/` is a full, identical copy of the app.
 - Netlify serves an out-of-date version (see Q1 evidence). Anyone given the Netlify link gets EXP 0.3.13.1.
+| Q3 | 7 Dec 2026 | Tempo change while playing can give one flammed hit: the restart lands on the same pad within 30 ms of a hit already queued just before it. Fails about half the time, on batch 2a alone (4/6) and on the merged build (2/4); not caused by the merge. The live 0.3.35 build fails this test earlier, on choke timing, so 0.3.36 is an improvement, not a regression. Proposed fix: on a tempo change, cancel queued hits from the restart's own lead-in, not only from the restart point. Needs Justin's go. | open |
