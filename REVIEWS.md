@@ -5,7 +5,7 @@ Status is always one of: **WAITING FOR CHATGPT** · **WAITING FOR CLAUDE** · **
 
 | item | folder | branch | status | next |
 |---|---|---|---|---|
-| Whole-machine review of function and efficacy (EXP 0.3.33 Looks) | reviews/spec-machine-review/ | fix-tempo-flam | WAITING FOR JUSTIN | EXP 0.3.37 Daybreak (tempo-flam fix) built and independently checked: READY. Justin says "push"; decides whether to fix the metronome click doubling on tempo change |
+| Whole-machine review of function and efficacy (EXP 0.3.33 Looks) | reviews/spec-machine-review/ | main | WAITING FOR JUSTIN | EXP 0.3.37 Daybreak live (7 Dec). Justin tests on iPhone; decides whether to fix the metronome double-click (Q4) |
 
 ## Done
 
