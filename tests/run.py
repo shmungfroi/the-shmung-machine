@@ -19,7 +19,7 @@ REPORT_DIR = ROOT / "tests" / "reports" / os.environ.get("REPORT_BATCH", "batch-
 CHROME = os.environ.get("CHROME", "/usr/bin/google-chrome")
 ARGS = ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"]
 INSTRUMENT = (ROOT / "tests" / "instrument.js").read_text()
-VERSION = "EXP 0.3.40 Lighter"
+VERSION = "EXP 0.3.41 Meter"
 QUICK = "--quick" in sys.argv
 
 

@@ -265,7 +265,7 @@ Reference SHA256: 7bb539ca4268a833be098e9dfa7015782018a420cf09190e5d8d5909143a50
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <meta name="theme-color" content="#f3c548" />
-  <meta name="description" content="Shmung Machine EXP 0.3.40 Lighter — free browser groovebox: Daybreak live-input delay, pads, sampler, synth, sequencer, mixer and effects." />
+  <meta name="description" content="Shmung Machine EXP 0.3.41 Meter — free browser groovebox: Daybreak live-input delay, pads, sampler, synth, sequencer, mixer and effects." />
   <style>
 :root {
   --ink: #222125;
@@ -2170,6 +2170,15 @@ body.transport-size-collapsed{padding-bottom:72px}
 .pad-latency-panel>summary span{color:var(--muted);font-weight:650}
 .pad-latency-diagnostic{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0;padding:7px 8px;border:0;border-top:1px solid var(--line);border-radius:0;font-size:.56rem}
 .pad-latency-diagnostic>strong{display:none}
+/* EXP 0.3.41 Meter: plain layout for the per-path latency meter (a design pass comes later) */
+.latency-meter{overflow-x:auto;padding:7px 8px;border-top:1px solid var(--line);font-size:.56rem;color:var(--muted)}
+.latency-meter p{margin:0 0 5px}
+.latency-meter-table{width:100%;border-collapse:collapse;margin:0 0 6px;font-variant-numeric:tabular-nums}
+.latency-meter-caption{text-align:left;padding-bottom:3px}
+.latency-meter-table th,.latency-meter-table td{padding:2px 4px;text-align:left;white-space:nowrap;border-top:1px solid var(--line)}
+.latency-meter-table td{color:var(--ink)}
+.latency-meter-actions{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 5px}
+.latency-report-text{width:100%;box-sizing:border-box;font:inherit;font-family:ui-monospace,monospace}
 
 .compact-sample-editor{margin-bottom:8px;overflow:visible}
 .compact-sample-editor .sample-editor-toolbar{padding:7px 8px;gap:7px}
@@ -2454,7 +2463,7 @@ body.transport-size-collapsed{padding-bottom:0!important}
 @media(max-width:900px){.sampler-program-actions{grid-template-columns:repeat(3,1fr)}.sampler-transfer-row{grid-template-columns:1fr 1fr}.sampler-program-readout{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.sampler-program-actions,.sampler-transfer-row,.sampler-program-readout{grid-template-columns:1fr}.sampler-wave-shell canvas{height:132px}}
 </style>
-  <title>Shmung Machine — EXP 0.3.40 Lighter</title>
+  <title>Shmung Machine — EXP 0.3.41 Meter</title>
 <style>
 /* Reset 1.18.8 — responsive auto-fit Pad workspace.
    Layout-only checkpoint: the complete 4 × 4 bank and essential waveform workbench
@@ -4654,7 +4663,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
 
   <header class="topbar">
     <div>
-      <div class="eyebrow">SHMUNG MACHINE · EXP 0.3.40 Lighter</div>
+      <div class="eyebrow">SHMUNG MACHINE · EXP 0.3.41 Meter</div>
       <h1>Shmung Machine</h1>
       <p class="subtitle">Interactive instrument · drum machine · sampler · synth · sequencer · Daybreak</p>
     </div>
@@ -4831,13 +4840,30 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
             <span class="kit-note">Replaces all 16 pads</span>
           </div>
           <div id="padGrid" class="pad-grid compact-pad-grid" aria-label="16 sample pads"></div>
-          <details class="pad-latency-panel">
+          <details id="latencyMeterPanel" class="pad-latency-panel">
             <summary>Latency details <span>Live measurement</span></summary>
             <div id="padLatencyDiagnostic" class="pad-latency-diagnostic" aria-label="Pad latency diagnostic" aria-live="polite">
               <span>Browser audio <b id="padBrowserLatency">use a pad or Play</b></span>
               <span>Input event <b id="padInputLatency">—</b></span>
               <span>Shmung hit <b id="padProcessingLatency">—</b></span>
               <span>Context <b id="padContextState">locked</b></span>
+            </div>
+            <!-- EXP 0.3.41 Meter: per-path latency meter (layout hooks: .latency-meter and the classes inside it) -->
+            <div id="latencyMeter" class="latency-meter">
+              <p id="latencyMeterEnv" class="latency-meter-env">Cross-origin isolated: — · Timer precision: —</p>
+              <table class="latency-meter-table" aria-label="Latency per input, last 50 hits">
+                <caption class="latency-meter-caption">Last 50 hits per input, in ms: median · slowest 5% · worst</caption>
+                <thead><tr><th scope="col">Input</th><th scope="col">Hits</th><th scope="col">Input delay</th><th scope="col">Our processing</th><th scope="col">Browser audio</th></tr></thead>
+                <tbody id="latencyMeterRows"></tbody>
+              </table>
+              <div class="latency-meter-actions">
+                <button id="latencyCopyBtn" class="button latency-copy-button" type="button">Copy report</button>
+                <button id="latencyTapBtn" class="button latency-tap-button" type="button">Tap test</button>
+              </div>
+              <p class="latency-meter-note">Tap test plays five clicks and listens on the microphone: a speaker-to-microphone round trip, not pad latency. It asks for the microphone only when pressed, and never runs while playing.</p>
+              <p id="latencyTapResult" class="latency-tap-result" aria-live="polite"></p>
+              <p id="latencyCopyStatus" class="latency-copy-status" aria-live="polite"></p>
+              <textarea id="latencyReportText" class="latency-report-text" rows="8" readonly hidden aria-label="Latency report text"></textarea>
             </div>
           </details>
         </article>
@@ -5873,7 +5899,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
               <dt>No sound</dt><dd>Tap the page once, check the device volume, and check the <b>Master</b> fader and Mute on the Mixer. On an iPhone, if it's still silent, reload the page.</dd>
               <dt>Squealing feedback</dt><dd>Put headphones on, switch <b>Monitor</b> off, lower <b>Feedback</b> or <b>Echo level</b>, then <b>Clear echoes</b>.</dd>
               <dt>Input won't connect</dt><dd>Allow the microphone when the browser asks. If you said no, allow it again in the browser's site settings, then tap <b>Refresh inputs</b>.</dd>
-              <dt>It feels late</dt><dd>Bluetooth adds delay; wired headphones or an interface are tighter. <b>Latency details</b> on the Pads page shows a live measurement.</dd>
+              <dt>It feels late</dt><dd>Bluetooth adds delay; wired headphones or an interface are tighter. <b>Latency details</b> on the Pads page measures each way of playing (pads, computer keys, MIDI, synth and sampling keys); <b>Copy report</b> copies the numbers so they can be shared, and <b>Tap test</b> checks the speaker-to-microphone round trip.</dd>
               <dt>Stuck notes or echoes</dt><dd><b>Release all</b> on the Synth, <b>Clear echoes</b> on Daybreak, <b>Stop</b> in the top bar.</dd>
               <dt>Lost work</dt><dd>Open <b>Project → Saves on this device</b>; the autosave is listed there.</dd>
             </dl>
@@ -5913,7 +5939,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   </main>
 
   <footer>
-    <span>Shmung Machine · EXP 0.3.40 Lighter</span>
+    <span>Shmung Machine · EXP 0.3.41 Meter</span>
     <span>No login · no cloud upload · audio remains on the device</span>
   </footer>
 
@@ -5922,7 +5948,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   <script>
 (() => {
   "use strict";
-  const SHMUNG_VERSION = "Shmung Machine EXP 0.3.40 Lighter"; /* EXP 0.3.34 B9: one version label everywhere */
+  const SHMUNG_VERSION = "Shmung Machine EXP 0.3.41 Meter"; /* EXP 0.3.34 B9: one version label everywhere */
 
   const $ = (id) => document.getElementById(id);
   const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -6256,6 +6282,288 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     state.padLatency.raf = requestAnimationFrame(() => {
       state.padLatency.raf = null;
       refreshPadLatencyDiagnostic();
+    });
+  }
+
+  /* EXP 0.3.41 Meter: the latency meter (step 1 of the low-latency engine, reviews/spec-latency-meter/framework-v1.md).
+     Measurement only: nothing here changes how a hit is played. Each hit stores three numbers in a fixed-size ring
+     (no allocation on the hit path): input delay (the event's own time stamp to our handler), our processing (our
+     handler until the sound is handed to the audio engine) and the browser's audio estimate (baseLatency +
+     outputLatency; NaN = not reported, never a made-up number). Statistics and the screen are worked out only on an
+     animation frame, and only while the "Latency details" fold is open. A hit that has to wake the engine first is
+     not counted (it measures start-up, not playing). */
+  const LATENCY_PATHS = [
+    ["pads", "On-screen pads"], ["computer", "Computer keyboard"], ["midiPads", "MIDI pads"],
+    ["midiKeys", "MIDI keys"], ["synth", "Synth keys"], ["sample", "Sampling keys"]
+  ];
+  const LATENCY_WINDOW = 50;
+  const latencyRing = () => ({ input:new Float64Array(LATENCY_WINDOW).fill(NaN), proc:new Float64Array(LATENCY_WINDOW).fill(NaN), audio:new Float64Array(LATENCY_WINDOW).fill(NaN), n:0, i:0, total:0 });
+  const latencyMeter = {
+    enabled: true, open: false, raf: 0, cells: null, timerMs: null, tap: null, tapBusy: false,
+    rings: Object.fromEntries(LATENCY_PATHS.map(([key]) => [key, latencyRing()]).concat([["bench", latencyRing()]])),
+    scratch: new Float64Array(LATENCY_WINDOW)
+  };
+
+  function latencyAudioEstimateMs(c) {
+    // the browser's own estimate; the output part must be reported, or the whole estimate is "not reported"
+    const base = Number(c.baseLatency), output = Number(c.outputLatency);
+    return Number.isFinite(output) && output > 0 ? ((Number.isFinite(base) && base > 0 ? base : 0) + output) * 1000 : NaN;
+  }
+
+  function latencyInputDelayMs(ev, at) {
+    let stamp = Number(ev?.timeStamp);
+    if (!(stamp > 0)) return NaN;   // no time stamp from the browser: not reported
+    if (stamp > 1e12 && Number.isFinite(performance.timeOrigin)) stamp -= performance.timeOrigin;
+    const value = at - stamp;
+    return value >= 0 && value < 10000 ? value : NaN;
+  }
+
+  function recordLatency(path, ev, handlerAt) {
+    if (!latencyMeter.enabled) return;
+    const r = latencyMeter.rings[path];
+    if (!r) return;
+    const k = r.i, c = state.ctx;
+    r.proc[k] = performance.now() - handlerAt;
+    r.input[k] = latencyInputDelayMs(ev, handlerAt);
+    r.audio[k] = c ? latencyAudioEstimateMs(c) : NaN;
+    r.i = k + 1 === LATENCY_WINDOW ? 0 : k + 1;
+    if (r.n < LATENCY_WINDOW) r.n++;
+    r.total++;
+    if (latencyMeter.open && !latencyMeter.raf) latencyMeter.raf = requestAnimationFrame(renderLatencyMeter);
+  }
+
+  function latencyStats(values, n) {
+    const s = latencyMeter.scratch;
+    let k = 0;
+    for (let j = 0; j < n; j++) { const v = values[j]; if (v === v) s[k++] = v; }
+    if (!k) return null;
+    const sorted = s.subarray(0, k).sort();
+    return { n:k, median:k % 2 ? sorted[(k - 1) / 2] : (sorted[k / 2 - 1] + sorted[k / 2]) / 2, p95:sorted[Math.min(k - 1, Math.ceil(0.95 * k) - 1)], worst:sorted[k - 1] };
+  }
+
+  function latencyPathStats(key) {
+    const r = latencyMeter.rings[key];
+    return { hits:r.n, total:r.total, input:latencyStats(r.input, r.n), proc:latencyStats(r.proc, r.n), audio:latencyStats(r.audio, r.n) };
+  }
+
+  function measureTimerPrecisionMs() {
+    // the smallest step performance.now() takes here (coarser without cross-origin isolation); median of up to 40 steps
+    const steps = [];
+    let last = performance.now();
+    const until = last + 25;
+    while (steps.length < 40) {
+      const t = performance.now();
+      if (t !== last) { steps.push(t - last); last = t; }
+      if (t > until) break;
+    }
+    if (!steps.length) return null;
+    steps.sort((a, b) => a - b);
+    return steps[steps.length >> 1];
+  }
+
+  function latencyEnvironment() {
+    const c = state.ctx;
+    if (latencyMeter.timerMs == null) latencyMeter.timerMs = measureTimerPrecisionMs();
+    const base = c ? Number(c.baseLatency) : NaN, output = c ? Number(c.outputLatency) : NaN;
+    return {
+      isolated: self.crossOriginIsolated === true,
+      timerMs: latencyMeter.timerMs,
+      sampleRate: c ? c.sampleRate : null,
+      state: c ? c.state : "not started",
+      baseMs: Number.isFinite(base) && base > 0 ? base * 1000 : null,
+      outputMs: Number.isFinite(output) && output > 0 ? output * 1000 : null,
+      estimateMs: c ? (v => v === v ? v : null)(latencyAudioEstimateMs(c)) : null
+    };
+  }
+
+  const fmtMs = (v, d = 1) => v == null ? "not reported" : `${v.toFixed(d)} ms`;
+  function fmtLatencyStats(st, hits, d) {
+    if (!hits) return "—";
+    if (!st) return "not reported";
+    return `${st.median.toFixed(d)} · ${st.p95.toFixed(d)} · ${st.worst.toFixed(d)}`;
+  }
+
+  function renderLatencyMeter() {
+    latencyMeter.raf = 0;
+    if (!latencyMeter.open || !latencyMeter.cells) return;
+    const env = latencyEnvironment();
+    const envNode = $("latencyMeterEnv");
+    if (envNode) envNode.textContent = `Cross-origin isolated: ${env.isolated ? "yes" : "no"} · Timer precision ≈ ${env.timerMs == null ? "unknown" : env.timerMs.toFixed(3) + " ms"} · Audio ${env.sampleRate ? env.sampleRate + " Hz" : "not started"}, base ${fmtMs(env.baseMs)}, output ${fmtMs(env.outputMs)}`;
+    for (const [key] of LATENCY_PATHS) {
+      const st = latencyPathStats(key), cells = latencyMeter.cells[key];
+      cells.hits.textContent = String(st.hits);
+      cells.input.textContent = fmtLatencyStats(st.input, st.hits, 1);
+      cells.proc.textContent = fmtLatencyStats(st.proc, st.hits, 2);
+      cells.audio.textContent = fmtLatencyStats(st.audio, st.hits, 1);
+    }
+  }
+
+  function latencyReportText() {
+    const env = latencyEnvironment();
+    const line = (label, st, hits, d) => `  ${label}: ${fmtLatencyStats(st, hits, d)}${st && hits ? " ms" : ""}`;
+    const out = [
+      "Shmung Machine latency report",
+      `Version: ${SHMUNG_VERSION}`,
+      `Made: ${new Date().toISOString()}`,
+      `Link host: ${location.host || "(opened from a file)"}`,
+      `Cross-origin isolated: ${env.isolated ? "yes" : "no"}`,
+      `Timer precision: ${env.timerMs == null ? "unknown" : "≈" + env.timerMs.toFixed(3) + " ms (measured)"}`,
+      `Device and browser: ${navigator.userAgent}`,
+      `Device hints: ${navigator.hardwareConcurrency || "?"} processor cores; ${navigator.maxTouchPoints || 0} touch points; screen ${screen.width}×${screen.height} at ${window.devicePixelRatio || 1}×`,
+      `Audio settings: sample rate ${env.sampleRate ? env.sampleRate + " Hz" : "not started"}; latency hint interactive; base latency ${fmtMs(env.baseMs, 2)}; output latency ${fmtMs(env.outputMs, 2)}; engine ${env.state}`,
+      `Browser audio estimate (base + output): ${fmtMs(env.estimateMs, 2)}`,
+      `Tap test (speaker-to-microphone ROUND TRIP, not pad latency): ${latencyMeter.tap ? latencyTapSummary(latencyMeter.tap) : "not run"}`,
+      "",
+      `Per path, last ${LATENCY_WINDOW} hits: median · slowest 5% · worst`
+    ];
+    for (const [key, label] of LATENCY_PATHS) {
+      const st = latencyPathStats(key);
+      out.push(`${label}: ${st.hits} hits in the window (${st.total} measured since the page opened)`);
+      out.push(line("input delay", st.input, st.hits, 2));
+      out.push(line("our processing", st.proc, st.hits, 3));
+      out.push(line("browser audio estimate", st.audio, st.hits, 2));
+    }
+    out.push("", "Input delay = the browser's time stamp on the touch, key or MIDI message until our code sees it. Our processing = our code until the sound is handed to the audio engine. Browser audio = the browser's own estimate of its output delay. These are separate parts, not a measured total. A hit that had to wake the audio engine is not counted.");
+    return out.join("\n");
+  }
+
+  function latencyTapSummary(t) {
+    if (t.error) return t.error;
+    return `median ${t.medianMs.toFixed(1)} ms (${t.heard} of ${t.clicks} clicks heard, range ${t.minMs.toFixed(1)}–${t.maxMs.toFixed(1)} ms)`;
+  }
+
+  async function copyLatencyReport() {
+    const text = latencyReportText(), box = $("latencyReportText"), status = $("latencyCopyStatus");
+    if (!box || !status) return;
+    box.value = text;
+    let copied = false;
+    try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); copied = true; } } catch (_) {}
+    if (copied) { box.hidden = true; status.textContent = "Report copied. Paste it into the chat."; return; }
+    // no browser pop-ups: show the report in the page, selected, ready to copy by hand
+    box.hidden = false;
+    try { box.focus({ preventScroll:true }); box.select(); copied = document.execCommand && document.execCommand("copy"); } catch (_) { copied = false; }
+    status.textContent = copied ? "Report copied. It is also in the box below." : "Copying was blocked here. The report is in the box below: select all of it and copy.";
+  }
+
+  /* Tap test (L3): the machine plays short clicks and listens on the microphone. It measures speaker-to-microphone
+     ROUND TRIP (output + air + input), not pad latency. The click goes straight to the speakers and, as a reference,
+     into a small two-channel recorder next to the microphone, so both are on one clock. Everything is torn down after. */
+  const TAP_TEST_WORKLET = `class ShmungTapTest extends AudioWorkletProcessor{constructor(o){super();const n=o.processorOptions.frames;this.ref=new Float32Array(n);this.mic=new Float32Array(n);this.size=n;this.n=0;}process(inputs){if(this.n>=this.size)return false;const i=inputs[0]||[],a=i[0],b=i[1],len=(a||b)?(a||b).length:128,m=Math.min(len,this.size-this.n);for(let k=0;k<m;k++){this.ref[this.n+k]=a?a[k]:0;this.mic[this.n+k]=b?b[k]:0;}this.n+=m;if(this.n>=this.size){this.port.postMessage({ref:this.ref,mic:this.mic},[this.ref.buffer,this.mic.buffer]);return false;}return true;}}registerProcessor('shmung-tap-test',ShmungTapTest);`;
+  const TAP_CLICKS = 5, TAP_GAP_S = 0.6, TAP_LEAD_S = 0.5;
+
+  function analyseTapTest(ref, mic, rate) {
+    // for each click in the reference: the first microphone sample clearly above the noise just before it
+    const delays = [], span = Math.round((TAP_GAP_S - 0.05) * rate), pre = Math.round(0.08 * rate);
+    let k = 0;
+    while (k < ref.length && delays.length < TAP_CLICKS) {
+      if (Math.abs(ref[k]) <= 0.05) { k++; continue; }
+      const onset = k;
+      let noise = 0;
+      for (let j = Math.max(0, onset - pre); j < onset; j++) noise = Math.max(noise, Math.abs(mic[j]));
+      const threshold = Math.max(0.01, noise * 3);
+      let found = -1;
+      for (let j = onset; j < Math.min(mic.length, onset + span); j++) if (Math.abs(mic[j]) > threshold) { found = j; break; }
+      delays.push(found < 0 ? null : (found - onset) / rate * 1000);
+      k = onset + Math.round(0.3 * rate);   // next click
+    }
+    return delays;
+  }
+
+  async function runLatencyTapTest() {
+    const out = $("latencyTapResult"), btn = $("latencyTapBtn");
+    const say = text => { if (out) out.textContent = text; };
+    if (latencyMeter.tapBusy) return;
+    if (state.sequencerTimer) { say("Stop playback first: the tap test never runs while the machine is playing."); return; }
+    latencyMeter.tapBusy = true;
+    if (btn) btn.disabled = true;
+    let stream = null, nodes = [], prevSession = null, sessionChanged = false;
+    try {
+      await initAudio();
+      const c = state.ctx;
+      if (!navigator.mediaDevices?.getUserMedia || !c.audioWorklet || typeof AudioWorkletNode === "undefined") {
+        latencyMeter.tap = { error:"not available in this browser" };
+        say("The tap test is not available in this browser (it needs microphone access and an audio worklet)."); return;
+      }
+      say("Asking for the microphone…");
+      try { if (navigator.audioSession && !state.daybreak.micEnabled) { prevSession = navigator.audioSession.type; navigator.audioSession.type = "play-and-record"; sessionChanged = true; } } catch (_) {}
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false } });
+      } catch (err) {
+        latencyMeter.tap = { error:"microphone not allowed" };
+        say("The microphone was not allowed, so the tap test could not run. Nothing else is affected. To try again, allow the microphone for this page and press Tap test."); return;
+      }
+      if (!c.__shmungTapTestReady) {
+        const url = URL.createObjectURL(new Blob([TAP_TEST_WORKLET], { type:"application/javascript" }));
+        try { await c.audioWorklet.addModule(url); c.__shmungTapTestReady = true; } finally { URL.revokeObjectURL(url); }
+      }
+      say("Listening… keep the room quiet for 4 seconds.");
+      const rate = c.sampleRate, frames = Math.round((TAP_LEAD_S + TAP_CLICKS * TAP_GAP_S + 0.3) * rate);
+      const mic = c.createMediaStreamSource(stream), merger = c.createChannelMerger(2);
+      const rec = new AudioWorkletNode(c, "shmung-tap-test", { numberOfInputs:1, numberOfOutputs:1, outputChannelCount:[1], channelCount:2, channelCountMode:"explicit", channelInterpretation:"discrete", processorOptions:{ frames } });
+      const silent = c.createGain(); silent.gain.value = 0;
+      const click = c.createBuffer(1, Math.round(0.004 * rate), rate), data = click.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = 0.6 * Math.sin(2 * Math.PI * 1500 * i / rate) * (1 - i / data.length);
+      const clickOut = c.createGain(); clickOut.gain.value = 1;
+      nodes = [mic, merger, rec, silent, clickOut];
+      mic.connect(merger, 0, 1); clickOut.connect(merger, 0, 0); merger.connect(rec); rec.connect(silent); silent.connect(c.destination);
+      clickOut.connect(c.destination);
+      const done = new Promise(res => { rec.port.onmessage = e => res(e.data); });
+      const t0 = c.currentTime + TAP_LEAD_S;
+      for (let i = 0; i < TAP_CLICKS; i++) { const s = c.createBufferSource(); s.buffer = click; s.connect(clickOut); s.start(t0 + i * TAP_GAP_S); nodes.push(s); }
+      const timeout = new Promise(res => setTimeout(() => res(null), (frames / rate + 3) * 1000));
+      const result = await Promise.race([done, timeout]);
+      if (!result) { latencyMeter.tap = { error:"no recording came back" }; say("The tap test could not record. Try again."); return; }
+      const delays = analyseTapTest(result.ref, result.mic, rate), heard = delays.filter(d => d != null).sort((a, b) => a - b);
+      if (heard.length < 3) {
+        latencyMeter.tap = { error:`no click heard (${heard.length} of ${TAP_CLICKS})` };
+        say(`No click was heard (${heard.length} of ${TAP_CLICKS}). Turn the volume up, use the device's own speaker and microphone, and try again somewhere quiet.`); return;
+      }
+      const medianMs = heard.length % 2 ? heard[(heard.length - 1) >> 1] : (heard[heard.length / 2 - 1] + heard[heard.length / 2]) / 2;
+      latencyMeter.tap = { medianMs, heard:heard.length, clicks:TAP_CLICKS, minMs:heard[0], maxMs:heard[heard.length - 1], delays };
+      say(`Round trip (speaker to microphone, not pad latency): ${medianMs.toFixed(1)} ms median, ${heard.length} of ${TAP_CLICKS} clicks heard (range ${heard[0].toFixed(1)}–${heard[heard.length - 1].toFixed(1)} ms).`);
+    } catch (err) {
+      console.warn("Tap test failed", err);
+      latencyMeter.tap = { error:"could not run" };
+      say("The tap test could not run here. Nothing else is affected.");
+    } finally {
+      for (const n of nodes) { try { n.disconnect(); } catch (_) {} }
+      try { nodes[2]?.port?.close(); } catch (_) {}
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      if (sessionChanged) { try { navigator.audioSession.type = prevSession; } catch (_) {} }
+      latencyMeter.tapBusy = false;
+      if (btn) btn.disabled = false;
+      if (latencyMeter.open && !latencyMeter.raf) latencyMeter.raf = requestAnimationFrame(renderLatencyMeter);
+    }
+  }
+
+  function initLatencyMeter() {
+    const panel = $("latencyMeterPanel"), body = $("latencyMeterRows");
+    if (!panel || !body) return;
+    latencyMeter.cells = {};
+    for (const [key, label] of LATENCY_PATHS) {
+      const row = document.createElement("tr");
+      row.dataset.latencyPath = key;
+      const cell = cls => { const td = document.createElement(cls ? "td" : "th"); if (cls) td.className = cls; else td.scope = "row"; row.appendChild(td); return td; };
+      cell("").textContent = label;
+      latencyMeter.cells[key] = { hits:cell("latency-hits"), input:cell("latency-input"), proc:cell("latency-proc"), audio:cell("latency-audio") };
+      latencyMeter.cells[key].hits.textContent = "0";
+      for (const k of ["input", "proc", "audio"]) latencyMeter.cells[key][k].textContent = "—";
+      body.appendChild(row);
+    }
+    panel.addEventListener("toggle", () => {
+      latencyMeter.open = panel.open;
+      if (panel.open && !latencyMeter.raf) latencyMeter.raf = requestAnimationFrame(renderLatencyMeter);
+    });
+    $("latencyCopyBtn")?.addEventListener("click", copyLatencyReport);
+    $("latencyTapBtn")?.addEventListener("click", runLatencyTapTest);
+    // a read-only window onto the meter, for the test kit and for diagnosis; it cannot change how anything plays
+    window.ShmungLatencyMeter = Object.freeze({
+      paths: LATENCY_PATHS.map(p => p[0]),
+      snapshot: () => ({ env:latencyEnvironment(), tap:latencyMeter.tap, paths:Object.fromEntries(LATENCY_PATHS.map(([k]) => [k, latencyPathStats(k)])) }),
+      reportText: latencyReportText,
+      setEnabled: on => { latencyMeter.enabled = !!on; },
+      // cost of one recorded hit (two clock reads, three ring writes), on a private ring that is never shown
+      costPerHitMs: (n = 20000) => { const ev = { timeStamp:performance.now() }, t0 = performance.now(); for (let i = 0; i < n; i++) recordLatency("bench", ev, t0); return (performance.now() - t0) / n; }
     });
   }
 
@@ -6697,6 +7005,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
       btn.querySelector(".pad-name").textContent = shownName;
 
       btn.addEventListener("pointerdown", ev => {
+        const meterAt = performance.now(), meterWarm = state.audioReady && state.ctx?.state === "running";   /* EXP 0.3.41 Meter */
         const eventDelay = padEventDelayMs(ev);
         ev.preventDefault();
         if (state.padPointers.has(ev.pointerId)) return;
@@ -6723,6 +7032,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
             state.slice.selectedSlice = preview.sliceIndex;
             pointer.mode = "oneshot";
             pointer.source = playSliceRegion(preview.sliceIndex);
+            if (meterWarm && pointer.source) recordLatency("pads", ev, meterAt);
             reportPadLatency(eventDelay, performance.now() - processingStart);
             updateSliceUI();
             drawWaveform(state.pads[state.slice.sourcePadIndex]);
@@ -6730,6 +7040,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
           }
 
           pointer.source = playPad(i, state.ctx.currentTime, null, {performance:true, velocity:1});
+          if (meterWarm && pointer.source) recordLatency("pads", ev, meterAt);
           reportPadLatency(eventDelay, performance.now() - processingStart);
           queuePadEditorSelection(i);
         };
@@ -7710,6 +8021,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     for(let m=startMidi;m<=endMidi;m++){if(![1,3,6,8,10].includes(m%12))continue;const idx=whiteIndexByMidi.get(m-1);if(idx==null)continue;const key=document.createElement("button");key.className="key black";key.dataset.midi=m;key.style.left=`${((idx+.72)/whiteMidis.length)*100}%`;key.style.width=blackKeyWidth;key.innerHTML=`<span class="key-label">${noteNames[m%12]}</span>`;container.appendChild(key);}
 
     const begin = ev => {
+      const meterAt = performance.now(), meterWarm = state.audioReady && state.ctx?.state === "running";   /* EXP 0.3.41 Meter */
       const midi = keyboardMidiAtPoint(container, ev);
       if (midi == null || state.keyboardPointers.has(ev.pointerId)) return;
       ev.preventDefault();
@@ -7722,6 +8034,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
         if (state.keyboardPointers.get(ev.pointerId) !== pointer || pointer.cancelled) return;
         const shared = otherKeyboardPointerOnNote(sourceType, midi, ev.pointerId);
         pointer.active = shared?.active || (sourceType === "sample" ? startSampleNote(midi,1) : startSynthNote(midi,1));
+        if (meterWarm && pointer.active && !shared) recordLatency(sourceType === "sample" ? "sample" : "synth", ev, meterAt);
         pointer.pending = false;
         requestAnimationFrame(() => {
           if (state.keyboardPointers.get(ev.pointerId) !== pointer || pointer.cancelled) return;
@@ -9659,6 +9972,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   function handleMidi(e){
     const[d0,d1,d2]=e.data,type=d0&0xf0,vel=d2/127,target=currentPerformanceTarget();
     if(type===0x90&&d2>0){
+      const meterAt=performance.now(),meterWarm=state.audioReady&&state.ctx?.state==="running";/* EXP 0.3.41 Meter */
       initAudio().then(()=>{
         if(target==="pads"){
           const index=((d1-36)%16+16)%16,mode=state.pads[index].mode;
@@ -9668,8 +9982,8 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
             if(!state.midiPadVoices.has(d1))state.midiPadVoices.set(d1,new Set());
             state.midiPadVoices.get(d1).add(source);
           }
-        }else if(target==="sample")startSampleNote(d1,vel);
-        else startSynthNote(d1,vel);
+          if(meterWarm&&source)recordLatency("midiPads",e,meterAt);
+        }else{const voice=target==="sample"?startSampleNote(d1,vel):startSynthNote(d1,vel);if(meterWarm&&voice)recordLatency("midiKeys",e,meterAt);}
       });
     }else if(type===0x80||(type===0x90&&d2===0)){
       releaseMidiPadVoices(d1);
@@ -9927,11 +10241,13 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
       const key=e.key.toLowerCase(),midi=keyboardMap[key],target=state.computerKeyboardTarget;
 
       if(midi!=null&&target!=="off"&&!isTextEntry&&!pressedKeys.has(key)){
+        const meterAt=performance.now(),meterWarm=state.audioReady&&state.ctx?.state==="running";/* EXP 0.3.41 Meter */
         e.preventDefault();
         pressedKeys.add(key);
         const trigger=()=>{
           if(!pressedKeys.has(key)||state.computerKeyboardTarget!==target)return;
           const active=target==="sample"?startSampleNote(midi,1):startSynthNote(midi,1);
+          if(meterWarm&&active)recordLatency("computer",e,meterAt);
           computerKeyVoices.set(key,{target,midi,active});
           requestAnimationFrame(()=>{if(pressedKeys.has(key)&&computerKeyVoices.get(key)?.active===active)highlightKey(target,midi,true);});
         };
@@ -10605,6 +10921,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     bindStylus("synthStylus","synth");
     bindSynthFilterStylus();
     bindPerformanceGestureGuards();
+    initLatencyMeter();
     updateDaybreakLabels();
     setInputButtonState("off");
     refreshInputChannelOptions();

@@ -1,8 +1,8 @@
-// Shmung Machine service worker: EXP 0.3.40 Lighter (B10, "newest when online").
+// Shmung Machine service worker: EXP 0.3.41 Meter (B10, "newest when online").
 // Online: always fetch the newest version from the network first, and keep a copy.
 // Offline: fall back to the last good copy, so the app still opens.
 // This app's caches from other versions are cleared when this version takes over.
-const CACHE = "shmung-EXP-0.3.40-Lighter";
+const CACHE = "shmung-EXP-0.3.41-Meter";
 const CORE = [
   "./",
   "index.html",
