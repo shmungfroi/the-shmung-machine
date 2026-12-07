@@ -27,32 +27,18 @@ def ground_y(x):
 
 
 def grass(mod, col):
-    rnd = random.Random("garden-grass-" + mod)
-    back, front, heads = [], [], []
-    # ground line
-    pts = ' '.join(f'{x:.1f},{ground_y(x):.1f}' for x in range(6, 165, 4))
-    line = f'<polyline points="{pts}" fill="none" stroke="{GOLD}" stroke-opacity=".9" stroke-width="1.4"/>'
-    x = 9.0
-    while x < 161:
-        g = ground_y(x)
-        h = rnd.uniform(12, 22) * (1.0 - 0.3 * abs(x - 85) / 82)
-        lean = rnd.uniform(-4.5, 4.5)
-        tip = (x + lean, g - h)
-        ctrl = (x + lean * 0.1, g - h * 0.6)
-        d = f'M{x:.1f},{g:.1f} Q{ctrl[0]:.1f},{ctrl[1]:.1f} {tip[0]:.1f},{tip[1]:.1f}'
-        r = rnd.random()
-        if r < 0.38:
-            back.append(d)
-        else:
-            front.append(d)
-        if r > 0.93 and h > 13:
-            heads.append(f'M{tip[0]-2.2:.1f},{tip[1]:.1f}a2.2,2.2 0 1,0 4.4,0a2.2,2.2 0 1,0 -4.4,0')
-        x += rnd.uniform(1.6, 2.6)
-    return (f'<g id="grass">'
-            f'<path d="{"".join(back)}" fill="none" stroke="{col}" stroke-width="1.7" stroke-linecap="round" stroke-opacity=".95"/>'
-            f'<path d="{"".join(front)}" fill="none" stroke="{GOLD}" stroke-width="1.4" stroke-linecap="round" stroke-opacity=".95"/>'
-            f'<path d="{"".join(heads)}" fill="{col}" stroke="{GOLD_HI}" stroke-width=".4"/>'
-            f'{line}</g>')
+    """D22 (Justin chose option F): a row of gold leaf fans after the Garden's figures, the middle leaf of each
+    inner fan in the module colour, on a gold ground line."""
+    q = []
+    for k in range(13):
+        x = 13 + k * 12; lit = 2 <= k <= 10
+        for a in (-50, -25, 0, 25, 50):
+            ra = math.radians(a - 90)
+            stroke = col if (lit and a == 0) else GOLD
+            q.append(f'<path d="M{x},142 Q{x+6*math.cos(ra+.35):.1f},{142+6*math.sin(ra+.35):.1f} {x+11*math.cos(ra):.1f},{142+11*math.sin(ra):.1f} '
+                     f'Q{x+6*math.cos(ra-.35):.1f},{142+6*math.sin(ra-.35):.1f} {x},142Z" fill="none" stroke="{stroke}" stroke-width=".9"/>')
+    q.append(f'<line x1="6" y1="142.5" x2="164" y2="142.5" stroke="{GOLD}" stroke-width="1.3"/>')
+    return '<g id="grass">' + ''.join(q) + '</g>'
 
 
 def add_grass(svg, mod):

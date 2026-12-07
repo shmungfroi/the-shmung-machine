@@ -334,26 +334,22 @@ LOOKS['reggae'].update(crown=crown_reggae,tile=tile_reggae)
 BASE_TOP=95; BASE_S=.86
 ART_BOTTOM={'sky':100,'neon':108,'dark':106,'storm':108,'reggae':102,'primary':102,'swiss':98,'regal':104}
 
-def base_sky(m,col):
-    q=['<path d="M20,98 H130 L124,110 H26 Z" fill="#f1efe5" stroke="#b8902a" stroke-width="1"/>',
-       '<rect x="14" y="94.5" width="122" height="4.5" rx="1.2" fill="#fbfaf5" stroke="#b8902a" stroke-width="1"/>']
-    for k in range(11):
-        x=33+k*8.4; lit=k<7
-        q.append(f'<path d="M{x:.1f},106 q-2.2,-2.6 0,-5.2 q2.2,2.6 0,5.2Z" fill="{col if lit else "#d9d4c2"}" stroke="#b8902a" stroke-width=".4" stroke-opacity=".7"/>')
+def base_sky(m,col):   # F: column capital (D22)
+    G,IV='#b8902a','#fbfaf5'
+    return (f'<path d="M30,95 H120 L114,100 H36 Z" fill="{IV}" stroke="{G}"/><rect x="40" y="100" width="70" height="7" fill="{IV}" stroke="{G}"/>'
+            +''.join(f'<line x1="{x}" y1="101" x2="{x}" y2="106" stroke="{G}" stroke-opacity=".6" stroke-width=".7"/>' for x in range(46,108,6))
+            +f'<rect x="32" y="107" width="86" height="3.5" fill="{IV}" stroke="{G}"/><line x1="52" y1="97.5" x2="98" y2="97.5" stroke="{col}" stroke-width="1.5" stroke-linecap="round"/>')
+def base_neon(m,col):  # F: twin tubes (D22)
+    return (f'<defs><filter id="gb-{m}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'
+            f'<g filter="url(#gb-{m})"><rect x="18" y="96" width="114" height="6" rx="3" fill="none" stroke="{col}" stroke-width="1.8"/>'
+            f'<rect x="30" y="104.5" width="90" height="5" rx="2.5" fill="none" stroke="#ff7ad9" stroke-width="1.4"/></g>')
+def base_dark(m,col):  # C: moulded plinth with a lit row (D22)
+    D='#d6d2c7'
+    q=[f'<path d="M26,95 H124 V98 Q124,100 128,100 H130 V109 H20 V100 H22 Q26,100 26,98 Z" fill="#141414" stroke="{D}"/>',
+       f'<line x1="22" y1="104" x2="128" y2="104" stroke="{D}" stroke-opacity=".45" stroke-width=".7"/>']
+    for k in range(15):
+        x=32+86*k/14; q.append(f'<circle cx="{x:.1f}" cy="106.6" r="1.1" fill="{col if k<10 else "#2a2a2a"}"/>')
     return ''.join(q)
-def base_neon(m,col):
-    q=[f'<line x1="32" y1="93" x2="32" y2="97" stroke="{col}" stroke-width="1.2"/><line x1="118" y1="93" x2="118" y2="97" stroke="{col}" stroke-width="1.2"/>',
-       '<rect x="20" y="96.5" width="110" height="13" rx="2.5" fill="#1c0f28" stroke="#3d184d" stroke-width="1"/>']
-    g=f'<g filter="url(#gb-{m})">'
-    for k in range(12):
-        x=27.5+k*8.6; lit=k<8
-        g+=f'<circle cx="{x:.1f}" cy="103" r="2.3" fill="{col if lit else "#3a2a48"}"/>'
-    q.append(f'<defs><filter id="gb-{m}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'+g+'</g>')
-    return ''.join(q)
-def base_dark(m,col):
-    return ('<rect x="22" y="95" width="106" height="6.5" fill="#141414" stroke="#d6d2c7" stroke-width="1"/>'
-            '<rect x="12" y="101.5" width="126" height="7.5" fill="#141414" stroke="#d6d2c7" stroke-width="1"/>'
-            f'<line x1="36" y1="98.25" x2="114" y2="98.25" stroke="{col}" stroke-width="1.4" stroke-linecap="round"/>')
 def base_storm(m,col):
     q=['<path d="M24,94.5 H126 L122,100 H28 Z" fill="#1c1e27" stroke="#e2b74f" stroke-width="1.1" stroke-linejoin="round"/>']
     for x in (40,75,110): q.append(f'<path d="M{x-6},100 H{x+6} L{x+3},104 H{x-3} Z" fill="#1c1e27" stroke="#e2b74f" stroke-width=".8" stroke-opacity=".8"/>')
@@ -368,33 +364,27 @@ def base_reggae(m,col):
     for k,(h,c) in enumerate(zip(hs,cs)):
         x=38+k*6.4; q.append(f'<rect x="{x:.1f}" y="{108.5-h}" width="4.2" height="{h}" rx=".6" fill="{c}"/>')
     return ''.join(q)
-def base_primary(m,col):
-    return (f'<rect x="30" y="95" width="90" height="4" fill="{col}" stroke="#111" stroke-width="1.6"/>'
-            '<rect x="16" y="99" width="118" height="9" fill="#111"/>')
-def base_swiss(m,col):
-    n=MODS.index(m); q=['<line x1="18" y1="100" x2="132" y2="100" stroke="#11110f" stroke-width="2"/>']
-    for k in range(29):
-        x=18+k*114/28; major=k%4==0
-        q.append(f'<line x1="{x:.1f}" y1="100" x2="{x:.1f}" y2="{106 if major else 103}" stroke="#11110f" stroke-width="{1.2 if major else .7}"/>')
-    x=18+n*4*114/28
-    q.append(f'<path d="M{x:.1f},101 l-3.5,8 h7 Z" fill="#e52b24"/>')
-    return ''.join(q)
-def base_regal(m,col):
-    pil='M10,100 Q9,89 26,91 H124 Q141,89 140,100 Q141,111 124,109 H26 Q9,111 10,100 Z'
-    q=[f'<path d="{pil}" fill="{col}" fill-opacity=".9" stroke="#d7b45b" stroke-width="1.4"/>',
-       f'<path d="{pil}" fill="none" stroke="#2a1f3d" stroke-opacity=".35" stroke-width="3" transform="translate(75 99.5) scale(.86 .55) translate(-75 -99.5)"/>',
-       '<path d="M30,99.5 H120" stroke="#d7b45b" stroke-opacity=".55" stroke-width=".7" stroke-dasharray="1.5 2"/>']
-    for x,s in ((10,-1),(140,1)):
-        q.append(f'<path d="M{x},99 l{s*4},2 l{s*-1},7 l{s*2},0" fill="none" stroke="#d7b45b" stroke-width="1"/><circle cx="{x+s*5:.1f}" cy="108.5" r="1.6" fill="#d7b45b"/>')
+def base_primary(m,col):   # B: three blocks (D22)
+    return ''.join(f'<rect x="{x}" y="95" width="{w}" height="14" fill="{c}" stroke="#111" stroke-width="2"/>' for x,w,c in ((18,38,'#e33b31'),(56,38,'#ffd400'),(94,38,'#1464d2')))
+def base_swiss(m,col):     # D: eight squares, this module's in red (D22)
+    n=MODS.index(m)
+    return ''.join(f'<rect x="{20+k*14:.1f}" y="98" width="11" height="11" fill="{"#e52b24" if k==n else "none"}" stroke="#11110f" stroke-width="1.1"/>' for k in range(8))
+def base_regal(m,col):     # E: laurel wreath (D22)
+    G='#d7b45b'; q=[]
+    for s in (-1,1):
+        q.append(f'<path d="M75,106 Q{75+s*30},110 {75+s*58},96" fill="none" stroke="{G}" stroke-width="1.2"/>')
+        for k in range(6):
+            cx=75+s*(8+k*8); cy=106.5-k*1.3+k*k*.08
+            q.append(f'<ellipse cx="{cx:.1f}" cy="{cy:.1f}" rx="3.6" ry="1.6" transform="rotate({s*(-20-k*4)} {cx:.1f} {cy:.1f})" fill="{col if k%2 else G}"/>')
+    q.append(f'<circle cx="75" cy="106" r="2.2" fill="{G}"/>')
     return ''.join(q)
 BASES={'sky':base_sky,'neon':base_neon,'dark':base_dark,'storm':base_storm,'reggae':base_reggae,'primary':base_primary,'swiss':base_swiss,'regal':base_regal}
-BASE_BEHIND={'regal'}
+BASE_BEHIND=set()
 
 def with_base(t,sv,m,col):
     if t not in BASES: return sv
     a=sv.index('>')+1; b=sv.rindex('</svg>'); inner=sv[a:b]
     ty=BASE_TOP-BASE_S*ART_BOTTOM[t]
-    if t=='regal': ty+=2   # the crown sinks into its cushion
     art=f'<g transform="translate(75 {ty:.2f}) scale({BASE_S}) translate(-75 0)">{inner}</g>'
     base=BASES[t](m,col)
     return sv[:a]+(base+art if t in BASE_BEHIND else art+base)+sv[b:]
