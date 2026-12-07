@@ -1,10 +1,11 @@
-"""python3 tools/garden-look/grass.py index.html — EXP 0.3.39: the Garden crowns stand on a bank of grass.
+"""python3 tools/garden-look/grass.py index.html — EXP 0.3.39: the Garden crowns stand on a row of leaf fans.
 
 Justin, 7 Dec 2026: the Garden crowns looked disembodied; "perhaps the garden look can have a base of grass".
-Each --gc-<module> crown image is rewritten in place: the fading pendant under the dome is clipped away, the
-viewBox is cropped to the dome plus its grass, and a bank of gold line-work grass is drawn under it, with some
-blades in the module's jewel colour (lit on the active tab, greyed on the others by the tab CSS, like Studio's meter).
-Safe to run again: a crown that already has grass is rebuilt from its original art.
+He then chose option F of six (D22): a row of gold leaf fans after the Garden's figures, the middle leaf of each
+inner fan in the module's jewel colour (lit on the active tab, greyed on the others by the tab CSS, like Studio's meter).
+Each --gc-<module> crown image is rewritten in place: the fading pendant under the dome is clipped away and the
+viewBox is cropped to the dome plus its turf. Safe to run again: a crown that already has its turf is rebuilt from
+its original art. (The function and group keep the name "grass".)
 """
 import math, random, re, sys, urllib.parse
 
