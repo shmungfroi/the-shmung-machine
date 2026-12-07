@@ -2,7 +2,7 @@
 
 The Shmung Machine is Justin's single-file browser groovebox (`index.html`): an MPC in the browser, free for all his students. Justin directs the build. He doesn't code and doesn't want code explained. Give him plain-language steps, PASS/FAIL results and the decisions he needs to make.
 
-Start every session by reading this file, `REVIEWS.md`, and the `LOG.md` of any review folder you touch.
+Start every session by reading this file, `REVIEWS.md`, `USAGE.md` (build and usage log: size new work from it, add a row when a batch is published), and the `LOG.md` of any review folder you touch.
 
 ## The rules
 
