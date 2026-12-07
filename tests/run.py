@@ -19,7 +19,7 @@ REPORT_DIR = ROOT / "tests" / "reports" / os.environ.get("REPORT_BATCH", "batch-
 CHROME = os.environ.get("CHROME", "/usr/bin/google-chrome")
 ARGS = ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"]
 INSTRUMENT = (ROOT / "tests" / "instrument.js").read_text()
-VERSION = "EXP 0.3.37 Daybreak"
+VERSION = "EXP 0.3.38 Daybreak"
 QUICK = "--quick" in sys.argv
 
 
@@ -1586,6 +1586,35 @@ def main():
     (REPORT_DIR / "RESULTS.md").write_text("\n".join(out) + "\n")
     print(f"\n{passed}/{len(results)} passed -> {REPORT_DIR/'RESULTS.md'}")
     return 0 if passed == len(results) else 1
+
+
+# ------------------------------------------------------------------ Q4
+@test("q4.metronome_not_doubled_on_tempo_change")
+def t_q4_metronome(br, srv):
+    """With the metronome on, changing tempo while playing never gives two clicks on top of each other."""
+    import random
+    a = App(br, srv.url, cfg={"noAutosave": True}).open()
+    try:
+        a.start_audio(); a.tab("sequencer"); a.set_tempo(120)
+        a.js("()=>document.getElementById('metronomeBtn').click()"); a.page.wait_for_timeout(300)
+        n0 = len(a.js("window.__T.starts")); c0 = len(a.js("window.__T.cuts"))
+        a.play(); a.page.wait_for_timeout(600)
+        rnd = random.Random(7); changes = 0
+        for _ in range(24):
+            a.set_tempo(rnd.choice((70, 90, 110, 140, 170, 200))); changes += 1
+            a.page.wait_for_timeout(rnd.randint(180, 700))
+        a.stop(); a.page.wait_for_timeout(400)
+        starts = a.js("window.__T.starts")[n0:]; cuts = a.js("window.__T.cuts")[c0:]
+        cut_at = {}
+        for sid, at in cuts: cut_at[sid] = min(at, cut_at.get(sid, 1e9))
+        clicks = [s for s in starts if 0.030 < s[3] < 0.040]
+        check(len(clicks) >= 10, f"only {len(clicks)} metronome clicks seen; metronome did not run")
+        heard = sorted(s[0] for s in clicks if not (s[4] in cut_at and cut_at[s[4]] <= s[0] + 1e-4))
+        doubled = [round((b - x) * 1000, 1) for x, b in zip(heard, heard[1:]) if b - x < 0.03]
+        check(not doubled, f"clicks doubled after a tempo change, gaps {doubled} ms")
+        return f"{len(heard)} clicks heard over {changes} tempo changes ({len(clicks) - len(heard)} queued clicks cancelled); none doubled"
+    finally:
+        a.close()
 
 
 if __name__ == "__main__":

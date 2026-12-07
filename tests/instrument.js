@@ -81,6 +81,18 @@
       Promise.resolve().then(hop);
     }, opts);
   }
+  // Q4: which buffer sounds were cut off by disconnecting a node further down their chain
+  // (the metronome cancels a queued click by disconnecting its output). T.cuts: [sound id, audio time of the disconnect]
+  T.cuts = [];
+  const conn0 = AudioNode.prototype.connect, disc0 = AudioNode.prototype.disconnect;
+  AudioNode.prototype.connect = function (dest, ...rest) {
+    try { const ids = this instanceof AudioBufferSourceNode ? [this] : (this.__srcs || []); if (ids.length && dest instanceof AudioNode) dest.__srcs = (dest.__srcs || []).concat(ids); } catch (_) {}
+    return conn0.call(this, dest, ...rest);
+  };
+  AudioNode.prototype.disconnect = function (...a) {
+    try { if (!a.length && this.__srcs) for (const s of this.__srcs) T.cuts.push([s.__id || 0, this.context.currentTime]); } catch (_) {}
+    return disc0.apply(this, a);
+  };
   try { new PerformanceObserver(l => { for (const e of l.getEntries()) T.longtasks.push([e.startTime, e.duration]); }).observe({ type: "longtask", buffered: true }); } catch (_) {}
   // long animation frames, with what took the time (script / style+layout / paint); only when a test asks (it adds work)
   T.loaf = [];
