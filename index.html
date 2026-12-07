@@ -265,7 +265,7 @@ Reference SHA256: 7bb539ca4268a833be098e9dfa7015782018a420cf09190e5d8d5909143a50
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <meta name="theme-color" content="#f3c548" />
-  <meta name="description" content="Shmung Machine EXP 0.3.39 Bases — free browser groovebox: Daybreak live-input delay, pads, sampler, synth, sequencer, mixer and effects." />
+  <meta name="description" content="Shmung Machine EXP 0.3.40 Lighter — free browser groovebox: Daybreak live-input delay, pads, sampler, synth, sequencer, mixer and effects." />
   <style>
 :root {
   --ink: #222125;
@@ -2454,7 +2454,7 @@ body.transport-size-collapsed{padding-bottom:0!important}
 @media(max-width:900px){.sampler-program-actions{grid-template-columns:repeat(3,1fr)}.sampler-transfer-row{grid-template-columns:1fr 1fr}.sampler-program-readout{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.sampler-program-actions,.sampler-transfer-row,.sampler-program-readout{grid-template-columns:1fr}.sampler-wave-shell canvas{height:132px}}
 </style>
-  <title>Shmung Machine — EXP 0.3.39 Bases</title>
+  <title>Shmung Machine — EXP 0.3.40 Lighter</title>
 <style>
 /* Reset 1.18.8 — responsive auto-fit Pad workspace.
    Layout-only checkpoint: the complete 4 × 4 bank and essential waveform workbench
@@ -3267,6 +3267,8 @@ body:not(.daybreak-focus-mode) .daybreak-guide-look{display:none!important}
 /* level meters: dark well, green→amber→red */
 :root .meter-wrap{background:var(--s-well)!important;border:1px solid var(--line)!important;height:6px!important;border-radius:1px!important;overflow:hidden}
 :root .meter-bar{background:linear-gradient(90deg,#4cc94a 0 65%,#e8c23a 65% 85%,#f0584e 85% 100%)!important;background-size:var(--meter-full,100%) 100%;border-radius:0!important}
+/* EXP 0.3.40 (D24): Daybreak's two meters are drawn by scaling (see animateDaybreakMeters), not by width + transition */
+#micMeter,#daybreakOutputMeter{width:100%!important;transform:scaleX(0);transform-origin:0 50%;transition:none!important;will-change:transform}
 :root .daybreak-meter>span{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
 /* Look picker always reachable in the top bar */
 :root body.daybreak-focus-mode .top-actions>#themePickerWrap:not(#x1):not(#x2):not(#x3){display:block!important}
@@ -4652,7 +4654,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
 
   <header class="topbar">
     <div>
-      <div class="eyebrow">SHMUNG MACHINE · EXP 0.3.39 Bases</div>
+      <div class="eyebrow">SHMUNG MACHINE · EXP 0.3.40 Lighter</div>
       <h1>Shmung Machine</h1>
       <p class="subtitle">Interactive instrument · drum machine · sampler · synth · sequencer · Daybreak</p>
     </div>
@@ -5911,7 +5913,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   </main>
 
   <footer>
-    <span>Shmung Machine · EXP 0.3.39 Bases</span>
+    <span>Shmung Machine · EXP 0.3.40 Lighter</span>
     <span>No login · no cloud upload · audio remains on the device</span>
   </footer>
 
@@ -5920,7 +5922,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   <script>
 (() => {
   "use strict";
-  const SHMUNG_VERSION = "Shmung Machine EXP 0.3.39 Bases"; /* EXP 0.3.34 B9: one version label everywhere */
+  const SHMUNG_VERSION = "Shmung Machine EXP 0.3.40 Lighter"; /* EXP 0.3.34 B9: one version label everywhere */
 
   const $ = (id) => document.getElementById(id);
   const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -8655,7 +8657,8 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     };
     const tick=timestamp=>{
       requestAnimationFrame(tick);
-      if(document.hidden||timestamp-lastFrame<32||!page.classList.contains('active'))return;
+      /* EXP 0.3.40 (D24): about 15 frames a second on phone-width screens (still smooth to the eye, half the work), 30 elsewhere */
+      if(document.hidden||timestamp-lastFrame<(width&&width<520?64:32)||!page.classList.contains('active'))return;
       lastFrame=timestamp;
       const db=state.daybreak,ctx=state.ctx,now=ctx?ctx.currentTime:0;
       // limiter light (sits on Echo level, so it runs even when the picture is scrolled away)
@@ -9080,14 +9083,25 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
       for (const v of data) { const x = (v - 128) / 128; sum += x * x; }
       return clamp(Math.sqrt(sum / data.length) * 420, 0, 100);
     };
+    /* EXP 0.3.40 (D24): the meters scale a full-width bar (the browser moves it without re-laying out the page), smooth
+       the level here instead of with a CSS animation, write only when the level visibly changes, and do no work at all
+       while the meters are off screen or the page is hidden. Same look as before: the bar grows from the left and its
+       colours stretch with it, as they did when its width changed. */
+    const bars = [[db, "analyser", inputData, $("micMeter"), 0], [db, "outputAnalyser", outputData, $("daybreakOutputMeter"), 0]];
+    const bank = document.querySelector(".daybreak-meter-bank");
+    if (bank && !db.meterIO && "IntersectionObserver" in window) {
+      db.meterShown = false;
+      db.meterIO = new IntersectionObserver(es => { db.meterShown = es.some(e => e.isIntersecting); });
+      db.meterIO.observe(bank);
+    }
     const loop = () => {
-      if (db.analyser) {
-        db.analyser.getByteTimeDomainData(inputData);
-        $("micMeter").style.width = `${meterValue(inputData)}%`;
-      }
-      if (db.outputAnalyser) {
-        db.outputAnalyser.getByteTimeDomainData(outputData);
-        $("daybreakOutputMeter").style.width = `${meterValue(outputData)}%`;
+      const live = !document.hidden && (db.meterIO ? db.meterShown : true);
+      if (live) for (const b of bars) {
+        const an = b[0][b[1]], el = b[3]; if (!el) continue;
+        let v = 0; if (an) { an.getByteTimeDomainData(b[2]); v = meterValue(b[2]); }
+        const shown = b[4] + (v - b[4]) * .6, out = shown < .15 ? 0 : shown;
+        if (Math.abs(out - (el._m ?? -1)) >= .25) { el.style.transform = `scaleX(${(out / 100).toFixed(4)})`; el._m = out; }
+        b[4] = out;
       }
       if (state.audioReady) db.meterRAF = requestAnimationFrame(loop); else db.meterRAF = null;
     };
@@ -10879,7 +10893,10 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     // values set from code (presets, loads, undo) — catch them by watching the value property
     const d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
     Object.defineProperty(HTMLInputElement.prototype,'value',{configurable:true,enumerable:d.enumerable,get(){return d.get.call(this);},set(v){d.set.call(this,v);if(this.type==='range')fill(this);}});
-    let raf=0; new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType!==1)return; if(n.matches('input[type=range]'))fill(n); n.querySelectorAll?.('input[type=range]').forEach(fill);})); if(!raf)raf=requestAnimationFrame(()=>{raf=0;colourStrips();}); }).observe(document.body,{childList:true,subtree:true});
+    /* EXP 0.3.40 (D24): recolour only when the Sequencer or Mixer actually changes. It used to run after every change anywhere
+       on the page (the bar/beat counter, status words, meters), many times a second, even with those pages closed. */
+    const REL='.sequencer-grid,.seq-row,.mixer-strip';
+    let raf=0; new MutationObserver(ms=>{let need=false;ms.forEach(m=>{if(!need&&m.target.closest?.(REL))need=true;m.addedNodes.forEach(n=>{if(n.nodeType!==1)return; if(n.matches('input[type=range]'))fill(n); n.querySelectorAll?.('input[type=range]').forEach(fill); if(!need&&(n.matches(REL)||n.querySelector?.(REL)))need=true;});}); if(need&&!raf)raf=requestAnimationFrame(()=>{raf=0;colourStrips();}); }).observe(document.body,{childList:true,subtree:true});
   }
 
   /* ---- Stage 2: knobs for key Daybreak sliders (the range input stays the real control) ---- */
