@@ -37,6 +37,7 @@ Newest at the bottom. Justin's words are quoted exactly. Open questions stay ope
 | R7 | 7 Dec 2026 | EXP 0.3.37 Daybreak (tempo-flam fix, Q3) built by Opus (self-check: suite 36/36; tempo test 8/8, was about half). Independent check by a fresh Fable agent: READY. Its probe: 14 doubled hits in 40 tempo changes on 0.3.36, 0 in 80 on the fix; 134 tempo and time-signature changes cut no sound already playing. Shoulds, not caused by the fix: the metronome click still doubles on a tempo change (11 in 30, both builds); the test's Stop check looks fragile (1 failure in 8). Not tested: real devices, listening, MIDI. Awaiting Justin's "push". | — |
 | D16 | 7 Dec 2026 | EXP 0.3.37 Daybreak (tempo-flam fix) published to `main`. Q3 closed. Metronome double-click on tempo change still open (Q4). | "Push" |
 | D17 | 7 Dec 2026 | Fix the metronome double-click on tempo change (Q4) on `fix-metronome-double` as EXP 0.3.38 Daybreak; new test q4 added (test kit now also sees cancelled clicks). | "yeah fix the metronome too" |
+| D18 | 7 Dec 2026 | Netlify site linked to the repo by Justin (branch `main`). Netlify's records: production deploy built from commit ac84cbb (EXP 0.3.37 Daybreak), 4 header rules processed (cross-origin isolation), no errors. The Netlify link now updates on every push to `main`; GitHub Pages stays as the identical backup. | "all good, it's done" |
 ## Open questions
 
 | id | raised | question | status |
