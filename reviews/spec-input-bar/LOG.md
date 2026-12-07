@@ -10,6 +10,7 @@ Newest at the bottom. Justin's words quoted exactly. Open questions stay open un
 | D1 | 8 Dec 2026 | B1–B3 answered yes (bar also in Focus mode; closed on every fresh load and remembered only within the visit; opens itself only if Enable input is refused or fails). Framework v1 approved; build starts as EXP 0.3.41 Bar on `input-bar`. | "b1 yes. b2 yes. b3 yes. go" |
 | D2 | 8 Dec 2026 | Fable hit its usage limit (back 9 Dec 2pm Sydney); the Fable build agent stopped before changing any file. Justin asked whether Opus is as effective; told honestly there is no measured comparison, that Opus is proven on wiring and tests, untested on ten-Look visual finish. Chose a split: Opus builds the structure today (controls moved, layouts re-fitted, tests, suite; plain styling only); Fable does the visual finish for all ten Looks, the preview screenshots and the independent check after the reset. Nothing goes live before his preview and "push". | "ok go with your rec" |
 | R1 | 8 Dec 2026 | EXP 0.3.41 Bar, structure only, built on `input-bar` by Opus (self-check): bar at top of Daybreak, all controls moved by id, Echo grids re-fitted, meters watched per box, Guide line updated. Suite 45/45 on 7cb3e9d (i1–i8 new; a3 lists corrected). Same 11-step input sequence matched `main` at every step. Not done: visual finish for ten Looks, all-Looks preview, independent check (Fable, after its 9 Dec 2pm reset); real iPhone, microphones, screen readers. Report: tests/reports/input-bar/BUILD-REPORT.md. Nothing on `main`. | — |
+| D3 | 8 Dec 2026 | B5 answered: from the preview the bar is in the right place (below the title row, directly above Echo). Justin is pausing all work on this until Fable is available again (resets 9 Dec 2pm Sydney); he will come back to it. Nothing is to be started in the meantime: the visual finish, all-Looks preview and independent check wait for Fable. B4 stays open. | "according to the visual preview the input bar is in the right place. I'll get back to this because i don't want to work half cocked without fab;e" |
 
 ## Open questions
 
@@ -20,4 +21,8 @@ Newest at the bottom. Justin's words quoted exactly. Open questions stay open un
 | B3 | 8 Dec 2026 | If Enable input is refused or fails, the bar opens itself to show why? | CLOSED 8 Dec (D1) |
 
 | B4 | 8 Dec 2026 | "Show all controls" opens both More folds but no longer shows the input fields (they moved into the bar). Should it also open the bar? Recommended yes. | OPEN |
-| B5 | 8 Dec 2026 | The bar sits below the page title row (Daybreak Delay, Show all controls, Focus / Full Machine), directly above Echo. Right place, or above the title row? | OPEN |
+| B5 | 8 Dec 2026 | The bar sits below the page title row (Daybreak Delay, Show all controls, Focus / Full Machine), directly above Echo. Right place, or above the title row? | CLOSED 8 Dec (D3) |
+
+## Where to restart (for a fresh chat)
+- `input-bar` at ef44898+ holds the structural build (EXP 0.3.41 Bar, suite 45/45). `main` is still EXP 0.3.40 Lighter (e8564fe). `latency-meter` is paused at 680a609 (needs rebasing onto the input bar and renumbering when it resumes).
+- Next, when Fable is back and Justin says so: (1) ask B4; (2) Fable visual finish for all ten Looks (Swiss open-panel grey, phone chevron, lead line "Everything else waits under More"), (3) ten-Look screenshots at 1366 and 390 plus Focus mode for Justin's preview, (4) one independent check by a fresh Fable agent, (5) his "push", then USAGE.md row (draft is in tests/reports/input-bar/BUILD-REPORT.md). Then resume the latency meter.
