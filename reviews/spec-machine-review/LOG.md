@@ -44,6 +44,7 @@ Newest at the bottom. Justin's words are quoted exactly. Open questions stay ope
 | D21 | 7 Dec 2026 | The Inside the echoes move waits on the side branch and goes live together with the crown bases, once Justin has chosen a base for each Look. | "wait for crowns" |
 | D22 | 7 Dec 2026 | Crown bases chosen from six options per Look: Garden F (leaf-fan turf), Sky F (column capital), Neon F (twin tubes), Dark C (moulded plinth), Storm A (sill and rain), Reggae A (road case and EQ), Primary B (three blocks), Swiss D (eight squares), Regal E (laurel wreath). Studio unchanged. Built on `crowns-and-echoes` as EXP 0.3.39 Bases with the echo move (D20, D21). | "garden = f. sky=f. neon=f. dark=c. storm=a. reggae=a. primary=b. swiss=d. regal=e" |
 | R9 | 7 Dec 2026 | EXP 0.3.39 Bases built by Opus (self-check: suite 37/37; screenshots of all ten Looks). Independent check by a fresh Fable agent: READY, no Must. Diff limited to crown images, the echo move (plus its 16 px bottom margin), Garden crown box sizes, comments and labels; Studio unchanged; cascade order kept; tools idempotent. Could: Dark dots, Regal wreath and Storm's unlit ticks are faint at tab size. Not tested: real devices. Awaiting Justin's "push". | — |
+| D23 | 7 Dec 2026 | EXP 0.3.39 Bases (chosen crown bases + Inside the echoes above Transform) published to `main` (Netlify and GitHub Pages). | "push" |
 ## Open questions
 
 | id | raised | question | status |
