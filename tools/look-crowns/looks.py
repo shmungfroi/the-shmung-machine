@@ -86,7 +86,7 @@ LOOKS={
 def css_for(t):
     L=LOOKS[t]; R=':root[data-theme=""]' if t=='sky' else f':root[data-theme="{t}"]'; C=L['cols']; o=[f'/* ===== {L["name"].upper()} LOOK — crowns and line work after the Garden ===== */']
     for m in MODS:
-        sv=L['crown'](m,C[m]); tl,W,H=L['tile'](m,C[m])
+        sv=with_base(t,L['crown'](m,C[m]),m,C[m]); tl,W,H=L['tile'](m,C[m])
         o.append(f'{R}{{--lc-{m}:{enc(sv)};--lt-{m}:{enc(tl)};--lt-{m}-w:{W}px;--lt-{m}-h:{H}px}}')
         o.append(f'{R} #tab-{m}{{--module:{C[m]}}} {R} .tab[data-tab="{m}"]{{--tab-c:{C[m]};--crown:var(--lc-{m})}}')
         o.append(f'{R}[data-gmod="{m}"]{{--g-mod:{C[m]};--g-tile:var(--lt-{m});--g-tw:var(--lt-{m}-w);--g-th:var(--lt-{m}-h)}}')
@@ -139,7 +139,6 @@ def crown_sky(m,col):
     q.append(f'<path d="{dome}" fill="none" stroke="#b8902a" stroke-width="1.3"/>')
     q.append(f'<circle cx="{ax}" cy="64" r="23" fill="#fbfaf5" stroke="#b8902a" stroke-width="1.2"/>')
     q.append(fig_paths(FIG[m],ax,64,19,'#b8902a',col,sw=.75,csw=1.1,lop=.9))
-    q.append(f'<rect x="12" y="{by}" width="126" height="7" rx="1.5" fill="#fbfaf5" stroke="#b8902a" stroke-width="1"/>')
     q.append(f'<line x1="{ax}" y1="{ay}" x2="{ax}" y2="6" stroke="#b8902a" stroke-width="1"/><circle cx="{ax}" cy="5" r="2.6" fill="#b8902a"/>')
     return svg(q)
 def tile_sky(m,col): return hex_tile(m,col,'#b8902a')
@@ -167,7 +166,6 @@ def crown_dark(m,col):
     q=[f'<path d="M26,106 V60 A49,49 0 0 1 124,60 V106" fill="{col}" fill-opacity=".05" stroke="#d6d2c7" stroke-width="1"/>',
        f'<path d="M33,106 V60 A42,42 0 0 1 117,60 V106" fill="none" stroke="#d6d2c7" stroke-opacity=".45" stroke-width=".7"/>',
        f'<path d="M71,11 H79 L80,19 H70 Z" fill="none" stroke="#d6d2c7" stroke-width=".8"/>',
-       f'<line x1="14" y1="106.5" x2="136" y2="106.5" stroke="#d6d2c7" stroke-width="1"/>',
        f'<circle cx="75" cy="66" r="25" fill="none" stroke="#d6d2c7" stroke-opacity=".6" stroke-width=".7"/>',
        fig_paths(FIG[m],75,66,21,'#d6d2c7',col,sw=.7,csw=1.1,lop=.85)]
     return svg(q)
@@ -212,8 +210,7 @@ def crown_primary(m,col):
     q=[f'<rect x="30" y="56" width="90" height="46" fill="{col}" stroke="#111" stroke-width="2.6"/>',
        f'<circle cx="75" cy="50" r="33" fill="{other}" stroke="#111" stroke-width="2.6"/>',
        fig_paths(FIG[m],75,50,26,'#111111','#111111' if other!='#1464d2' else '#ffffff',sw=1.3,csw=1.6),
-       '<path d="M68,15 L75,3 L82,15 Z" fill="#111"/>',
-       '<rect x="18" y="102" width="114" height="6" fill="#111"/>']
+       '<path d="M68,15 L75,3 L82,15 Z" fill="#111"/>']
     return svg(q)
 def tile_primary(m,col):
     S=120; ex=f'<path d="M0,1H{S}M1,0V{S}" stroke="#111" stroke-opacity=".5" stroke-width="2"/><rect x="0" y="0" width="12" height="12" fill="{col}"/>'
@@ -228,7 +225,6 @@ def crown_swiss(m,col):
     q.append(f'<rect x="34" y="16" width="20.5" height="20.5" fill="#e52b24"/>')
     q.append(fig_paths(FIG[m],70,52,25,'#11110f','#e52b24',sw=.9,csw=1.6,lop=.85))
     q.append(f'<text x="114" y="95" text-anchor="end" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-weight="700" font-size="17" fill="#11110f">{n:02d}</text>')
-    q.append('<line x1="20" y1="106" x2="130" y2="106" stroke="#11110f" stroke-width="2"/>')
     return svg(q)
 def tile_swiss(m,col):
     S=128; ex=f'<path d="M0,.5H{S}M.5,0V{S}M{S/2},0V{S}M0,{S/2}H{S}" stroke="#11110f" stroke-opacity=".35" stroke-width=".7"/>'
@@ -299,7 +295,6 @@ def crown_storm(m,col):
     q.append(f'<circle cx="75" cy="72" r="22" fill="#111218" stroke="#e2b74f" stroke-width="1.2"/>')
     q.append(fig_paths(FIG[m],75,72,18,'#e2b74f',col,sw=.75,csw=1.15,lop=.9))
     q.append('<path d="M75,16 V11 L72,7 L77,4.5 L74,0" fill="none" stroke="#e2b74f" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"/>')
-    q.append('<line x1="28" y1="108.5" x2="122" y2="108.5" stroke="#e2b74f" stroke-width="1"/>')
     return svg(q)
 def tile_storm(m,col):
     S=110; ex=''
@@ -324,10 +319,82 @@ def crown_reggae(m,col):
     q.append(f'<circle cx="{cx}" cy="{cy}" r="20.5" fill="none" stroke="#f8f1d7" stroke-opacity=".3" stroke-width=".7"/>')
     q.append(fig_paths(FIG[m],cx,cy,17.5,'#f3c63f',col,sw=.75,csw=1.15,lop=.9))
     for x,y in [(50,15),(100,15),(50,97),(100,97)]: q.append(f'<circle cx="{x}" cy="{y}" r="1.2" fill="#f8f1d7" fill-opacity=".55"/>')
-    for i,c in enumerate(['#d84a42','#f3c63f','#3f9f55']): q.append(f'<rect x="38" y="{102.5+i*3:.1f}" width="74" height="2.6" rx="1" fill="{c}"/>')
     return svg(q)
 def tile_reggae(m,col):
     S=120; ex=''.join(f'<circle cx="{S/2}" cy="{S/2}" r="{r}" fill="none" stroke="{c}" stroke-opacity=".4" stroke-width="1.2"/>' for r,c in [(36,'#d84a42'),(42,'#f3c63f'),(48,'#3f9f55')])
     return sq_tile(m,col,S,28,'#f3c63f',.8,ex)
 LOOKS['storm'].update(crown=crown_storm,tile=tile_storm)
 LOOKS['reggae'].update(crown=crown_reggae,tile=tile_reggae)
+
+# ===================================================================================================
+# EXP 0.3.39 BASES — every crown stands on something, after the Studio knob's meter plate (Justin, 7 Dec 2026:
+# "the studio one looks awesome with a sort of plinth below it ... match this look ... appropriately with all the others").
+# The crown art is scaled to sit on top of its base; the base carries a row lit in the module colour, like Studio's meter.
+# Inactive tabs are greyed by the tab CSS, so only the active tab's base lights up.
+BASE_TOP=95; BASE_S=.86
+ART_BOTTOM={'sky':100,'neon':108,'dark':106,'storm':108,'reggae':102,'primary':102,'swiss':98,'regal':104}
+
+def base_sky(m,col):
+    q=['<path d="M20,98 H130 L124,110 H26 Z" fill="#f1efe5" stroke="#b8902a" stroke-width="1"/>',
+       '<rect x="14" y="94.5" width="122" height="4.5" rx="1.2" fill="#fbfaf5" stroke="#b8902a" stroke-width="1"/>']
+    for k in range(11):
+        x=33+k*8.4; lit=k<7
+        q.append(f'<path d="M{x:.1f},106 q-2.2,-2.6 0,-5.2 q2.2,2.6 0,5.2Z" fill="{col if lit else "#d9d4c2"}" stroke="#b8902a" stroke-width=".4" stroke-opacity=".7"/>')
+    return ''.join(q)
+def base_neon(m,col):
+    q=[f'<line x1="32" y1="93" x2="32" y2="97" stroke="{col}" stroke-width="1.2"/><line x1="118" y1="93" x2="118" y2="97" stroke="{col}" stroke-width="1.2"/>',
+       '<rect x="20" y="96.5" width="110" height="13" rx="2.5" fill="#1c0f28" stroke="#3d184d" stroke-width="1"/>']
+    g=f'<g filter="url(#gb-{m})">'
+    for k in range(12):
+        x=27.5+k*8.6; lit=k<8
+        g+=f'<circle cx="{x:.1f}" cy="103" r="2.3" fill="{col if lit else "#3a2a48"}"/>'
+    q.append(f'<defs><filter id="gb-{m}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'+g+'</g>')
+    return ''.join(q)
+def base_dark(m,col):
+    return ('<rect x="22" y="95" width="106" height="6.5" fill="#141414" stroke="#d6d2c7" stroke-width="1"/>'
+            '<rect x="12" y="101.5" width="126" height="7.5" fill="#141414" stroke="#d6d2c7" stroke-width="1"/>'
+            f'<line x1="36" y1="98.25" x2="114" y2="98.25" stroke="{col}" stroke-width="1.4" stroke-linecap="round"/>')
+def base_storm(m,col):
+    q=['<path d="M24,94.5 H126 L122,100 H28 Z" fill="#1c1e27" stroke="#e2b74f" stroke-width="1.1" stroke-linejoin="round"/>']
+    for x in (40,75,110): q.append(f'<path d="M{x-6},100 H{x+6} L{x+3},104 H{x-3} Z" fill="#1c1e27" stroke="#e2b74f" stroke-width=".8" stroke-opacity=".8"/>')
+    for k in range(13):
+        x=30+k*7.5; lit=k<9
+        q.append(f'<line x1="{x:.1f}" y1="107" x2="{x-1:.1f}" y2="110.5" stroke="{col if lit else "#3a3d4a"}" stroke-width="1.3" stroke-linecap="round"/>')
+    return ''.join(q)
+def base_reggae(m,col):
+    q=['<rect x="30" y="95" width="90" height="16" rx="2" fill="#10221a" stroke="#f8f1d7" stroke-opacity=".55" stroke-width="1"/>']
+    for x,y in [(30,95),(116,95),(30,107),(116,107)]: q.append(f'<rect x="{x}" y="{y}" width="4" height="4" fill="none" stroke="#f3c63f" stroke-opacity=".8" stroke-width=".8"/>')
+    hs=[4,7,9,6,10,8,5,9,7,4,6,3]; cs=['#d84a42']*4+['#f3c63f']*4+['#3f9f55']*4
+    for k,(h,c) in enumerate(zip(hs,cs)):
+        x=38+k*6.4; q.append(f'<rect x="{x:.1f}" y="{108.5-h}" width="4.2" height="{h}" rx=".6" fill="{c}"/>')
+    return ''.join(q)
+def base_primary(m,col):
+    return (f'<rect x="30" y="95" width="90" height="4" fill="{col}" stroke="#111" stroke-width="1.6"/>'
+            '<rect x="16" y="99" width="118" height="9" fill="#111"/>')
+def base_swiss(m,col):
+    n=MODS.index(m); q=['<line x1="18" y1="100" x2="132" y2="100" stroke="#11110f" stroke-width="2"/>']
+    for k in range(29):
+        x=18+k*114/28; major=k%4==0
+        q.append(f'<line x1="{x:.1f}" y1="100" x2="{x:.1f}" y2="{106 if major else 103}" stroke="#11110f" stroke-width="{1.2 if major else .7}"/>')
+    x=18+n*4*114/28
+    q.append(f'<path d="M{x:.1f},101 l-3.5,8 h7 Z" fill="#e52b24"/>')
+    return ''.join(q)
+def base_regal(m,col):
+    pil='M10,100 Q9,89 26,91 H124 Q141,89 140,100 Q141,111 124,109 H26 Q9,111 10,100 Z'
+    q=[f'<path d="{pil}" fill="{col}" fill-opacity=".9" stroke="#d7b45b" stroke-width="1.4"/>',
+       f'<path d="{pil}" fill="none" stroke="#2a1f3d" stroke-opacity=".35" stroke-width="3" transform="translate(75 99.5) scale(.86 .55) translate(-75 -99.5)"/>',
+       '<path d="M30,99.5 H120" stroke="#d7b45b" stroke-opacity=".55" stroke-width=".7" stroke-dasharray="1.5 2"/>']
+    for x,s in ((10,-1),(140,1)):
+        q.append(f'<path d="M{x},99 l{s*4},2 l{s*-1},7 l{s*2},0" fill="none" stroke="#d7b45b" stroke-width="1"/><circle cx="{x+s*5:.1f}" cy="108.5" r="1.6" fill="#d7b45b"/>')
+    return ''.join(q)
+BASES={'sky':base_sky,'neon':base_neon,'dark':base_dark,'storm':base_storm,'reggae':base_reggae,'primary':base_primary,'swiss':base_swiss,'regal':base_regal}
+BASE_BEHIND={'regal'}
+
+def with_base(t,sv,m,col):
+    if t not in BASES: return sv
+    a=sv.index('>')+1; b=sv.rindex('</svg>'); inner=sv[a:b]
+    ty=BASE_TOP-BASE_S*ART_BOTTOM[t]
+    if t=='regal': ty+=2   # the crown sinks into its cushion
+    art=f'<g transform="translate(75 {ty:.2f}) scale({BASE_S}) translate(-75 0)">{inner}</g>'
+    base=BASES[t](m,col)
+    return sv[:a]+(base+art if t in BASE_BEHIND else art+base)+sv[b:]
