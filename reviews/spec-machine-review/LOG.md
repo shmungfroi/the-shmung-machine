@@ -38,6 +38,7 @@ Newest at the bottom. Justin's words are quoted exactly. Open questions stay ope
 | D16 | 7 Dec 2026 | EXP 0.3.37 Daybreak (tempo-flam fix) published to `main`. Q3 closed. Metronome double-click on tempo change still open (Q4). | "Push" |
 | D17 | 7 Dec 2026 | Fix the metronome double-click on tempo change (Q4) on `fix-metronome-double` as EXP 0.3.38 Daybreak; new test q4 added (test kit now also sees cancelled clicks). | "yeah fix the metronome too" |
 | D18 | 7 Dec 2026 | Netlify site linked to the repo by Justin (branch `main`). Netlify's records: production deploy built from commit ac84cbb (EXP 0.3.37 Daybreak), 4 header rules processed (cross-origin isolation), no errors. The Netlify link now updates on every push to `main`; GitHub Pages stays as the identical backup. | "all good, it's done" |
+| R8 | 7 Dec 2026 | EXP 0.3.38 Daybreak (metronome fix, Q4) built by Opus (self-check: suite 37/37; q4 8/8 with the fix, failed 2/3 before). Independent check by a fresh Fable agent: READY, no Must or Should. q4 6/6 on the fix, 4/4 FAIL on 0.3.37; its own recording probe: 292 tempo and time-signature changes, 0 doubled clicks, no sounding click cut, metronome keeps running (old build: 8 doubles in 146). Could: an occasional 70-100 ms "tap-tap" at a restart (existed before). Not tested: real devices, listening, MIDI. Awaiting Justin's "push". | — |
 ## Open questions
 
 | id | raised | question | status |
@@ -62,4 +63,4 @@ The Netlify site `the-shmung-machine` is still serving a manual drag-and-drop up
 - `preview/` is a full, identical copy of the app.
 - Netlify serves an out-of-date version (see Q1 evidence). Anyone given the Netlify link gets EXP 0.3.13.1.
 | Q3 | 7 Dec 2026 | Tempo change while playing can give one flammed hit: the restart lands on the same pad within 30 ms of a hit already queued just before it. Fails about half the time, on batch 2a alone (4/6) and on the merged build (2/4); not caused by the merge. The live 0.3.35 build fails this test earlier, on choke timing, so 0.3.36 is an improvement, not a regression. Proposed fix: on a tempo change, cancel queued hits from the restart's own lead-in, not only from the restart point. | CLOSED 7 Dec (D16) |
-| Q4 | 7 Dec 2026 | The metronome click can double when tempo changes while playing (11 in 30 changes, before and after the Q3 fix). Fix the same way? | Go given 7 Dec (D17); built on `fix-metronome-double` |
+| Q4 | 7 Dec 2026 | The metronome click can double when tempo changes while playing (11 in 30 changes, before and after the Q3 fix). Fix the same way? | Go given 7 Dec (D17); built and independently checked (R8); awaiting "push" |
