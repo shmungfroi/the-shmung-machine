@@ -5,7 +5,7 @@ Status is always one of: **WAITING FOR CHATGPT** · **WAITING FOR CLAUDE** · **
 
 | item | folder | branch | status | next |
 |---|---|---|---|---|
-| Whole-machine review of function and efficacy (EXP 0.3.33 Looks) | reviews/spec-machine-review/ | main | WAITING FOR JUSTIN | EXP 0.3.39 Bases live (7 Dec) on Netlify and GitHub Pages. Justin tests on iPhone |
+| Whole-machine review of function and efficacy (EXP 0.3.33 Looks) | reviews/spec-machine-review/ | perf-daybreak | WAITING FOR JUSTIN | EXP 0.3.39 Bases live. EXP 0.3.40 Lighter (power fixes, D24) built and independently checked: READY. Justin says "push"; tests on iPhone |
 
 ## Done
 
