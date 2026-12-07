@@ -1,10 +1,10 @@
 # Daybreak input bar — framework v1
 
-Drafted 8 Dec 2026 by Claude (Sonnet, chat; no agents used). **Status: WAITING FOR JUSTIN. Nothing is built.** Branch `input-bar`, from `main` (EXP 0.3.40 Lighter). The latency meter is paused on `latency-meter` (680a609) until this is done.
+Drafted 8 Dec 2026 by Claude (Sonnet, chat; no agents used). **Status: APPROVED 8 Dec 2026 (B1–B3 all yes; "go"). Build under way.** Branch `input-bar`, from `main` (EXP 0.3.40 Lighter). The latency meter is paused on `latency-meter` (680a609) until this is done.
 
 ```
 STEP 1 · Shmung Machine EXP 0.3.41 Bar (proposed) · 8 Dec 2026
-Read: CLAUDE.md ✓ REVIEWS.md ✓ USAGE.md ✓ review LOG ✓ (last entry D25) · Gate: framework, waiting for approval · Approved by: Justin's answers 1–6 on the preview (8 Dec); framework itself not yet approved
+Read: CLAUDE.md ✓ REVIEWS.md ✓ USAGE.md ✓ review LOG ✓ (last entry D25) · Gate: framework, waiting for approval · Approved by: "b1 yes. b2 yes. b3 yes. go" (8 Dec)
 Routing (proposed): build Fable (new UI) · independent check fresh Fable agent · unavailable: none known
 Open questions touching this step: B1–B3 below
 ```
