@@ -1412,13 +1412,21 @@ def t_a2(br, srv):
         a.close()
 
 
-DAYBREAK_ESSENTIALS = ["daybreakMicBtn", "daybreakMonitor", "daybreakDelayBtn", "daybreakClearBtn", "daybreakTestBtn", "expEchoCanvas",
+# EXP 0.3.41 Bar: Monitor moved into the Input bar's drop-down, so a first-timer no longer sees it (Enable input still shows on the closed bar)
+DAYBREAK_ESSENTIALS = ["daybreakMicBtn", "daybreakDelayBtn", "daybreakClearBtn", "daybreakTestBtn", "expEchoCanvas",
                        "daybreakSyncModeBtn", "daybreakFreeModeBtn", "daybreakSubdivision", "daybreakFeedback", "daybreakHoldBtn", "daybreakMix", "daybreakCharacter"]
 DAYBREAK_STATE_HIDDEN = {"daybreakFreeTime", "daybreakAutoFilterRate"}      # shown only in Free time / Free rate mode (checked below)
 DAYBREAK_TRANSFORM_IDS = ["daybreakCharacter", "daybreakResetTweaks", "daybreakRepeatable", "transformMix", "fragmentLayerCheck", "grainSize", "grainDensity", "grainScatter",
                           "grainPitch", "grainStereo", "grainColour", "grainReverse", "grainShred", "grainCrush", "grainRing", "grainBurst"]
-DAYBREAK_ECHO_IDS = ["daybreakMicBtn", "daybreakDelayBtn", "daybreakSubdivision", "daybreakFeedback", "daybreakMix", "daybreakHoldBtn", "daybreakHPF", "daybreakLPF",
-                     "daybreakAutoFilterToggle", "daybreakReturnLevel", "daybreakInputDevice", "expEchoCanvas"]
+# EXP 0.3.41 Bar: Enable input and Input device left Echo for the Input bar (checked in DAYBREAK_INPUT_IDS below and in i4)
+DAYBREAK_ECHO_IDS = ["daybreakDelayBtn", "daybreakSubdivision", "daybreakFeedback", "daybreakMix", "daybreakHoldBtn", "daybreakHPF", "daybreakLPF",
+                     "daybreakAutoFilterToggle", "daybreakReturnLevel", "daybreakOutputMeter", "expEchoCanvas"]
+# EXP 0.3.41 Bar: everything that belongs to the input, all in the Input bar
+DAYBREAK_INPUT_IDS = ["daybreakMicBtn", "daybreakMonitor", "micMeter", "daybreakInputStatus", "daybreakInputDevice", "daybreakInputChannel",
+                      "daybreakRefreshInputs", "daybreakInputTrim", "daybreakInputTrimValue", "daybreakInputSafety"]
+DAYBREAK_INPUT_CLOSED = ["daybreakInputToggle", "daybreakInputStatus", "micMeter", "daybreakMicBtn"]       # what the closed bar shows
+DAYBREAK_INPUT_OPEN = ["daybreakMonitor", "daybreakInputDevice", "daybreakInputChannel", "daybreakRefreshInputs", "daybreakInputTrim",
+                       "daybreakInputTrimValue", "daybreakInputSafety"]                                     # what opening adds
 
 
 @test("a3.essentials_first_two_panels_fold_remembers")
@@ -1438,10 +1446,11 @@ def t_a3(br, srv):
             check(not a.js("document.getElementById('daybreakEchoMore').open||document.getElementById('daybreakTransformMore').open"), f"{label}: a More fold starts open")
             notes.append(f"{label}: {len(seen)} controls showing")
         # two machines: which controls sit in which panel
-        where = a.js("""([e,t])=>({echo:e.filter(id=>!document.getElementById(id).closest('.db-echo')),transform:t.filter(id=>!document.getElementById(id).closest('.db-transform')),
-            order:!!(document.querySelector('.db-echo').compareDocumentPosition(document.querySelector('.db-transform'))&4),
-            more:t.slice(1).filter(id=>!document.getElementById(id).closest('#daybreakTransformMore'))})""", [DAYBREAK_ECHO_IDS, DAYBREAK_TRANSFORM_IDS])
-        check(not where["echo"] and not where["transform"] and where["order"], f"controls in the wrong panel: {where}")
+        where = a.js("""([e,t,i])=>({echo:e.filter(id=>!document.getElementById(id).closest('.db-echo')),transform:t.filter(id=>!document.getElementById(id).closest('.db-transform')),
+            input:i.filter(id=>!document.getElementById(id).closest('#daybreakInputBar')),
+            order:!!(document.querySelector('.db-echo').compareDocumentPosition(document.querySelector('.db-transform'))&4)&&!!(document.getElementById('daybreakInputBar').compareDocumentPosition(document.querySelector('.db-echo'))&4),
+            more:t.slice(1).filter(id=>!document.getElementById(id).closest('#daybreakTransformMore'))})""", [DAYBREAK_ECHO_IDS, DAYBREAK_TRANSFORM_IDS, DAYBREAK_INPUT_IDS])
+        check(not where["echo"] and not where["transform"] and not where["input"] and where["order"], f"controls in the wrong panel: {where}")
         check(not where["more"], f"Transform's fine controls, Reset tweaks or Repeatable are outside its More fold: {where['more']}")
         # the folds remember (checked before any setting is changed, so a reload asks no question)
         a.page.click("#daybreakEchoMore > summary"); a.page.wait_for_timeout(100)
@@ -1452,7 +1461,8 @@ def t_a3(br, srv):
         check(a.js("[document.getElementById('daybreakEchoMore').open,document.getElementById('daybreakTransformMore').open]") == [False, False], "closed folds not remembered after reload")
         a.page.click("#daybreakSoundDesignBtn"); a.page.wait_for_timeout(100)
         check(a.js("document.getElementById('daybreakEchoMore').open&&document.getElementById('daybreakTransformMore').open"), "Show all controls did not open both folds")
-        # everything is still reachable: open both folds, every control can be seen
+        # everything is still reachable: open both folds (and, since EXP 0.3.41 Bar, the Input bar), every control can be seen
+        a.page.click("#daybreakInputToggle"); a.page.wait_for_timeout(100)
         seen = set(daybreak_visible(a, controls))
         unseen = sorted(set(controls) - seen - DAYBREAK_STATE_HIDDEN)
         check(not unseen, f"controls that cannot be reached with both folds open: {unseen}")
@@ -1468,7 +1478,7 @@ def t_a3(br, srv):
         a.tab("daybreak")
         seen = daybreak_visible(a, DAYBREAK_ESSENTIALS)
         check(not (set(DAYBREAK_ESSENTIALS) - set(seen)), f"phone: essentials not on screen: {sorted(set(DAYBREAK_ESSENTIALS) - set(seen))}")
-        a.page.click("#daybreakSoundDesignBtn"); a.page.wait_for_timeout(200)
+        a.page.click("#daybreakSoundDesignBtn"); a.page.click("#daybreakInputToggle"); a.page.wait_for_timeout(200)   # EXP 0.3.41 Bar: the Input bar opened too
         wide = a.js("""()=>{const vw=document.documentElement.clientWidth;return [...document.querySelectorAll('#tab-daybreak *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.right>vw+1||r.left<-1);}).map(e=>e.id||e.className).slice(0,6)}""")
         check(not wide, f"phone: parts of Daybreak run off the side of the screen: {wide}")
         check(not a.errors, f"console errors: {a.errors}")
@@ -1613,6 +1623,281 @@ def t_q4_metronome(br, srv):
         doubled = [round((b - x) * 1000, 1) for x, b in zip(heard, heard[1:]) if b - x < 0.03]
         check(not doubled, f"clicks doubled after a tempo change, gaps {doubled} ms")
         return f"{len(heard)} clicks heard over {changes} tempo changes ({len(clicks) - len(heard)} queued clicks cancelled); none doubled"
+    finally:
+        a.close()
+
+
+# ------------------------------------------------------------------ EXP 0.3.41 Bar: the Input bar (reviews/spec-input-bar/framework-v1.md, section 5)
+def daybreak_page(a, focus=False):
+    """Open Daybreak in Daybreak Focus or Full Machine, scrolled to the top."""
+    if focus and not a.js("document.body.classList.contains('daybreak-focus-mode')"):
+        a.page.click("#workspaceDaybreakBtn"); a.page.wait_for_timeout(300)
+    if not focus:
+        a.full_machine(); a.tab("daybreak")
+    a.js("window.scrollTo(0,0)"); a.page.wait_for_timeout(150)
+
+
+BAR_STATE = "(()=>{const t=document.getElementById('daybreakInputToggle'),p=document.getElementById('daybreakInputPanel');return {expanded:t.getAttribute('aria-expanded'),hidden:p.hidden,shown:p.checkVisibility()}})()"
+BOX = "id=>{const r=document.getElementById(id).getBoundingClientRect();return {top:r.top+scrollY,bottom:r.bottom+scrollY,left:r.left,right:r.right,width:r.width,height:r.height}}"
+SEL_BOX = "s=>{const r=document.querySelector(s).getBoundingClientRect();return {top:r.top+scrollY,bottom:r.bottom+scrollY,left:r.left,right:r.right,width:r.width,height:r.height}}"
+
+
+def bar_open(a, want):
+    if (a.js(BAR_STATE)["expanded"] == "true") != want:
+        a.page.click("#daybreakInputToggle"); a.page.wait_for_timeout(150)
+
+
+@test("i1.input_bar_on_top_full_width")
+def t_i1(br, srv):
+    notes = []
+    for size, focus in (((1366, 900), True), ((1366, 900), False), ((390, 844), False), ((390, 844), True)):
+        a = App(br, srv.url, viewport=size).open()
+        try:
+            daybreak_page(a, focus)
+            label = f"{size[0]} px {'Focus' if focus else 'Full Machine'}"
+            bar, echo, page = a.js(BOX, "daybreakInputBar"), a.js(SEL_BOX, ".db-echo"), a.js(SEL_BOX, ".daybreak-instrument-panel")
+            first = a.js("(()=>{const p=document.querySelector('.daybreak-instrument-panel');return [...p.children].filter(e=>e.matches('section')).map(e=>e.id||e.className)[0]})()")
+            check(first == "daybreakInputBar", f"{label}: the first section of the Daybreak page is {first}, not the Input bar")
+            check(bar["bottom"] <= echo["top"] + 0.5, f"{label}: the bar ({bar}) is not above Echo ({echo})")
+            check(abs(bar["width"] - echo["width"]) <= 1 and abs(bar["left"] - echo["left"]) <= 1, f"{label}: bar {bar['left']:.0f}-{bar['right']:.0f} vs Echo {echo['left']:.0f}-{echo['right']:.0f}")
+            check(abs(bar["width"] - page["width"]) <= 1, f"{label}: bar {bar['width']:.0f} px wide, Daybreak page {page['width']:.0f} px")
+            check(a.js("document.getElementById('daybreakInputBar').checkVisibility()"), f"{label}: bar not shown")
+            check(not a.errors, f"console errors: {a.errors}")
+            notes.append(f"{label}: {bar['width']:.0f} px wide, Echo starts {echo['top'] - bar['bottom']:.0f} px below it")
+        finally:
+            a.close()
+    return "; ".join(notes)
+
+
+@test("i2.input_bar_closed_on_load_and_shows_the_glance")
+def t_i2(br, srv):
+    a = App(br, srv.url, viewport=(1366, 900)).open()
+    try:
+        notes = []
+        for focus in (True, False):
+            daybreak_page(a, focus)
+            st = a.js(BAR_STATE)
+            check(st == {"expanded": "false", "hidden": True, "shown": False}, f"{'Focus' if focus else 'Full Machine'}: bar not closed on load: {st}")
+            seen = set(daybreak_visible(a, DAYBREAK_INPUT_CLOSED + DAYBREAK_INPUT_OPEN + ["daybreakInputProblem"]))
+            # the meter bar itself is scaled to nothing when silent: its track is what shows
+            meter = a.js("(()=>{const w=document.getElementById('micMeter').parentElement,r=w.getBoundingClientRect();return r.width>40&&w.checkVisibility()})()")
+            check(meter, "Input meter track not showing on the closed bar")
+            seen.add("micMeter")
+            check(seen == set(DAYBREAK_INPUT_CLOSED), f"closed bar shows {sorted(seen)}; expected {sorted(DAYBREAK_INPUT_CLOSED)}")
+            notes.append(f"{'Focus' if focus else 'Full Machine'}: closed, shows status, meter, Enable input")
+        # remembered within the visit (tabs, Focus/Full), never stored, closed again on a fresh load
+        store0 = a.js("JSON.stringify(Object.entries(localStorage).sort())")
+        bar_open(a, True); a.page.wait_for_timeout(200)
+        check(a.js("JSON.stringify(Object.entries(localStorage).sort())") == store0, "opening the bar wrote to storage")
+        a.tab("pads"); a.tab("daybreak")
+        check(a.js(BAR_STATE)["expanded"] == "true", "bar closed itself after switching tabs")
+        a.page.click("#workspaceDaybreakBtn"); a.page.wait_for_timeout(250)
+        check(a.js(BAR_STATE)["expanded"] == "true", "bar closed itself after switching to Daybreak Focus")
+        a.reload(); daybreak_page(a, True)
+        check(a.js(BAR_STATE) == {"expanded": "false", "hidden": True, "shown": False}, "bar not closed after a reload")
+        check(not a.errors, f"console errors: {a.errors}")
+        return "; ".join(notes) + f"; stays open across tabs and Focus/Full; nothing stored; closed again after reload"
+    finally:
+        a.close()
+
+
+@test("i3.input_bar_opens_down_pushing_the_page")
+def t_i3(br, srv):
+    notes = []
+    for size in ((1366, 900), (390, 844)):
+        a = App(br, srv.url, viewport=size).open()
+        try:
+            daybreak_page(a, False)
+            head0, echo0, btn0 = a.js(SEL_BOX, ".db-input-head"), a.js(SEL_BOX, ".db-echo"), a.js(BOX, "daybreakDelayBtn")
+            bar_open(a, True)
+            head1, echo1, btn1, panel = a.js(SEL_BOX, ".db-input-head"), a.js(SEL_BOX, ".db-echo"), a.js(BOX, "daybreakDelayBtn"), a.js(BOX, "daybreakInputPanel")
+            check(abs(head1["top"] - head0["top"]) <= 1, f"{size[0]} px: the bar's head moved when it opened")
+            check(panel["top"] >= head1["bottom"] - 1, f"{size[0]} px: the panel does not open downwards ({panel['top']:.0f} vs head bottom {head1['bottom']:.0f})")
+            moved = echo1["top"] - echo0["top"]
+            check(abs(moved - panel["height"]) <= 2, f"{size[0]} px: Echo moved {moved:.0f} px, panel is {panel['height']:.0f} px tall")
+            check(abs((btn1["top"] - btn0["top"]) - moved) <= 1, f"{size[0]} px: Echo's controls did not move with Echo")
+            check(panel["bottom"] <= echo1["top"] + 0.5, f"{size[0]} px: the open panel overlaps Echo")
+            pos = a.js("getComputedStyle(document.getElementById('daybreakInputPanel')).position")
+            check(pos in ("static", "relative"), f"{size[0]} px: panel is positioned {pos} (it would float over the page)")
+            # nothing covered: Start delay is what sits under its own centre
+            a.page.locator("#daybreakDelayBtn").scroll_into_view_if_needed()
+            top = a.js("(()=>{const b=document.getElementById('daybreakDelayBtn'),r=b.getBoundingClientRect(),e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return e===b||b.contains(e)})()")
+            check(top, f"{size[0]} px: something covers Start delay with the bar open")
+            a.js("window.scrollTo(0,0)"); bar_open(a, False)
+            echo2 = a.js(SEL_BOX, ".db-echo")
+            check(abs(echo2["top"] - echo0["top"]) <= 1, f"{size[0]} px: Echo did not go back after closing ({echo0['top']:.0f} -> {echo2['top']:.0f})")
+            check(not a.errors, f"console errors: {a.errors}")
+            notes.append(f"{size[0]} px: Echo pushed down {moved:.0f} px (panel {panel['height']:.0f} px), back on close")
+        finally:
+            a.close()
+    return "; ".join(notes)
+
+
+@test("i4.every_input_control_once_inside_the_bar")
+def t_i4(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        r = a.js("""ids=>ids.map(id=>{const all=document.querySelectorAll('#'+id),e=all[0];return [id,all.length,!!(e&&e.closest('#daybreakInputBar')),
+            !!(e&&e.closest('.db-echo,#daybreakEchoMore,.daybreak-action-row,.daybreak-meter-bank,.daybreak-status-row,.db-transform'))]})""", DAYBREAK_INPUT_IDS)
+        bad = [x for x in r if x[1] != 1 or not x[2] or x[3]]
+        check(not bad, f"[id, copies, in the bar, still in an old place]: {bad}")
+        old = a.js("""(()=>({setup:!!document.querySelector('.db-input-setup'),list:document.querySelector('#daybreakEchoMore .db-more-list').textContent,
+            actions:[...document.querySelectorAll('.daybreak-action-row>*')].map(e=>e.id),bank:[...document.querySelectorAll('.db-echo .daybreak-meter-bank .meter-bar')].map(e=>e.id),
+            statusRow:[...document.querySelectorAll('.db-echo .daybreak-status-row .status-pill')].map(e=>e.id),
+            ret:!!document.getElementById('daybreakReturnLevel').closest('#daybreakEchoMore')}))()""")
+        check(not old["setup"] and "Input" not in old["list"], f"Input set-up still in Echo's More: {old['list']}")
+        check(old["actions"] == ["daybreakDelayBtn", "daybreakClearBtn", "daybreakTestBtn"], f"Echo's action row holds {old['actions']}")
+        check(old["bank"] == ["daybreakOutputMeter"], f"Echo's meter bank holds {old['bank']}")
+        check(old["statusRow"] == ["daybreakDelayStatus"], f"Echo's header pills: {old['statusRow']}")
+        check(old["ret"], "Return level is no longer in Echo's More")
+        guide = a.js("document.getElementById('sg-daybreak').textContent")
+        check("open Echo's More" not in guide and "Input bar" in guide, "Guide still sends students to Echo's More for the input device")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"{len(DAYBREAK_INPUT_IDS)} input ids each once, all in the bar, none left in Echo; Echo keeps Start delay, Clear echoes, Test sound, the Return meter and Return level; Guide reworded"
+    finally:
+        a.close()
+
+
+@test("i5.input_controls_work_from_the_bar")
+def t_i5(br, srv):
+    a = App(br, srv.url, viewport=(1366, 900)).open()
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        daybreak_page(a, False)
+        a.page.click("#daybreakMicBtn")
+        a.page.wait_for_function("document.getElementById('daybreakInputStatus').textContent==='Input active'", timeout=10000)
+        check(a.js("document.getElementById('daybreakMicBtn').textContent") == "Input on · disconnect", "Enable input label did not change")
+        check(not a.js("document.getElementById('daybreakDelayBtn').disabled"), "Start delay not enabled after input on")
+        check(a.js(BAR_STATE)["expanded"] == "false", "the bar opened by itself after a successful Enable input")
+        bar_open(a, True)
+        # input device: pick another (fake) device; the input reopens on it
+        devs = a.js("[...document.getElementById('daybreakInputDevice').options].filter(o=>o.value&&!o.disabled).map(o=>[o.value,o.textContent])")
+        check(len(devs) >= 2, f"fake devices not listed: {devs}")
+        a.page.select_option("#daybreakInputDevice", devs[1][0])
+        a.page.wait_for_function("d=>document.getElementById('daybreakInputStatus').textContent==='Input active'&&document.getElementById('daybreakInputSafety').textContent.includes(d)", arg=devs[1][1], timeout=10000)
+        # channel
+        chans = a.js("[...document.getElementById('daybreakInputChannel').options].map(o=>o.value)")
+        check("1" in chans, f"channels offered: {chans}")
+        a.page.select_option("#daybreakInputChannel", "1"); a.page.wait_for_timeout(150)
+        check(a.toast().startswith("Input Channel 1"), f"channel toast: {a.toast()}")
+        check("Channel 1" in a.js("document.getElementById('daybreakInputSafety').textContent"), "help line does not show the chosen channel")
+        # monitor (a real click on its label)
+        a.page.click("label.db-input-monitor"); a.page.wait_for_timeout(100)
+        check(a.js("document.getElementById('daybreakMonitor').checked"), "Monitor did not tick")
+        # trim (its knob drives the hidden slider; set the slider as the knob does)
+        a.js(SET_CONTROL, ["daybreakInputTrim", -6]); a.page.wait_for_timeout(100)
+        check(a.js("document.getElementById('daybreakInputTrimValue').textContent") == "-6 dB", "trim readout")
+        # refresh
+        a.page.click("#daybreakRefreshInputs"); a.page.wait_for_function("document.getElementById('toast').textContent.startsWith('Audio inputs refreshed')", timeout=5000)
+        check(a.js("document.getElementById('daybreakInputDevice').value") == devs[1][0], "Refresh inputs lost the chosen device")
+        a.utility(True)
+        d = json.loads(a.download_project(tmp / "i5.ovslab").read_text())["daybreak"]
+        a.utility(False)
+        got = {k: d.get(k) for k in ("monitor", "inputTrimDb", "inputDeviceId", "inputChannel")}
+        check(got == {"monitor": True, "inputTrimDb": -6, "inputDeviceId": devs[1][0], "inputChannel": "1"}, f"saved input settings: {got}")
+        # disconnect: Monitor resets, as on main
+        a.page.click("#daybreakMicBtn"); a.page.wait_for_timeout(200)
+        check(a.js("[document.getElementById('daybreakInputStatus').textContent,document.getElementById('daybreakMonitor').checked]") == ["Input disconnected", False], "disconnect did not reset")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"Enable input, device ({len(devs)} fake inputs), channel, Monitor, trim, Refresh inputs and disconnect all work from the open bar; settings saved in the project file: {got}"
+    finally:
+        a.close(); shutil.rmtree(tmp, ignore_errors=True)
+
+
+@test("i6.input_meter_moves_and_rests_when_hidden")
+def t_i6(br, srv):
+    samples = "n=>new Promise(res=>{const m=document.getElementById('micMeter'),v=[];const t=setInterval(()=>{v.push(m.style.transform);if(v.length>=n){clearInterval(t);res(v);}},100);})"
+    notes = []
+    for size in ((1366, 900), (390, 844)):
+        a = App(br, srv.url, viewport=size).open()
+        try:
+            daybreak_page(a, False)
+            css = a.js("(()=>{const s=getComputedStyle(document.getElementById('micMeter'));return [s.transitionDuration,s.animationName,s.transformOrigin.split(' ')[0]]})()")
+            check(css[0].split(",")[0].strip() in ("0s", "0ms") and css[1] == "none", f"{size[0]} px: meter has CSS animation again: {css}")
+            a.page.click("#daybreakMicBtn")
+            a.page.wait_for_function("document.getElementById('daybreakInputStatus').textContent==='Input active'", timeout=10000)
+            closed = a.js(samples, 25)
+            moving = [v for v in closed if v and v != "scaleX(0.0000)"]
+            check(len(set(closed)) >= 3 and moving, f"{size[0]} px: meter on the closed bar did not move with the fake microphone: {sorted(set(closed))[:5]}")
+            check(all(v.startswith("scaleX(") for v in moving), f"meter not drawn by scaleX: {moving[:2]}")
+            bar_open(a, True)
+            opened = a.js(samples, 15)
+            check(len(set(opened)) >= 2, f"{size[0]} px: meter stopped when the bar opened")
+            # off screen: scroll the bar away (Echo's Return meter box may still show; the Input meter must rest)
+            a.js("window.scrollTo(0,document.documentElement.scrollHeight)"); a.page.wait_for_timeout(300)
+            off = a.js("!document.querySelector('.db-input-meter').getBoundingClientRect().bottom||document.querySelector('.db-input-meter').getBoundingClientRect().bottom<0")
+            if off:
+                scrolled = a.js(samples, 12)
+                check(len(set(scrolled)) == 1, f"{size[0]} px: meter keeps working while scrolled off screen: {sorted(set(scrolled))[:4]}")
+            a.js("window.scrollTo(0,0)")
+            # hidden: another tab
+            a.tab("pads"); a.page.wait_for_timeout(300)
+            hidden = a.js(samples, 12)
+            check(len(set(hidden)) == 1, f"{size[0]} px: meter keeps working while Daybreak is hidden: {sorted(set(hidden))[:4]}")
+            a.tab("daybreak"); a.page.wait_for_timeout(300)
+            back = a.js(samples, 20)
+            check(len(set(back)) >= 2, f"{size[0]} px: meter did not start again on return")
+            check(not a.errors, f"console errors: {a.errors}")
+            notes.append(f"{size[0]} px: {len(set(closed))} levels closed, {len(set(opened))} open, still {'off screen and ' if off else ''}on another tab, moving again on return")
+        finally:
+            a.close()
+    return "; ".join(notes) + "; scaleX, no CSS animation"
+
+
+@test("i7.input_bar_keyboard_and_screen_reader")
+def t_i7(br, srv):
+    a = App(br, srv.url, viewport=(1366, 900)).open()
+    try:
+        daybreak_page(a, False)
+        info = a.js("(()=>{const t=document.getElementById('daybreakInputToggle');return [t.tagName,t.type,t.getAttribute('aria-controls'),t.tabIndex,t.textContent.trim()]})()")
+        check(info[:4] == ["BUTTON", "button", "daybreakInputPanel", 0] and info[4] == "Input", f"toggle is {info}")
+        # reach it with Tab from the control before it (Full Machine button)
+        a.page.focus("#workspaceFullBtn"); a.page.keyboard.press("Tab")
+        check(a.js("document.activeElement.id") == "daybreakInputToggle", f"Tab after the workspace switch lands on {a.js('document.activeElement.id')}")
+        a.page.keyboard.press("Enter"); a.page.wait_for_timeout(100)
+        check(a.js(BAR_STATE) == {"expanded": "true", "hidden": False, "shown": True}, f"Enter did not open: {a.js(BAR_STATE)}")
+        a.page.keyboard.press("Space"); a.page.wait_for_timeout(100)
+        check(a.js(BAR_STATE) == {"expanded": "false", "hidden": True, "shown": False}, f"Space did not close: {a.js(BAR_STATE)}")
+        a.page.keyboard.press("Space"); a.page.wait_for_timeout(100)
+        # into the panel with Tab: the first thing past the closed-bar controls is Monitor
+        order = []
+        for _ in range(4):
+            a.page.keyboard.press("Tab"); order.append(a.js("document.activeElement.id"))
+        check(order[:3] == ["daybreakMicBtn", "daybreakMonitor", "daybreakInputDevice"], f"Tab order from the toggle: {order}")
+        exp = a.js("document.getElementById('daybreakInputToggle').getAttribute('aria-expanded')")
+        check(exp == "true", "aria-expanded not true when open")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"real button named 'Input' with aria-controls; Tab reaches it; Enter opens, Space closes (aria-expanded follows); Tab then goes {' -> '.join(order[:3])}"
+    finally:
+        a.close()
+
+
+@test("i8.input_refused_opens_the_bar_and_says_why")
+def t_i8(br, srv):
+    a = App(br, srv.url, viewport=(1366, 900)).open()
+    try:
+        daybreak_page(a, False)
+        # refuse the microphone (the test browser's fake prompt always allows, so the refusal is made in the page)
+        a.js("""()=>{const md=navigator.mediaDevices;window.__gum=md.getUserMedia.bind(md);md.getUserMedia=()=>Promise.reject(new DOMException('Permission denied','NotAllowedError'));}""")
+        a.page.click("#daybreakMicBtn")
+        a.page.wait_for_function("document.getElementById('daybreakMicBtn').classList.contains('blocked')", timeout=10000)
+        st = a.js(BAR_STATE)
+        check(st == {"expanded": "true", "hidden": False, "shown": True}, f"bar did not open on a refusal: {st}")
+        why = a.js("(()=>{const p=document.getElementById('daybreakInputProblem');return [p.checkVisibility(),p.textContent,p.getAttribute('role'),!!p.closest('#daybreakInputPanel')]})()")
+        check(why[0] and "permission" in why[1].lower() and why[2] == "alert" and why[3], f"reason not shown in the bar: {why}")
+        check(a.js("document.getElementById('daybreakMicBtn').textContent") == "Permission blocked · retry", "button label")
+        # allowed on retry: the reason goes, the bar stays as it is
+        a.js("()=>{navigator.mediaDevices.getUserMedia=window.__gum;}")
+        a.page.click("#daybreakMicBtn")
+        a.page.wait_for_function("document.getElementById('daybreakInputStatus').textContent==='Input active'", timeout=10000)
+        check(not a.js("document.getElementById('daybreakInputProblem').checkVisibility()"), "reason still showing after the input opened")
+        # closed again by the student, a later success does not reopen it
+        bar_open(a, False); a.page.click("#daybreakMicBtn"); a.page.wait_for_timeout(200); a.page.click("#daybreakMicBtn")
+        a.page.wait_for_function("document.getElementById('daybreakInputStatus').textContent==='Input active'", timeout=10000)
+        check(a.js(BAR_STATE)["expanded"] == "false", "bar reopened on a successful Enable input")
+        errs = [e for e in a.errors if "Permission denied" not in e and "NotAllowedError" not in e]   # the app logs the refusal itself
+        check(not errs, f"console errors: {errs}")
+        return f"refused: bar opened, says '{why[1][:70]}…' (role=alert); retry allowed: reason cleared; later successes leave the bar closed"
     finally:
         a.close()
 
