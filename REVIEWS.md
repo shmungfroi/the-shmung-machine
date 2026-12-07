@@ -5,7 +5,7 @@ Status is always one of: **WAITING FOR CHATGPT** · **WAITING FOR CLAUDE** · **
 
 | item | folder | branch | status | next |
 |---|---|---|---|---|
-| Whole-machine review of function and efficacy (EXP 0.3.33 Looks) | reviews/spec-machine-review/ | fix-metronome-double | WAITING FOR JUSTIN | EXP 0.3.38 Daybreak (metronome fix) built and independently checked: READY. Justin says "push"; tests on iPhone |
+| Whole-machine review of function and efficacy (EXP 0.3.33 Looks) | reviews/spec-machine-review/ | main | WAITING FOR JUSTIN | EXP 0.3.38 Daybreak live (7 Dec) on Netlify and GitHub Pages. Justin tests on iPhone |
 
 ## Done
 
