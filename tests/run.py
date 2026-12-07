@@ -38,10 +38,20 @@ class RedirectIndex(Quiet):
         return super().do_GET()
 
 
+class Isolated(Quiet):
+    """A host that sends the cross-origin isolation headers netlify.toml sets (the Netlify main link)."""
+    def end_headers(self):
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        super().end_headers()
+
+
 class Server:
-    def __init__(self, directory, redirect_index=False):
+    def __init__(self, directory, redirect_index=False, isolated=False):
         s = socket.socket(); s.bind(("127.0.0.1", 0)); self.port = s.getsockname()[1]; s.close()
-        self.httpd = ThreadingHTTPServer(("127.0.0.1", self.port), partial(RedirectIndex if redirect_index else Quiet, directory=str(directory)))
+        handler = Isolated if isolated else (RedirectIndex if redirect_index else Quiet)
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", self.port), partial(handler, directory=str(directory)))
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True); self.thread.start()
         self.url = f"http://127.0.0.1:{self.port}/"
     def stop(self):
@@ -409,9 +419,11 @@ def t_b2(br, srv):
 
 
 # ------------------------------------------------------------------ B3
-def timing_run(br, srv, autosave, throttle, seconds, daybreak=False):
+def timing_run(br, srv, autosave, throttle, seconds, daybreak=False, meter=None):
     """Play a 1-bar loop with every 16th on pad 1 while live MIDI hits keep the project changing.
     daybreak: the Daybreak delay is running on live input and its page (with "Inside the echoes") is on screen.
+    meter (latency meter test m4): "off" = the meter records nothing; "open" = it records every hit and its fold is open
+    (statistics and screen updated on every animation frame that follows a hit).
     Returns lateness / dropped-step figures from the scheduled sound starts."""
     cfg = {"noAutosave": True} if not autosave else {"fastAutosave": 2000}
     if daybreak: cfg["loaf"] = True
@@ -429,6 +441,8 @@ def timing_run(br, srv, autosave, throttle, seconds, daybreak=False):
             a.page.click("#daybreakDelayBtn")
             a.page.wait_for_function("document.getElementById('daybreakDelayBtn').textContent.toLowerCase().includes('stop')", timeout=10000)
             a.page.wait_for_timeout(500)
+        if meter == "off": a.js("window.ShmungLatencyMeter.setEnabled(false)")
+        if meter == "open": a.js("document.getElementById('latencyMeterPanel').open=true")
         cdp = a.ctx.new_cdp_session(a.page)
         if throttle > 1: cdp.send("Emulation.setCPUThrottlingRate", {"rate": throttle})
         a.arm_record(True)
@@ -451,6 +465,9 @@ def timing_run(br, srv, autosave, throttle, seconds, daybreak=False):
             a.js("()=>document.querySelector(\".seq-step[data-pad='7'][data-step='3']\").click()")
             if not a.step(7, 3): last_saved = "the test's last change did not register"
         a.stop()
+        meter_info = None
+        if meter:   # read while still slowed down: what the meter recorded, and what one recorded hit costs
+            meter_info = a.js("({midi:window.ShmungLatencyMeter.snapshot().paths.midiPads.total, cost:window.ShmungLatencyMeter.costPerHitMs(20000)})")
         if throttle > 1: cdp.send("Emulation.setCPUThrottlingRate", {"rate": 1})
         a.page.wait_for_timeout(1500)
         if autosave and last_saved is None:
@@ -491,7 +508,7 @@ def timing_run(br, srv, autosave, throttle, seconds, daybreak=False):
     # where each save landed relative to the loop (seconds after a loop boundary), from the audio clock
     phase = [round(((p[2] - t0) % loop), 3) for p in saves_playing]
     return {
-        "autosave": autosave, "throttle": throttle, "seconds": seconds, "daybreak": daybreak,
+        "autosave": autosave, "throttle": throttle, "seconds": seconds, "daybreak": daybreak, "meter": meter, "meter_info": meter_info,
         "steps_expected": expected, "steps_played": len(times), "dropped": dropped,
         "late_starts": len(late), "min_slack_ms": round(min(slack) * 1000, 2), "median_slack_ms": round(sorted(slack)[len(slack)//2] * 1000, 2),
         "max_off_grid_ms": round(off_grid * 1000, 3),
@@ -1615,6 +1632,273 @@ def t_q4_metronome(br, srv):
         return f"{len(heard)} clicks heard over {changes} tempo changes ({len(clicks) - len(heard)} queued clicks cancelled); none doubled"
     finally:
         a.close()
+
+
+# ------------------------------------------------------------------ latency meter (EXP 0.3.41, reviews/spec-latency-meter/framework-v1.md)
+def meter(a):
+    return a.js("window.ShmungLatencyMeter.snapshot()")
+
+
+def meter_open(a):
+    a.js("document.getElementById('latencyMeterPanel').open=true"); a.page.wait_for_timeout(150)
+
+
+def meter_row(a, path):
+    return a.js("p=>{const r=document.querySelector(`#latencyMeterRows tr[data-latency-path='${p}']`);return [...r.children].map(c=>c.textContent)}", path)
+
+
+def stats_ok(st, what, proc_limit=5):
+    """the three parts are numbers; our processing stays under a few ms"""
+    for part in ("input", "proc", "audio"):
+        v = st[part]
+        check(v and all(isinstance(v[k], (int, float)) for k in ("median", "p95", "worst")), f"{what}: {part} is not a number: {v}")
+        check(v["median"] <= v["p95"] <= v["worst"], f"{what}: {part} stats out of order: {v}")
+    check(st["proc"]["p95"] < proc_limit, f"{what}: our processing slowest 5% is {st['proc']['p95']:.2f} ms (limit {proc_limit})")
+
+
+def fmt3(v):
+    return f"{v['median']:.2f} / {v['p95']:.2f} / {v['worst']:.2f}"
+
+
+BASELINE = {}
+
+@test("m1.meter_pads")
+def t_m1(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        a.start_audio(); meter_open(a)
+        check(meter(a)["paths"]["pads"]["hits"] == 0, "the hit that woke the engine was counted")
+        for i in range(20):
+            a.page.click(f"#padGrid .pad[data-pad='{i % 16}']"); a.page.wait_for_timeout(40)
+        a.page.wait_for_timeout(200)
+        st = meter(a)["paths"]["pads"]
+        check(st["hits"] == 20, f"pad stats hold {st['hits']} hits, expected 20")
+        stats_ok(st, "pads")
+        row = meter_row(a, "pads")
+        check(row[1] == "20" and "·" in row[2] and "·" in row[3], f"fold row does not show the stats: {row}")
+        for i in range(40): a.page.click(f"#padGrid .pad[data-pad='{i % 16}']")
+        st = meter(a)["paths"]["pads"]
+        check(st["hits"] == 50 and st["total"] == 60, f"window should keep the last 50 of 60 hits: {st['hits']} / {st['total']}")
+        BASELINE["pads"] = st
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"20 pad hits filled the pad stats (median / slowest 5% / worst, ms): input {fmt3(st['input'])}, processing {fmt3(st['proc'])}, browser audio {fmt3(st['audio'])}; window keeps the last 50"
+    finally: a.close()
+
+
+@test("m2.meter_midi")
+def t_m2(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        a.start_audio(); a.enable_midi(); meter_open(a)
+        for k in range(12):
+            a.js("n=>{window.__T.midi([0x90,36+n,100]);}", k % 16); a.page.wait_for_timeout(60)
+            a.js("n=>window.__T.midi([0x80,36+n,0])", k % 16)
+        a.js("()=>{const s=document.getElementById('performanceTarget');s.value='synth';s.dispatchEvent(new Event('change',{bubbles:true}));}")
+        for k in range(8):
+            a.js("n=>window.__T.midi([0x90,60+n,100])", k); a.page.wait_for_timeout(60)
+            a.js("n=>window.__T.midi([0x80,60+n,0])", k)
+        a.page.wait_for_timeout(200)
+        m = meter(a)["paths"]
+        check(m["midiPads"]["hits"] == 12, f"MIDI pad stats hold {m['midiPads']['hits']} hits, expected 12")
+        check(m["midiKeys"]["hits"] == 8, f"MIDI key stats hold {m['midiKeys']['hits']} hits, expected 8")
+        check(m["pads"]["hits"] == 0, "MIDI hits leaked into the on-screen pad stats")
+        stats_ok(m["midiPads"], "MIDI pads"); stats_ok(m["midiKeys"], "MIDI keys")
+        check(meter_row(a, "midiPads")[1] == "12", f"fold row: {meter_row(a, 'midiPads')}")
+        BASELINE["midiPads"], BASELINE["midiKeys"] = m["midiPads"], m["midiKeys"]
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"fake MIDI keyboard: 12 pad notes and 8 synth notes filled their own stats; processing (ms) pads {fmt3(m['midiPads']['proc'])}, keys {fmt3(m['midiKeys']['proc'])}"
+    finally: a.close()
+
+
+@test("m3.meter_keys")
+def t_m3(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        a.start_audio(); meter_open(a)
+        # computer keyboard -> synth
+        a.js("document.querySelector(\".computer-keyboard-button[data-computer-target='synth']\").click()")
+        a.js("document.activeElement&&document.activeElement.blur&&document.activeElement.blur()")
+        for k in "zxcvbnmqwe":
+            a.page.keyboard.down(k); a.page.wait_for_timeout(50); a.page.keyboard.up(k)
+        # synth keys (on screen)
+        a.tab("synth")
+        for i in range(8):
+            a.page.click(f"#synthKeyboard .key.white >> nth={i}"); a.page.wait_for_timeout(40)
+        # sampling keys: copy pad 1 into the sampler first
+        a.tab("keyboard")
+        a.js("document.getElementById('samplerCopyPadBtn').click()"); a.page.wait_for_timeout(200)
+        for i in range(8):
+            a.page.click(f"#sampleKeyboard .key.white >> nth={i}"); a.page.wait_for_timeout(40)
+        a.js("document.querySelector(\".computer-keyboard-button[data-computer-target='off']\").click()")
+        a.page.wait_for_timeout(200)
+        m = meter(a)["paths"]
+        check(m["computer"]["hits"] == 10, f"computer keyboard stats hold {m['computer']['hits']}, expected 10")
+        check(m["synth"]["hits"] == 8, f"synth key stats hold {m['synth']['hits']}, expected 8")
+        check(m["sample"]["hits"] == 8, f"sampling key stats hold {m['sample']['hits']}, expected 8")
+        for k in ("computer", "synth", "sample"): stats_ok(m[k], k); BASELINE[k] = m[k]
+        check(not a.errors, f"console errors: {a.errors}")
+        return (f"computer keyboard 10, synth keys 8, sampling keys 8, each in its own stats; processing (ms) "
+                f"computer {fmt3(m['computer']['proc'])}, synth {fmt3(m['synth']['proc'])}, sampling {fmt3(m['sample']['proc'])}")
+    finally: a.close()
+
+
+@test("m4.meter_no_side_effects")
+def t_m4(br, srv):
+    """A1 set-up (Daybreak running, autosave, live MIDI) and B3 set-up (autosave, live MIDI), meter off and meter on with
+    its fold open, normal speed and 4x slowdown: 0 missed, 0 late. Also: what one recorded hit costs."""
+    secs = 12 if QUICK else 40
+    runs = []
+    for mode in ("off", "open"):
+        for throttle in (1, 4):
+            for daybreak in (True, False):
+                r = timing_run(br, srv, True, throttle, secs, daybreak=daybreak, meter=mode)
+                r["setup"] = "A1" if daybreak else "B3"
+                runs.append(r)
+    TIMING["m4_runs"] = runs
+    (REPORT_DIR / "timing-m4.json").write_text(json.dumps(runs, indent=1))
+    for r in runs: check("error" not in r, f"timing run failed: {r}")
+    bad = [f"{r['setup']} meter {r['meter']} x{r['throttle']}: {r['dropped']} missed / {r['late_starts']} late" for r in runs if r["dropped"] or r["late_starts"]]
+    for r in runs:
+        if r["meter"] == "open": check(r["meter_info"]["midi"] > 0, f"meter on but recorded no MIDI hits ({r['setup']} x{r['throttle']})")
+        else: check(r["meter_info"]["midi"] == 0, "meter off but still recorded")
+    cost = {x: max(r["meter_info"]["cost"] for r in runs if r["meter"] == "open" and r["throttle"] == x) for x in (1, 4)}
+    TIMING["m4_cost"] = cost
+    check(not bad, "; ".join(bad))
+    check(cost[1] < 0.01, f"one recorded hit costs {cost[1]*1000:.2f} µs (limit 10 µs)")
+    steps = sum(r["steps_played"] for r in runs)
+    return (f"{len(runs)} runs ({steps} steps): 0 missed, 0 late with the meter off and on, x1 and x4; "
+            f"cost of one recorded hit {cost[1]*1000:.2f} µs at normal speed, {cost[4]*1000:.2f} µs at 4x slowdown")
+
+
+@test("m5.meter_report_text")
+def t_m5(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        a.ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=srv.url.rstrip("/"))
+        a.start_audio()
+        # things a student might type: they must never reach the report
+        a.page.fill("#padNameInput", "QQNAME Pupilname")
+        a.save_as("QZ", "QQSECRET title"); a.utility(False)
+        a.tab("pads"); meter_open(a)
+        for i in range(6): a.page.click(f"#padGrid .pad[data-pad='{i}']")
+        a.page.click("#latencyCopyBtn"); a.page.wait_for_timeout(300)
+        status = a.js("document.getElementById('latencyCopyStatus').textContent")
+        check(status.startswith("Report copied"), f"copy status: {status}")
+        text = a.js("navigator.clipboard.readText()")
+        host = srv.url.split("//")[1].rstrip("/")
+        for want in (VERSION, f"Link host: {host}", "Cross-origin isolated: no", "Timer precision: ≈", "Device and browser: Mozilla",
+                     "sample rate", "On-screen pads: 6 hits", "input delay:", "our processing:", "browser audio estimate:", "ROUND TRIP"):
+            check(want in text, f"report lacks '{want}'")
+        check(re.search(r"our processing: [\d.]+ · [\d.]+ · [\d.]+ ms", text), "report has no processing stats")
+        for banned in ("QQNAME", "Pupilname", "QQSECRET", "QZ ·"):
+            check(banned not in text, f"report contains project text '{banned}'")
+        # the Clipboard API refused: the report appears in a visible box, no browser pop-up
+        a.js("navigator.clipboard.writeText=()=>Promise.reject(new DOMException('blocked','NotAllowedError'))")
+        a.js("document.execCommand=()=>false")
+        a.page.click("#latencyCopyBtn"); a.page.wait_for_timeout(300)
+        box = a.js("(()=>{const b=document.getElementById('latencyReportText');return {shown:!b.hidden&&b.getBoundingClientRect().height>0,value:b.value}})()")
+        status2 = a.js("document.getElementById('latencyCopyStatus').textContent")
+        check(box["shown"] and VERSION in box["value"], "fallback box not shown with the report")
+        check("blocked" in status2, f"fallback message: {status2}")
+        check(not a.dialogs and a.js("window.__T.dialogs") == 0, "a browser pop-up was used")
+        check(not a.errors, f"console errors: {a.errors}")
+        (REPORT_DIR / "sample-report.txt").write_text(text)
+        return f"report ({len(text.splitlines())} lines) has version, host, isolation, timer, device, audio settings and per-path stats; no pad name or save name; fallback box shown when copying is refused"
+    finally: a.close()
+
+
+@test("m6.meter_not_reported_honesty")
+def t_m6(br, srv):
+    a = App(br, srv.url, cfg={"noOutputLatency": True}).open()
+    try:
+        a.start_audio(); a.enable_midi(); meter_open(a)
+        for i in range(5): a.page.click(f"#padGrid .pad[data-pad='{i}']")
+        for k in range(4):   # MIDI with no time stamp from the browser
+            a.js("n=>window.__T.midiRaw([0x90,36+n,100])", k); a.page.wait_for_timeout(50); a.js("n=>window.__T.midiRaw([0x80,36+n,0])", k)
+        a.page.wait_for_timeout(200)
+        m = meter(a)
+        check(m["env"]["outputMs"] is None and m["env"]["estimateMs"] is None, f"made-up output delay: {m['env']}")
+        check(m["paths"]["pads"]["hits"] == 5 and m["paths"]["pads"]["audio"] is None, f"pads audio estimate should be not reported: {m['paths']['pads']}")
+        row = meter_row(a, "pads")
+        check(row[4] == "not reported", f"fold shows '{row[4]}' for browser audio")
+        check("output not reported" in a.js("document.getElementById('latencyMeterEnv').textContent"), "environment line does not say not reported")
+        mp = m["paths"]["midiPads"]
+        check(mp["hits"] == 4 and mp["input"] is None and mp["proc"] is not None, f"MIDI without time stamps: {mp}")
+        check(meter_row(a, "midiPads")[2] == "not reported", f"fold shows '{meter_row(a, 'midiPads')[2]}' for MIDI input delay")
+        text = a.js("window.ShmungLatencyMeter.reportText()")
+        check("output latency not reported" in text and "Browser audio estimate (base + output): not reported" in text, "report invents a browser audio number")
+        check("browser audio estimate: not reported" in text, "per-path browser audio not marked not reported")
+        old = a.js("document.getElementById('padBrowserLatency').textContent")
+        return f"no output delay from the browser: meter, fold and report say 'not reported' (the older top readout shows '{old}', base only); MIDI with no time stamp: input delay 'not reported', processing still measured"
+    finally: a.close()
+
+
+@test("m7.meter_isolation_flag")
+def t_m7(br, _srv):
+    out = {}
+    for iso in (True, False):
+        srv = Server(ROOT, isolated=iso)
+        a = App(br, srv.url).open()
+        try:
+            a.start_audio(kit=False); meter_open(a)
+            env = meter(a)["env"]
+            check(env["isolated"] is iso, f"isolated={iso} server: meter says {env['isolated']}")
+            line = a.js("document.getElementById('latencyMeterEnv').textContent")
+            check(f"Cross-origin isolated: {'yes' if iso else 'no'}" in line, f"fold says: {line}")
+            check(f"Cross-origin isolated: {'yes' if iso else 'no'}" in a.js("window.ShmungLatencyMeter.reportText()"), "report flag wrong")
+            check(not a.errors, f"console errors on {'isolated' if iso else 'plain'} server: {a.errors}")
+            out[iso] = env["timerMs"]
+        finally:
+            a.close(); srv.stop()
+    check(out[True] < out[False], f"timer precision isolated {out[True]} ms is not finer than plain {out[False]} ms")
+    return f"isolated server (as Netlify): yes, timer ≈{out[True]:.3f} ms; plain server (as GitHub Pages): no, timer ≈{out[False]:.3f} ms"
+
+
+@test("m8.meter_tap_test")
+def t_m8(br, srv):
+    a = App(br, srv.url, cfg={"fakeLoopback": {"delay": 0, "gain": 1}}).open()
+    res = {}
+    try:
+        a.start_audio(kit=False); meter_open(a)
+        check(a.js("window.__T.gum") == 0, "microphone asked for before Tap test was pressed")
+        def tap():
+            a.page.click("#latencyTapBtn")
+            a.page.wait_for_function("!document.getElementById('latencyTapBtn').disabled", timeout=15000)
+            return a.js("document.getElementById('latencyTapResult').textContent"), meter(a)["tap"]
+        for d in (0, 0.120, 0.0333):
+            a.js("d=>window.__T.loop.delay.delayTime.value=d", d)
+            txt, t = tap()
+            check(t and "medianMs" in t, f"tap test gave no result at {d*1000:.0f} ms injected: {txt}")
+            check(t["heard"] == 5, f"only {t['heard']} of 5 clicks heard")
+            check("Round trip" in txt and "not pad latency" in txt, f"result not labelled a round trip: {txt}")
+            res[d] = t["medianMs"]
+        plumbing = res[0]
+        for d in (0.120, 0.0333):
+            found = res[d] - plumbing
+            check(abs(found - d * 1000) < 2.0, f"injected {d*1000:.1f} ms, tap test found {found:.2f} ms more than the 0 ms run")
+        check(a.js("window.__T.gum") == 3, "microphone requests != presses")
+        # silence: no click heard
+        a.js("window.__T.loop.gain.gain.value=0")
+        txt, t = tap()
+        check("No click was heard" in txt and t.get("error"), f"silent microphone: {txt}")
+        # never while playing
+        a.js("window.__T.loop.gain.gain.value=1")
+        g = a.js("window.__T.gum"); a.play(); a.page.click("#latencyTapBtn"); a.page.wait_for_timeout(200)
+        txt = a.js("document.getElementById('latencyTapResult').textContent"); a.stop()
+        check("Stop playback first" in txt and a.js("window.__T.gum") == g, f"tap test ran while playing: {txt}")
+        check(not a.errors, f"console errors: {a.errors}")
+    finally: a.close()
+    b = App(br, srv.url, cfg={"denyMic": True}).open()
+    try:
+        b.start_audio(kit=False); meter_open(b)
+        b.page.click("#latencyTapBtn")
+        b.page.wait_for_function("!document.getElementById('latencyTapBtn').disabled", timeout=15000)
+        txt = b.js("document.getElementById('latencyTapResult').textContent")
+        check("microphone was not allowed" in txt, f"refused microphone: {txt}")
+        check(not b.dialogs and b.js("window.__T.dialogs") == 0, "browser pop-up used")
+    finally: b.close()
+    return (f"fake round trip: 0 ms injected read {plumbing:.2f} ms (the test's own stream plumbing); 120 ms injected read +{res[0.120]-plumbing:.2f} ms; "
+            f"33.3 ms read +{res[0.0333]-plumbing:.2f} ms; silent mic: 'no click heard'; refused mic: in-page message; refused while playing")
 
 
 if __name__ == "__main__":

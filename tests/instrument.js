@@ -65,7 +65,32 @@
   const input = { name: "Test MIDI", onmidimessage: null };
   const access = { inputs: new Map([["t1", input]]), outputs: new Map(), onstatechange: null };
   navigator.requestMIDIAccess = () => Promise.resolve(access);
-  T.midi = bytes => input.onmidimessage && input.onmidimessage({ data: new Uint8Array(bytes) });
+  // (a real browser stamps every MIDI message with the time it arrived; T.midiRaw sends one with no stamp)
+  T.midi = bytes => input.onmidimessage && input.onmidimessage({ data: new Uint8Array(bytes), timeStamp: performance.now() });
+  T.midiRaw = bytes => input.onmidimessage && input.onmidimessage({ data: new Uint8Array(bytes) });
+  // latency meter tests (EXP 0.3.41):
+  //  CFG.noOutputLatency: the browser reports no output delay (as Safari may)
+  //  CFG.denyMic: the microphone is refused
+  //  CFG.fakeLoopback {delay, gain}: the "microphone" hears whatever goes to the speakers, delay seconds later
+  //    (T.loop.delay can be changed between runs); the stream plumbing adds its own fixed delay on top
+  if (CFG.noOutputLatency) for (const AC of [window.AudioContext, window.webkitAudioContext]) {
+    if (AC) Object.defineProperty(AC.prototype, "outputLatency", { get() { return 0; }, configurable: true });
+  }
+  if (CFG.denyMic && navigator.mediaDevices) navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("Permission denied (test)", "NotAllowedError"));
+  if (CFG.fakeLoopback && navigator.mediaDevices) {
+    T.gum = 0;
+    const loopFor = ctx => {
+      if (!T.loop) {
+        const delay = ctx.createDelay(2), gain = ctx.createGain(), dest = ctx.createMediaStreamDestination();
+        delay.delayTime.value = CFG.fakeLoopback.delay || 0; gain.gain.value = CFG.fakeLoopback.gain ?? 1;
+        AudioNode.prototype.__conn0.call(delay, gain); AudioNode.prototype.__conn0.call(gain, dest);
+        T.loop = { delay, gain, dest };
+      }
+      return T.loop;
+    };
+    T.loopFor = loopFor;
+    navigator.mediaDevices.getUserMedia = () => { T.gum++; const l = loopFor(T.ctx); return Promise.resolve(new MediaStream(l.dest.stream.getAudioTracks().map(t => t.clone()))); };
+  }
   // fire a MIDI note when the audio clock reaches a given time
   T.midiAt = (time, bytes) => new Promise(res => {
     const tick = () => { if (T.ctx.currentTime >= time) { T.midi(bytes); res(T.ctx.currentTime); } else setTimeout(tick, 1); };
@@ -85,7 +110,10 @@
   // (the metronome cancels a queued click by disconnecting its output). T.cuts: [sound id, audio time of the disconnect]
   T.cuts = [];
   const conn0 = AudioNode.prototype.connect, disc0 = AudioNode.prototype.disconnect;
+  AudioNode.prototype.__conn0 = conn0;
   AudioNode.prototype.connect = function (dest, ...rest) {
+    // fake loopback: everything sent to the speakers is also sent, delayed, to the fake microphone
+    if (CFG.fakeLoopback && dest instanceof AudioDestinationNode && T.loopFor) { try { conn0.call(this, T.loopFor(this.context).delay); } catch (_) {} }
     try { const ids = this instanceof AudioBufferSourceNode ? [this] : (this.__srcs || []); if (ids.length && dest instanceof AudioNode) dest.__srcs = (dest.__srcs || []).concat(ids); } catch (_) {}
     return conn0.call(this, dest, ...rest);
   };
