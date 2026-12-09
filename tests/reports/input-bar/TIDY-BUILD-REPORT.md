@@ -240,3 +240,50 @@ Part 1's 20-step probe was still on this machine and was rerun on `main` (0.3.41
 - A real iPhone, real microphones, Safari and Firefox, listening.
 - The live sites (not reachable from here; nothing is published).
 - A second full-suite run for part 3, and the independent check (by a fresh agent, still to come).
+
+---
+
+# EXP 0.3.41.1 Bar tidy — build report, part 4 (Justin's D9: B7 Guide step, student HTTPS wording, stale Echo line)
+
+Built 10 Dec 2026 on `input-bar-fixes` by one Opus 5.5 agent (`claude-opus-5-5`). No other agents or models used. Every check below is a **self-check** by the builder, not an independent check.
+
+Justin, 10 Dec 2026, 08:08: "go with all recs and push. I've seen what i need to and we will come back to anyu other fixes later". Nothing else was changed: no control behaviour, styling, audio, MIDI, meter drawing, header or title row, and no wording other than the two lines below. Nothing is on `main`.
+
+## Results
+
+| item | what was asked | result |
+|---|---|---|
+| B7, Guide line | Keep "then tap retry" in the refusal sentence; make the Guide's "Input won't connect" line agree | **PASS**. Refusal sentence unchanged. Guide now: "Allow the microphone when the browser asks. If you said no, allow it again in the browser's site settings, tap **Refresh inputs** in the Input bar, then tap retry (**Enable input** again)." No other Guide or help line gives the shorter step |
+| HTTPS message | Replace "This browser cannot open an audio input here. Use HTTPS or localhost." with the student wording | **PASS**. It was produced in one place only. Now "This page can't use the microphone here. Open the Shmung Machine from its https:// link in Safari or Chrome." Shown once, in the bar only (F1); the button still reads "Permission blocked · retry", the same as before; Echo's line goes back to what it said before. No test looked for the old text |
+| Could 1, stale Echo line | Echo's line never left showing something false after Start delay or Test sound during "Connecting…" and then a refusal | **PASS**. Approach: when "Requesting…" is written, the app now also remembers that exact text. On a refusal, Echo's line goes back to its earlier line only if it still shows that "Requesting…" text, which means nothing else wrote to it in between. If Start delay, Test sound or anything else wrote a newer message, that message stays. One line of logic and one remembered value in `setInputButtonState` |
+
+## Tests
+
+| test | result |
+|---|---|
+| i10b (new): with the test kit's fake microphone held at "Connecting…", Start delay then refused, and Test sound then refused | PASS now; **FAILS on 313484c** (Echo's line went from "Delay running…" back to the idle line). Also checks: line never blank or "Requesting…", refusal once in the bar only, delay button still "Stop delay", and a plain refusal still restores the earlier line |
+| i10, i11, i14 (unchanged) | PASS: plain refusals, the second kind of refusal (no microphone support, now the new wording), Guide lines, refusal wording |
+| Full suite, run 5 (`tidy-run5`) | **53 of 53 PASS** (a2 passed). Header says "313484c plus uncommitted app changes": it started just before commit 10a3fde, whose app files are exactly the ones tested |
+
+## Before and after (self-check, not in the suite)
+
+The 26-step probe from the first check, extended to 36 steps (adds: disconnect, no microphone support, retry, disconnect, Enable input left waiting, Start delay while waiting, refused, Stop delay, retry, settings again), run at 1366 Focus, 1366 Full Machine and 390 Full Machine:
+
+- **Against 313484c (part 3):** 3,477 audio-engine calls on each, identical. 34 of 36 steps identical in everything. The two that differ are the intended ones: step 23b the bar's message (new HTTPS wording) and step 23g Echo's line ("Delay running…" kept instead of the old "Input disconnected…"; this is Could 1 seen in the probe, an older line rather than the idle line).
+- **Against `main` (0.3.41 Bar):** 3,477 audio-engine calls on each, identical. Only Echo's line differs (part 1's idle line and F1, and part 4's step 23g). Button states, saved settings and project file identical throughout.
+
+## What changed
+
+**index.html**, 5 lines: the remembered "Requesting…" text (line 9173), the refusal rule and its comment (9180-9188), the no-microphone-support message (9197), the Guide line (5977). **tests/run.py**: i10b and its helper. **Docs**: LOG.md D9, R8, B7 closed, "Where to restart"; framework-v2.md rows B7, C13, C14, i10b and the progress line; this section. Not touched: USAGE.md, `sw.js`, CSS, header, `preview/`.
+
+## Noticed, not fixed (reported only)
+
+1. **A second HTTPS line remains**, in the pad editor's recording hint: "Input recording requires HTTPS or localhost. The selected shared input is recorded dry." (`index.html` line 5103). Different sentence, not in this instruction; same student problem.
+2. **The new message names Safari and Chrome.** C5 asked the refusal sentence to name no browser; i14 checks only the refusal sentence, so it still passes. This is Justin's approved wording, recorded so a later check doesn't flag it as a regression.
+3. With no microphone support the button still says "Permission blocked · retry" though nothing was blocked (the check's Could 8, second half). Left as instructed ("button state/label still as before").
+
+## Not tested
+
+- A real page opened without https (simulated by removing the browser's microphone support), Safari and Firefox, a real iPhone, real microphones, screen readers, listening.
+- The live sites (not reachable from here; nothing is published).
+- A second full-suite run for part 4, and an independent check of part 4.

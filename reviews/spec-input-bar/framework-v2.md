@@ -1,7 +1,7 @@
 # Input bar tidy — framework v2
 
 Drafted 9 Dec 2026 by Claude (Sonnet, chat). **Status: APPROVED 9 Dec 2026 ("Go", all of F1-F5 as recommended). Build under way. Branch `input-bar-fixes`, from `main` (EXP 0.3.41 Bar, fef64ca).**
-**Progress (9 Dec 2026):** part 1 built by Opus (self-check): S1, S2, C5, C8, C9, F1, F4 version, tests i10, i11, i14 (LOG R4). Part 2 built by Fable (self-check): C1 resting meter track, C2 Input trim label, C3 Monitor box, tests i12, i13, suite 51/51 twice, screenshots of all ten Looks in tests/reports/input-bar/shots-tidy/ (LOG R5; report tests/reports/input-bar/TIDY-BUILD-REPORT.md). Part 3 by Opus (self-check), on Justin's word: Echo's Return meter given the same meter markup as the Input meter, test i15, review docs point at Netlify with GitHub Pages as backup; suite 52/52 (LOG R6). One addition to the approved C5 wording still waits for Justin (B7: "then tap retry"). Still to do: your preview of the screenshots (rule 6), B7, the independent check by a fresh Fable agent, your "push".
+**Progress (9 Dec 2026):** part 1 built by Opus (self-check): S1, S2, C5, C8, C9, F1, F4 version, tests i10, i11, i14 (LOG R4). Part 2 built by Fable (self-check): C1 resting meter track, C2 Input trim label, C3 Monitor box, tests i12, i13, suite 51/51 twice, screenshots of all ten Looks in tests/reports/input-bar/shots-tidy/ (LOG R5; report tests/reports/input-bar/TIDY-BUILD-REPORT.md). Part 3 by Opus (self-check), on Justin's word: Echo's Return meter given the same meter markup as the Input meter, test i15, review docs point at Netlify with GitHub Pages as backup; suite 52/52 (LOG R6). Independent check by a fresh Fable agent done 10 Dec: READY WITH SHOULDS (LOG R7). **10 Dec: Justin applied all recommendations (LOG D9): B7 kept (CLOSED), C13 HTTPS wording, C14 stale Echo line, outline-only track kept; built as part 4 by Opus (self-check), test i10b (LOG R8).** Still to do: the header / version-label nudge by a visual agent, then the push to `main` he asked for.
 Source: the independent check of 0.3.41 Bar (tests/reports/input-bar/INDEPENDENT-CHECK.md): READY WITH SHOULDS, 2 Shoulds, 10 Coulds, no Musts.
 Justin's instruction (9 Dec): "Fix the should and the coulds".
 
@@ -29,6 +29,9 @@ Close everything the independent check found that is worth closing, without touc
 | C9 | Review docs still use the old repo name | Update `reviews/CHATGPT-PROJECT-INSTRUCTIONS.md`, `PROMPT-FOR-CHATGPT.md`, `REVIEW-BRIEF.md` to `the-shmung-machine`. The copy of the instructions inside ChatGPT's project is separate; you'd paste the new version there | docs |
 | C11 (added 9 Dec, D8) | Echo's Return meter has the same screen-reader gap as the Input meter (label on a plain box) | Same fix as C8: a proper meter element and name; markup only, no visual change. Supersedes F2's "Echo untouched" for this change only | markup |
 | C12 (added 9 Dec, D8) | Review docs still treated GitHub Pages as the main link and Netlify as an old upload | Netlify is the main link, GitHub Pages the identical backup, in the three review docs | docs |
+| B7 (closed 10 Dec, D9) | The refusal sentence says "then tap retry" but the Guide's "Input won't connect" line stopped at Refresh inputs | Keep the sentence; the Guide line now ends "…tap Refresh inputs in the Input bar, then tap retry (Enable input again)." | words |
+| C13 (added 10 Dec, D9; check's Could 8) | "This browser cannot open an audio input here. Use HTTPS or localhost." meant nothing to a student | Now "This page can't use the microphone here. Open the Shmung Machine from its https:// link in Safari or Chrome." Shown once, in the bar only; button and its label unchanged | words |
+| C14 (added 10 Dec, D9; check's Could 1) | Start delay or Test sound pressed while "Connecting…", then the microphone refused: Echo's line went back to an older line although the delay was running | Echo's line goes back to what it said before "Requesting…" only if nothing else wrote to it since; otherwise the newer message stays | logic (one line) |
 
 ## 3. Not fixed, with reasons (tell me if you disagree)
 
@@ -60,6 +63,7 @@ New tests i10-i14, plus the existing suite:
 | i13 meter | in all ten Looks the resting meter track has at least 3:1 contrast against the bar; the moving meter still works and still does no work off screen |
 | i14 wording and markup | the refusal text has no browser name and names the next step; the drop-down has an accessible name; the meter label is on the meter; the status pill is a polite live region |
 | i15 return meter (added 9 Dec, D8) | the Return meter has a meter role and name, its value follows returning sound, it does no work off screen or hidden, and the Input meter is unaffected |
+| i10b stale Echo line (added 10 Dec, D9) | with the test kit's fake microphone held at "Connecting…": Start delay, then refused, and Test sound, then refused, both leave Echo's line on the delay's newer message (never blank, never "Requesting…"), the refusal shows once in the bar only, the delay button still says Stop delay; a plain refusal still restores the earlier line |
 
 Then: the full suite twice, screenshots of all ten Looks (laptop and 390 px) for your preview before anything goes live, one independent check by a fresh Fable agent that did not build it, then your "push".
 
