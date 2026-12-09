@@ -2168,20 +2168,21 @@ def t_i12(br, srv):
 
 
 def track_contrast(a):
-    """The resting Input meter track against the bar, from the pixels: a column through the middle of the track.
-    Returns (lowest contrast of its top and bottom edge against the bar's surface, track box). The surface is sampled 4 px above and below."""
+    """The resting Input meter track against the bar, from the pixels as drawn (so it holds on scaled displays too).
+    Looks along lines through the track's top and bottom edge (three places) and its two ends: for each, the strongest pixel within
+    2 px of where the edge should be, against the bar's surface 5 px further out. Returns (the lowest of those, track box)."""
     b = a.js(VIEW_BOX, ".db-input-meter .meter-wrap")
     im = picture(a); scale = im.width / a.js("innerWidth")
+    near, out = max(2, round(2 * scale)), round(5 * scale)
+    def edge(x, y, dx, dy):     # (dx,dy) points away from the track
+        surface = im.getpixel((x + dx * out, y + dy * out))
+        return max(contrast(im.getpixel((x + dx * i, y + dy * i)), surface) for i in range(-near, near + 1))
     worst = 99
     for frac in (.25, .5, .75):
-        x = int((b[0] + b[2] * frac) * scale)
-        top, bottom = round(b[1] * scale), round((b[1] + b[3]) * scale) - 1
-        above, below = im.getpixel((x, top - int(4 * scale))), im.getpixel((x, bottom + int(4 * scale)))
-        worst = min(worst, contrast(im.getpixel((x, top)), above), contrast(im.getpixel((x, bottom)), below))
-    # and its two ends
-    y = int((b[1] + b[3] / 2) * scale)
-    left, right = round(b[0] * scale), round((b[0] + b[2]) * scale) - 1
-    worst = min(worst, contrast(im.getpixel((left, y)), im.getpixel((left - int(4 * scale), y))), contrast(im.getpixel((right, y)), im.getpixel((right + int(4 * scale), y))))
+        x = round((b[0] + b[2] * frac) * scale)
+        worst = min(worst, edge(x, round(b[1] * scale), 0, -1), edge(x, round((b[1] + b[3]) * scale) - 1, 0, 1))
+    y = round((b[1] + b[3] / 2) * scale)
+    worst = min(worst, edge(round(b[0] * scale), y, -1, 0), edge(round((b[0] + b[2]) * scale) - 1, y, 1, 0))
     return worst, b
 
 
