@@ -83,3 +83,110 @@ Not touched: audio, MIDI, Pads, Sequencer, Mixer, Effects, saves, any CSS, manif
 - A real screen reader (VoiceOver, NVDA). Only the markup was checked; how each reader speaks a meter or a polite status is not verified.
 - Listening. "Same sound" rests on the identical audio-engine calls.
 - The live sites. The visual side (part 2) and the independent check are still to come.
+
+---
+
+# EXP 0.3.41.1 Bar tidy — build report, part 2 (visual finish C1-C3, tests i12 and i13, screenshots)
+
+9 Dec 2026 · branch `input-bar-fixes` · spec `reviews/spec-input-bar/framework-v2.md` (approved; F2: bar only, Echo untouched)
+
+Built by: one Fable 5.2 agent (`claude-fable-5-2`). No other agents or models used. Every check below is a **self-check** by the builder, not an independent check. The independent check is still to come, by a fresh agent.
+
+Styles only. No control, no wording (the refusal sentence and B7 are exactly as part 1 left them), no audio, MIDI, Pads, Sequencer, Mixer, Effects, saves or meter-drawing code was touched. Nothing is on `main`.
+
+**For your preview (rule 6), look at these two first:**
+- `tests/reports/input-bar/shots-tidy/CONTACT-SHEET.png`: all ten Looks, one tall image made for a phone (closed bar, then the open bar in two halves, then the phone).
+- `tests/reports/input-bar/shots-tidy/BEFORE-AFTER.png`: the three fixes, before (the live app) and after, in Garden, Primary, Swiss and on the phone. All ten Looks are in `BEFORE-AFTER-C1-meter.png`, `-C2-trim.png` and `-C3-monitor.png`.
+
+## Results
+
+| item | what was asked | result |
+|---|---|---|
+| C1 | The resting Input meter track reads as a meter with no sound, in every Look, laptop and 390 px; at least 3:1 against the bar; from each Look's own colours; restrained | **PASS**. The track now has a fine outline in the Look's own ink, thinned until it stands 3:1 or better against the bar. Lowest 3.40:1 (Regal), highest 3.95:1 (Studio); phone 3.68:1. It was 1.2 to 2.1. Nothing else about the meter changed: same well, same size, same level colours |
+| C1 | The moving meter looks unchanged or better and still does no work off screen or hidden | **PASS**. The level is the same 4 px bar drawn the same way, seen moving in all ten Looks. Scrolled off screen: 0 screen updates. On another tab: 0 level readings and 0 updates. Starts again on return. Laptop and phone |
+| C2 | Input trim's label level with Input device and Input channel | **PASS**. 0.0 px apart in all ten Looks at 1366 px (was 14.7 px lower). Holds from 861 px to 1920 px, which is everywhere the four sit in one row. Its "0 dB" and knob now sit level with the fields |
+| C2 | Phone drop-down fields not broken | **PASS**. At 860 px and narrower (two columns, then one on phones) every position is exactly what it was: 27 layouts compared with part 1 (9 widths from 320 to 860 px, three Looks), all identical |
+| C3 | Monitor's box matches the fields in every Look and state; on stays distinct; text keeps 4.5:1 | **PASS**. Same surface, edge and corner as the fields in all ten Looks, by its styles and by the pixels on screen, off and on. On is still shown by the tick, as before. Monitor's words are 9.6:1 or better (7.7:1 or better under the mouse). See note 1 for "disabled" |
+| Text | Bar text 4.5:1 or better in ten Looks and five states (closed, open, on, refused, connecting) | **PASS**. 572 measurements (Garden also at 390 px). Lowest **4.71:1** (Sky's field labels, the same as before this change). None under 4.5 |
+| Rule | Every input control does exactly what it did | **PASS** (see "Before and after" below) |
+
+### C1, Look by Look (resting track against the bar, 1366 px, measured from the pixels on screen)
+
+| Look | before | after |
+|---|---|---|
+| Garden | 1.24 | 3.71 |
+| Studio | 1.27 | 3.95 |
+| Sky | 1.24 | 3.62 |
+| Neon | 1.98 | 3.57 |
+| Dark | 1.35 | 3.70 |
+| Storm | 1.41 | 3.59 |
+| Reggae | 1.28 | 3.49 |
+| Primary | 2.09 | 3.90 |
+| Swiss | 2.07 | 3.85 |
+| Regal | 1.28 | 3.40 |
+| Phone, 390 px (Garden) | 1.23 | 3.68 |
+
+Also measured, not in the suite: the same numbers in Daybreak Focus in all ten Looks; phone widths 320, 360, 390, 414 and 760 px (3.67 to 3.71); and displays that draw at 150%, 175%, 200% and 300% (same as the table). See note 2 for 110% and 125%.
+
+**What "3:1" is measured on:** the track's outline, which is what draws its shape. The well inside it is left as each Look had it (a shade off the bar), so the bar stays quiet and the level still stands out against it. If you would rather the whole track were a solid mid-tone, that is a heavier look; say so and I'll show it.
+
+## Tests
+
+| test | result |
+|---|---|
+| i12 trim label and Monitor box, ten Looks at 1366 px | PASS (and FAILS on the build before the fix, as it should) |
+| i13 resting track 3:1, level still moves, no work off screen or hidden; ten Looks at 1366 px plus the phone | PASS (and FAILS on the build before the fix) |
+| Full suite, run 1 (`tidy-run2`, commit 8eaa9c5) | **51 of 51 PASS** (a2 passed) |
+| Full suite, run 2 (`tidy-run3`, commit e850b10) | **51 of 51 PASS** (a2 passed) |
+
+Between the two runs only the test file changed (how i13 finds the track's edge, so it also measures correctly on doubled and tripled displays). The app files were the same in both.
+
+## Before and after (self-check, not in the suite)
+
+Part 1's probe had been kept outside the repo and was gone, so a short version was rebuilt. The same 20 steps (load, Enable input, open bar, change device, channel 1, Monitor on, trim -6, Refresh inputs, Start delay, Test sound, Clear echoes, Stop delay, save project file, disconnect, refused, retry allowed, close bar, disconnect, no microphone support, reload) were run on `main` (0.3.41 Bar) and on this build, recording the screen state, the saved settings and every audio-engine call.
+
+**2,404 audio-engine calls on each, identical at all 20 steps.** 16 steps identical in everything. The 4 that differ differ only in part 1's intended words (Echo's idle line on load and reload; the refusal reason; Echo's line after "no microphone support"). Part 2 changed no words. (Part 1 counted 1,954 calls with its own probe; this one records more kinds of call, so the totals are not comparable, only the match is.)
+
+Also: full-page pictures of part 1 and this build were compared with the bar open, in all ten Looks at 1366 px and Garden at 390 and 800 px. Every changed pixel is inside the Input bar. (In Studio two or three corner pixels of Echo's edge flickered once; the same flicker shows between two runs of the same build, so it is not from this change.)
+
+## What changed
+
+**index.html**, 15 lines of styles added, all inside the Input bar's own block (lines 4658 to 4718):
+
+| where | change |
+|---|---|
+| 4658-4661 | the track outline colour, from each Look's ink (a touch stronger on Sky and Reggae, whose bars need it) |
+| 4683-4686 | C1: the bar's meter track uses that outline |
+| 4709-4711 | C3: Monitor's box takes the fields' surface, edge, corner and hover |
+| 4715-4718 | C2: Input trim's label lines up, at 861 px and wider only |
+
+**tests/run.py**: i12, i13 and their helpers. **tests/tools/input_bar_tidy_shots.py**: new, makes the screenshots and sheets. **tests/reports/input-bar/**: `shots-tidy/` (67 screenshots and 5 sheets), `tidy-run2/`, `tidy-run3/`. **Docs**: framework-v2.md progress line, LOG.md R5 and "Where to restart", this section.
+
+Not touched: any script in the app, any wording, `sw.js`, manifest, fonts, icons, `netlify.toml`, `preview/`, USAGE.md, Echo and its Return meter.
+
+## Screenshots (`tests/reports/input-bar/shots-tidy/`)
+
+- Every Look at 1366 px: `<look>-1366-closed`, `-open`, `-state-on` (Enable input on), `-state-blocked` (refused), `-focus-closed`, `-focus-open`.
+- Garden at 390 px (phones always wear Garden): `garden-390-closed`, `-open`, `-state-on`, `-state-blocked`.
+- The level moving: `garden-1366-meter-moving`, `swiss-1366-meter-moving`, `garden-390-meter-moving`.
+- `CONTACT-SHEET.png`, `BEFORE-AFTER.png`, and the three all-Looks before-and-after sheets.
+
+## Noticed, not fixed (reported only)
+
+1. **Monitor is never disabled by the app.** The brief listed a disabled state. No code switches Monitor off-limits, so there is nothing a student can see. i12 forces it in the test only, to show the box would still match the fields if it ever were.
+2. **At 110% and 125% display scaling, in the test browser, every hairline in the app softens** across two pixels: field edges, buttons, the status pill, Echo's panel, and the new track line with them. The track is then drawn thicker and softer rather than crisp, and its lowest single pixel measures 1.8 to 2.6:1 instead of 3.4 or better. At 100%, 150%, 175%, 200% and 300% it is crisp and 3.4:1 or better. I could not confirm whether a real laptop set to 125% does the same (real Chrome usually draws these lines crisp); worth a glance on one if a student has it. Making the line immune would mean a thicker outline, which narrows the level on phones, so I left it.
+3. **Monitor's tick box is white in Dark, Storm, Reggae and Regal** and dark in Garden and Studio. It was the same before; it is the browser's own tick box, used all over the app. Not touched.
+4. **Echo's Return meter still has the old, faint resting track** (F2: bar only). Side by side the two meters now differ at rest. One line would match them if you want it.
+5. **Between 761 and 860 px wide** (a small tablet, or a narrow window) Input trim sits beside Refresh inputs on a second row, so it has no label beside it to line up with. Unchanged from before; C2 was about the one-row layout.
+6. Part 1's notes 1 to 5 above still stand.
+
+## Not tested
+
+- A real iPhone or any real phone or tablet (390 px is the test browser at phone size, drawn at double density).
+- Real microphones or audio interfaces (only the test browser's fake microphone).
+- Safari and Firefox. The outline uses a colour-mixing feature the rest of the bar already relies on, but it was only seen in Chrome 158.
+- A real screen reader. Nothing in part 2 changes what one would read.
+- Listening. "Same sound" rests on the identical audio-engine calls.
+- A real laptop at 125% display scaling (note 2).
+- The live sites. Nothing is published; this is all on `input-bar-fixes`.
+- The independent check. Not run here by design.

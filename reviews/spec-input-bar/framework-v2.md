@@ -1,7 +1,7 @@
 # Input bar tidy — framework v2
 
 Drafted 9 Dec 2026 by Claude (Sonnet, chat). **Status: APPROVED 9 Dec 2026 ("Go", all of F1-F5 as recommended). Build under way. Branch `input-bar-fixes`, from `main` (EXP 0.3.41 Bar, fef64ca).**
-**Progress (9 Dec 2026):** part 1 built by Opus (self-check): S1, S2, C5, C8, C9, F1, F4 version, tests i10, i11, i14 (LOG R4; report tests/reports/input-bar/TIDY-BUILD-REPORT.md). One addition to the approved C5 wording waits for Justin (B7: "then tap retry"). Still to do: part 2 visual finish C1-C3 and tests i12, i13 (Fable), screenshots for your preview, independent check, your "push".
+**Progress (9 Dec 2026):** part 1 built by Opus (self-check): S1, S2, C5, C8, C9, F1, F4 version, tests i10, i11, i14 (LOG R4). Part 2 built by Fable (self-check): C1 resting meter track, C2 Input trim label, C3 Monitor box, tests i12, i13, suite 51/51 twice, screenshots of all ten Looks in tests/reports/input-bar/shots-tidy/ (LOG R5; report tests/reports/input-bar/TIDY-BUILD-REPORT.md). One addition to the approved C5 wording still waits for Justin (B7: "then tap retry"). Still to do: your preview of the screenshots (rule 6), B7, the independent check by a fresh Fable agent, your "push".
 Source: the independent check of 0.3.41 Bar (tests/reports/input-bar/INDEPENDENT-CHECK.md): READY WITH SHOULDS, 2 Shoulds, 10 Coulds, no Musts.
 Justin's instruction (9 Dec): "Fix the should and the coulds".
 
