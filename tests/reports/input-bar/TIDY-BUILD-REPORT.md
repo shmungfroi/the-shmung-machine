@@ -190,3 +190,53 @@ Not touched: any script in the app, any wording, `sw.js`, manifest, fonts, icons
 - A real laptop at 125% display scaling (note 2).
 - The live sites. Nothing is published; this is all on `input-bar-fixes`.
 - The independent check. Not run here by design.
+
+---
+
+# EXP 0.3.41.1 Bar tidy — build report, part 3 (Echo's Return meter markup, review docs to Netlify)
+
+9 Dec 2026 · branch `input-bar-fixes` · Justin's instructions (9 Dec): "fix echo's return meter" (part 2's note 4 / part 1's note 3) and "point the review docs at netlify" (part 1's note 4)
+
+Built by: one Opus 5.5 agent (`claude-opus-5-5`). No other agents or models used. Every check below is a **self-check** by the builder, not an independent check.
+
+No control, wording, styling, audio, MIDI or meter-drawing code was touched. B7 ("then tap retry") and the "Use HTTPS or localhost" message are exactly as before (Justin's open decisions). Nothing is on `main`.
+
+## Results
+
+| item | what was asked | result |
+|---|---|---|
+| Return meter | "Echo return level" on a proper meter, the same way part 1 did the Input meter | **PASS**. The box that carries the label is now a meter (0 to 100, starts at 0). Its value follows the returning echoes in steps of 10 (0, 10, 20, 30 seen with the test browser's microphone through the running delay) |
+| No extra work | Value written only at the existing "only when it visibly changes" point; no new timers or per-frame work; nothing off screen or hidden | **PASS**. The value is written inside the same step that already moves the meter's picture, and only when the rounded value changes (in 1.5 s: 64 picture updates, 22 value updates). Scrolled off screen: 0 updates. On another tab: 0 level readings, 0 updates. Starts again on return |
+| No visual change | Pixel-identical Echo, Garden and Swiss at 1366, Garden at 390 | **PASS**. 30 pictures (Echo panel and full page; Garden, Swiss, Studio, Dark, Primary at 1366 and Garden at 390; Full Machine and Focus; at rest and after a test sound), each taken twice before and twice after, moving pictures masked. Every Garden, Swiss and 390 px picture is exactly identical. 29 of 30 match exactly; the 30th (Studio full page) differs only by Studio's known 3-14 corner pixels, which differ between two runs of the same build as well |
+| Input meter unaffected | — | **PASS**. Same markup, same values, still moves with its own sound only; i13 and i14 pass |
+| Review docs | Netlify the main/student link, GitHub Pages the identical backup, in exactly three files | **PASS**. `reviews/CHATGPT-PROJECT-INSTRUCTIONS.md` (line 13, plus one new backup line), `reviews/spec-machine-review/REVIEW-BRIEF.md` (lines 4-5), `reviews/spec-machine-review/PROMPT-FOR-CHATGPT.md` (lines 17-18). The false "old manual upload, EXP 0.3.13.1, not linked to the repo; review the GitHub link" lines are replaced by: live app Netlify (linked to the repo, every change to `main` goes live there), backup GitHub Pages (identical build, use it if the Netlify link won't open). **Justin must paste the updated instructions into ChatGPT's project himself**; the repo copy alone does not change ChatGPT |
+
+## Tests
+
+| test | result |
+|---|---|
+| i15 Echo's Return meter: role meter and name, value follows the echoes in steps of 10, never rewritten without a change, never more often than the picture, no work off screen or hidden, Input meter unaffected | PASS (and FAILS on the build before the fix, as it should). Uses a 1366 × 640 window so Echo can be scrolled right off the page |
+| Full suite, run 4 (`tidy-run4`) | **52 of 52 PASS** (a2 passed). The run's header says "2593164 plus uncommitted app changes": it started a moment before the commit cd8a507, whose app files are exactly the ones tested |
+
+## Before and after (self-check, not in the suite)
+
+Part 1's 20-step probe was still on this machine and was rerun on `main` (0.3.41 Bar) and this build: **1,954 audio-engine calls on each, identical.** 16 steps identical in everything; the 4 that differ are part 1's intended words only (Echo's idle line on load and reload, the refusal reason, Echo's line after "no microphone support"). Part 3 changed no words.
+
+## What changed
+
+**index.html**, 3 lines: line 5517 the Return meter's box gets the meter role and range (its "Echo return level" name was already there); line 9212 the Return meter joins the Input meter in the existing on-change value write; line 9223 the comment says so. **tests/run.py**: i15 and its counters. **Review docs**: the three files above. **Docs**: LOG.md R6 and "Where to restart", framework-v2.md progress line, this section. Not touched: USAGE.md, CSS, any wording, `sw.js`, `preview/`, older logs and review replies.
+
+## Noticed, not fixed (reported only)
+
+1. **Test sound's echoes are quiet on the Return meter.** They peak at about 4-6% of its width, so in steps of 10 a screen reader mostly hears 0, now and then 10. Louder returns (a microphone through the delay) read 10 to 30. Same coarse steps as the Input meter, as asked.
+2. **Both meters write their resting 0 once** when the meter loop first runs (the picture's scaleX(0) and the value 0). The Input meter did this already on `main`; harmless, not changed.
+3. **The two review briefs still ask "GitHub Pages vs Netlify: which suits a free, universal student link best"** (REVIEW-BRIEF.md line 59, PROMPT-FOR-CHATGPT.md line 72). That is a question for the reviewer, not a pointer to the main link, so it was left. It is now answered in practice (Netlify); reword it if that brief is reused.
+4. The briefs' "Item: EXP 0.3.33 Looks" and size "1.35 MB" are out of date (that review is already done). Not changed.
+5. Parts 1 and 2's notes above still stand (B7 open; the HTTPS/localhost wording; 110%/125% hairlines; Echo's resting track still the old faint one, F2).
+
+## Not tested
+
+- A real screen reader (VoiceOver, NVDA): only the markup and values were checked.
+- A real iPhone, real microphones, Safari and Firefox, listening.
+- The live sites (not reachable from here; nothing is published).
+- A second full-suite run for part 3, and the independent check (by a fresh agent, still to come).
