@@ -1,6 +1,6 @@
 # Input bar tidy — framework v2
 
-Drafted 9 Dec 2026 by Claude (Sonnet, chat). **Status: WAITING FOR JUSTIN.** Nothing built. Branch `input-bar-fixes`, from `main` (EXP 0.3.41 Bar, fef64ca).
+Drafted 9 Dec 2026 by Claude (Sonnet, chat). **Status: APPROVED 9 Dec 2026 ("Go", all of F1-F5 as recommended). Build under way. Branch `input-bar-fixes`, from `main` (EXP 0.3.41 Bar, fef64ca).
 Source: the independent check of 0.3.41 Bar (tests/reports/input-bar/INDEPENDENT-CHECK.md): READY WITH SHOULDS, 2 Shoulds, 10 Coulds, no Musts.
 Justin's instruction (9 Dec): "Fix the should and the coulds".
 
