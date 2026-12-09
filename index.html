@@ -4515,8 +4515,6 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
 /* Return level and input set-up */
 :root:root #tab-daybreak .db-row{display:grid!important;grid-template-columns:150px minmax(0,1fr);gap:12px 22px;align-items:center}
 :root:root #tab-daybreak .db-row.db-output{grid-template-columns:150px minmax(200px,300px) minmax(0,1fr)}
-:root:root #tab-daybreak .db-row.db-input-setup{align-items:start}
-:root:root #tab-daybreak .db-row.db-input-setup>.db-group-title{padding-top:26px}
 :root:root #tab-daybreak .daybreak-return-control{display:grid!important;grid-template-columns:1fr auto;gap:6px 12px;align-items:baseline;min-width:0!important;padding:0!important;border:0!important;background:none!important;grid-column:auto!important}
 :root:root #tab-daybreak .daybreak-return-control>strong{margin:0;font-size:13px;font-weight:500;color:var(--s-strong,var(--ink));font-variant-numeric:tabular-nums}
 :root:root #tab-daybreak .daybreak-return-control>input{grid-column:1/-1;width:100%!important;margin:0}
@@ -4624,7 +4622,6 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   :root:root #tab-daybreak .db-more-body>.input-filter-strip>.db-tone-curve{grid-column:1/-1!important}
   :root:root #tab-daybreak .db-more-body>.input-filter-strip>.tone-slope-switch{grid-column:auto;align-self:center}
   :root:root #tab-daybreak .db-autofilter,:root:root #tab-daybreak .db-row,:root:root #tab-daybreak .db-row.db-output{grid-template-columns:1fr}
-  :root:root #tab-daybreak .db-row.db-input-setup>.db-group-title{padding-top:0}
   :root:root #tab-daybreak .auto-filter-core-head{grid-template-columns:1fr auto;align-items:center}
   :root:root #tab-daybreak .auto-filter-core-head>strong{grid-column:1/-1}
   :root:root #tab-daybreak .db-autofilter-body,:root:root #tab-daybreak .transform-details .control-grid{grid-template-columns:1fr 1fr;gap:16px}
@@ -4651,36 +4648,69 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
    One full-width bar at the top of Daybreak, above Echo, holding every input control.
    Closed: [Input toggle] [status] [Input meter] [Enable input]. Open: the panel sits in the page flow under the head, so it
    pushes Echo down and never covers it. Same bar in Daybreak Focus and on phones (fields in one column there).
-   STRUCTURE ONLY: built from the Looks' own tokens like the rest of Daybreak (no colours of its own). The per-Look visual
-   finish goes in this section, on these hooks: #daybreakInputBar .db-input-bar, .db-input-head, #daybreakInputToggle
+   Built from the Looks' own tokens like the rest of Daybreak, so it belongs to every Look; Garden alone gets its own title
+   face, as Echo does. The two state colours (--db-in-live, --db-in-warn) are each Look's green and coral mixed toward its ink
+   so they stay readable on that Look's surface. Visual finish 9 Dec 2026. Hooks: #daybreakInputBar .db-input-bar, .db-input-head, #daybreakInputToggle
    .db-input-toggle (and its ::after chevron), .db-input-title, .db-input-meter, #daybreakInputPanel .db-input-panel,
    #daybreakInputProblem .db-input-problem, .db-input-monitor, and .db-input-bar.is-open while it is open. */
-:root:root #tab-daybreak .db-input-bar{position:relative;display:block;width:auto;padding:0!important;margin:0 0 var(--db-gap)}
-:root:root #tab-daybreak .db-input-head{display:grid;grid-template-columns:auto auto minmax(140px,1fr) minmax(150px,auto);align-items:center;gap:10px 18px;padding:10px var(--db-pad)}
-:root:root #tab-daybreak .db-input-toggle{position:relative;display:inline-flex;align-items:center;min-height:44px;width:auto;margin:0;padding:0 28px 0 0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--s-strong,var(--ink));font:inherit;cursor:pointer}
-:root:root #tab-daybreak .db-input-title{font-size:15px;font-weight:600;letter-spacing:.01em;color:var(--s-strong,var(--ink))}
-:root:root #tab-daybreak .db-input-toggle::after{content:"";position:absolute;right:6px;top:50%;width:8px;height:8px;margin-top:-7px;border-right:1.5px solid var(--s-strong,var(--ink));border-bottom:1.5px solid var(--s-strong,var(--ink));border-radius:0!important;transform:rotate(45deg);transition:transform .2s ease,margin .2s ease}
-:root:root #tab-daybreak .db-input-toggle[aria-expanded="true"]::after{transform:rotate(-135deg);margin-top:-2px}
-:root:root #tab-daybreak .db-input-toggle:hover .db-input-title{text-decoration:underline;text-underline-offset:4px}
-:root:root #tab-daybreak .db-input-toggle:focus-visible{outline:2px solid var(--module,var(--gold));outline-offset:3px}
+/* --- the bar itself: one panel, the same surface and hairline as Echo below it --- */
+:root:root #tab-daybreak .db-input-bar{position:relative;display:block;width:auto;padding:0!important;margin:0 0 var(--db-gap);
+  --db-in-warn:color-mix(in srgb,var(--coral) 58%,var(--s-strong,var(--ink)));--db-in-live:color-mix(in srgb,var(--c-green) 70%,var(--s-strong,var(--ink)))}
+/* --- closed row: Input ⌄ · status · level · Enable input --- */
+:root:root #tab-daybreak .db-input-head{display:grid;grid-template-columns:auto auto minmax(120px,1fr) 204px;align-items:center;gap:10px 20px;padding:9px var(--db-pad)}
+:root:root #tab-daybreak .db-input-toggle{display:inline-flex;align-items:center;justify-content:flex-start;gap:11px;min-height:44px;width:auto;margin:0 4px 0 0;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--s-strong,var(--ink));font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* the title is Echo's title one size down, so the bar reads as its sibling */
+:root:root #tab-daybreak .db-input-title{font-size:18px;line-height:1.1;font-weight:500;letter-spacing:.01em;color:var(--s-strong,var(--ink))}
+:root[data-theme="garden"]:root #tab-daybreak .db-input-title{font-family:"G Poiret",serif;font-weight:400;font-size:20px;letter-spacing:.2em;margin-right:-.2em;text-transform:uppercase;color:#f0d48a}
+/* the chevron sits beside the word, on phones too */
+:root:root #tab-daybreak .db-input-toggle::after{content:"";flex:none;position:static;width:7px;height:7px;margin:-4px 2px 0 0;border:0;border-right:1.5px solid var(--db-quiet);border-bottom:1.5px solid var(--db-quiet);border-radius:0!important;background:none;transform:rotate(45deg);transition:transform .2s ease,margin .2s ease,border-color .15s ease}
+:root:root #tab-daybreak .db-input-toggle[aria-expanded="true"]::after{transform:rotate(-135deg);margin-top:4px}
+:root:root #tab-daybreak .db-input-toggle:hover::after{border-color:var(--s-strong,var(--ink))}
+:root[data-theme="garden"]:root #tab-daybreak .db-input-toggle::after{margin-left:6px;border-color:var(--gold)}
+:root[data-theme="garden"]:root #tab-daybreak .db-input-toggle:hover::after{border-color:#f0d48a}
+:root:root #tab-daybreak .db-input-toggle:focus-visible{outline:2px solid var(--module,var(--gold));outline-offset:4px}
 :root:root #tab-daybreak .db-input-head>.status-pill{justify-self:start;margin:0;white-space:nowrap}
+/* level: the bar's own title already says Input, so the meter's label is kept for screen readers only */
 :root:root #tab-daybreak .db-input-meter{min-width:0}
-:root:root #tab-daybreak .db-input-meter .daybreak-meter{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center}
-:root:root #tab-daybreak .db-input-head>#daybreakMicBtn{width:100%;min-height:44px!important;margin:0;white-space:nowrap}
-:root:root #tab-daybreak .db-input-panel{padding:14px var(--db-pad) 16px;border-top:1px solid var(--db-rule)}
+:root:root #tab-daybreak .db-input-meter .daybreak-meter{display:block;margin:0}
+:root:root #tab-daybreak .db-input-meter .daybreak-meter>span{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Enable input: four states. Idle is the Look's main button; once the input is on it steps back to a quiet outline. */
+:root:root #tab-daybreak .db-input-head>#daybreakMicBtn{width:100%;min-height:44px!important;margin:0;padding-left:12px!important;padding-right:12px!important;white-space:nowrap}
+:root:root #tab-daybreak .db-input-head>#daybreakMicBtn.connecting{opacity:.7;cursor:progress}
+:root:root #tab-daybreak .db-input-head>#daybreakMicBtn.on,
+:root:root #tab-daybreak .db-input-head>#daybreakMicBtn.blocked{background:transparent!important;color:var(--s-strong,var(--ink))!important;font-weight:550!important}
+:root:root #tab-daybreak .db-input-head>#daybreakMicBtn.on{border-color:color-mix(in srgb,var(--db-in-live) 55%,var(--db-rule))!important}
+:root:root #tab-daybreak .db-input-head>#daybreakMicBtn.blocked{border-color:var(--db-in-warn)!important}
+:root:root #tab-daybreak .db-input-head>#daybreakMicBtn.on::before,
+:root:root #tab-daybreak .db-input-head>#daybreakMicBtn.blocked::before{content:"";display:inline-block;position:static;width:7px;height:7px;margin:0 9px 0 0;border:0;border-radius:50%!important;vertical-align:1px;background:var(--db-in-live)}
+:root:root #tab-daybreak .db-input-head>#daybreakMicBtn.blocked::before{background:var(--db-in-warn)}
+:root:root #tab-daybreak .db-input-head>#daybreakMicBtn.on:hover:not(:disabled),
+:root:root #tab-daybreak .db-input-head>#daybreakMicBtn.blocked:hover:not(:disabled){background:color-mix(in srgb,var(--s-strong,var(--ink)) 7%,transparent)!important}
+/* --- the drop-down: part of the same panel, under one hairline. Not a box inside the box. --- */
+:root:root #tab-daybreak .db-input-panel{margin:0;padding:16px var(--db-pad) 18px;border:0!important;border-top:1px solid var(--db-rule)!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+:root:root #tab-daybreak .db-input-panel::before,:root:root #tab-daybreak .db-input-panel::after{content:none!important}
 :root:root #tab-daybreak .db-input-panel[hidden],:root:root #tab-daybreak .db-input-problem[hidden]{display:none!important}
-:root:root #tab-daybreak .db-input-problem{margin:0 0 14px;padding:2px 0 2px 10px;border-left:2px solid var(--coral);font-size:13px;line-height:1.45;font-weight:600;color:var(--coral)}
-:root:root #tab-daybreak .db-input-panel .db-input-fields{display:grid;gap:12px;min-width:0}
-:root:root #tab-daybreak .db-input-monitor{justify-self:start;min-height:44px;margin:0;padding:6px 14px}
-:root:root #tab-daybreak .db-input-panel #daybreakInputSafety{margin:0!important}
+:root:root #tab-daybreak .db-input-problem{margin:0 0 16px;padding:0;border:0;font-size:13.5px;line-height:1.45;font-weight:550;color:var(--s-strong,var(--ink))}
+:root:root #tab-daybreak .db-input-problem::before{content:"";display:inline-block;width:7px;height:7px;margin:0 9px 0 0;border-radius:50%!important;vertical-align:1px;background:var(--db-in-warn)}
+:root:root #tab-daybreak .db-input-panel .db-input-fields{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;gap:14px 22px;min-width:0}
+:root:root #tab-daybreak .db-input-monitor{justify-self:start;min-height:37px;margin:0;padding:0 16px 0 12px;gap:9px;white-space:nowrap}
+:root:root #tab-daybreak .db-input-panel #daybreakInputSafety{grid-column:1/-1;margin:0!important;max-width:none}
+@media(min-width:861px){
+  :root:root #tab-daybreak .db-input-panel .daybreak-input-routing{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) auto minmax(150px,200px)!important;gap:10px 18px!important}
+}
 /* Echo's meter bank now holds only the Return meter */
 :root:root #tab-daybreak .db-echo .daybreak-meter-bank{grid-template-columns:1fr}
+@media(max-width:860px){
+  :root:root #tab-daybreak .db-input-panel .db-input-fields{grid-template-columns:minmax(0,1fr)}
+}
 @media(max-width:760px){
-  :root:root #tab-daybreak .db-input-head{grid-template-columns:minmax(0,1fr) auto;gap:10px 12px}
+  :root:root #tab-daybreak .db-input-head{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:10px var(--db-pad) 14px}
+  :root:root #tab-daybreak .db-input-toggle{margin:0}
   :root:root #tab-daybreak .db-input-head>.db-input-meter,
   :root:root #tab-daybreak .db-input-head>#daybreakMicBtn{grid-column:1/-1}
+  :root:root #tab-daybreak .db-input-head>.db-input-meter{margin:2px 0 6px}
   :root:root #tab-daybreak .db-input-head>#daybreakMicBtn{min-height:46px!important}
-  :root:root #tab-daybreak .db-input-monitor{justify-self:stretch}
+  :root:root #tab-daybreak .db-input-monitor{justify-self:stretch;min-height:46px}
 }
 @media (prefers-reduced-motion:reduce){
   :root:root #tab-daybreak .db-input-toggle::after{transition:none}
@@ -5398,7 +5428,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
         <header class="db-top">
           <div class="daybreak-header-copy">
             <div class="daybreak-title-line"><h2>Daybreak delay</h2><span id="daybreakPerformanceCue" class="daybreak-live-cue">Ready to connect</span></div>
-            <p class="lead">Turn on your input and start the delay. Time, Feedback and Echo level shape the echoes; Character breaks them into fragments. Everything else waits under More.</p>
+            <p class="lead">Turn on your input and start the delay. Time, Feedback and Echo level shape the echoes; Character breaks them into fragments. Input set-up opens from the Input bar; everything else waits under More.</p>
           </div>
           <div class="db-top-tools" aria-label="Daybreak workspace controls">
             <button id="daybreakSoundDesignBtn" class="button ghost" type="button" aria-expanded="false">Show all controls</button>
