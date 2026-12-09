@@ -27,6 +27,8 @@ Close everything the independent check found that is worth closing, without touc
 | C5 | Refusal sentence says "Chrome" in every browser and gives no next step | Browser-neutral, with the step: allow the microphone in the browser's site settings, then Refresh inputs | words |
 | C8 | Screen-reader polish: drop-down has no name; meter label on a plain box; status pill not announced | Name the drop-down "Input set-up"; put the meter label on a proper meter element; announce status-pill changes politely | markup |
 | C9 | Review docs still use the old repo name | Update `reviews/CHATGPT-PROJECT-INSTRUCTIONS.md`, `PROMPT-FOR-CHATGPT.md`, `REVIEW-BRIEF.md` to `the-shmung-machine`. The copy of the instructions inside ChatGPT's project is separate; you'd paste the new version there | docs |
+| C11 (added 9 Dec, D8) | Echo's Return meter has the same screen-reader gap as the Input meter (label on a plain box) | Same fix as C8: a proper meter element and name; markup only, no visual change. Supersedes F2's "Echo untouched" for this change only | markup |
+| C12 (added 9 Dec, D8) | Review docs still treated GitHub Pages as the main link and Netlify as an old upload | Netlify is the main link, GitHub Pages the identical backup, in the three review docs | docs |
 
 ## 3. Not fixed, with reasons (tell me if you disagree)
 
@@ -42,7 +44,7 @@ Close everything the independent check found that is worth closing, without touc
 | # | Question | Recommendation |
 |---|---|---|
 | F1 | When the microphone is refused, the reason shows in the bar and again in Echo's status line. Show it in the bar only? | Yes, bar only. "Input active / disconnected" messages stay in Echo's line as they are, since they're useful while you're looking at Echo |
-| F2 | Lift the resting meter track in the bar only, or also Echo's Return meter (same style)? | Bar only; Echo stays untouched |
+| F2 | Lift the resting meter track in the bar only, or also Echo's Return meter (same style)? | Bar only; Echo's track stays as it is (its markup fix is C11, D8) |
 | F3 | B6: should "Show essentials only" also close the Input bar? | No, leave it (closes C4) |
 | F4 | Version label | EXP 0.3.41.1 Bar tidy, so the paused latency meter keeps 0.3.42 |
 | F5 | Skip C4, C6, C7, C10 as above? | Yes |
@@ -57,6 +59,7 @@ New tests i10-i14, plus the existing suite:
 | i12 alignment and tone | in all ten Looks at 1366 px: Input trim label top is within 1 px of the other two labels; Monitor's box background matches the fields |
 | i13 meter | in all ten Looks the resting meter track has at least 3:1 contrast against the bar; the moving meter still works and still does no work off screen |
 | i14 wording and markup | the refusal text has no browser name and names the next step; the drop-down has an accessible name; the meter label is on the meter; the status pill is a polite live region |
+| i15 return meter (added 9 Dec, D8) | the Return meter has a meter role and name, its value follows returning sound, it does no work off screen or hidden, and the Input meter is unaffected |
 
 Then: the full suite twice, screenshots of all ten Looks (laptop and 390 px) for your preview before anything goes live, one independent check by a fresh Fable agent that did not build it, then your "push".
 
