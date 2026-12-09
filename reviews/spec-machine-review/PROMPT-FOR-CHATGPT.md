@@ -14,8 +14,8 @@ Rules:
 - Plain language.
 
 **Item:** Shmung Machine, EXP 0.3.33 Looks
-**Live app (what students use):** https://shmungfroi.github.io/the-shmung-machine/
-**Also deployed on Netlify:** https://the-shmung-machine.netlify.app/ (an old manual upload, EXP 0.3.13.1, not linked to the repo; review the GitHub link.)
+**Live app (what students use):** https://the-shmung-machine.netlify.app/ (Netlify, linked to the repo: every change to `main` goes live here)
+**Backup:** https://shmungfroi.github.io/the-shmung-machine/ (GitHub Pages, serves the identical build; use it if the Netlify link won't open)
 **Repo:** https://github.com/shmungfroi/the-shmung-machine (the whole app is `index.html`)
 **Save your reply as:** `reviews/spec-machine-review/REVIEW-1-chatgpt.md`
 

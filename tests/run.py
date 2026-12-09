@@ -2286,5 +2286,80 @@ def t_i13(br, srv):
     return f"resting track against the bar, lowest of ten Looks closed and open plus the phone: {lowest[0]:.2f}:1 ({lowest[1]}), all 3:1 or better; Echo's Return meter untouched; " + "; ".join(notes)
 
 
+
+# ------------------------------------------------------------------ EXP 0.3.41.1 Bar tidy, part 3: Echo's Return meter markup
+RET_COUNTERS = """()=>{if(window.__rc)return;const ids=new WeakMap();let n=0;const c=window.__rc={reads:{},ret:0,retSr:0,inp:0,inpSr:0};
+    const real=AnalyserNode.prototype.getByteTimeDomainData;
+    AnalyserNode.prototype.getByteTimeDomainData=function(d){if(!ids.has(this))ids.set(this,++n);const k=ids.get(this);c.reads[k]=(c.reads[k]||0)+1;return real.call(this,d);};
+    const w=(el,attr,key)=>new MutationObserver(r=>{c[key]+=r.length}).observe(el,{attributes:true,attributeFilter:[attr]});
+    w(document.getElementById('daybreakOutputMeter'),'style','ret');w(document.querySelector('.daybreak-meter-bank'),'aria-valuenow','retSr');
+    w(document.getElementById('micMeter'),'style','inp');w(document.querySelector('.db-input-meter'),'aria-valuenow','inpSr');}"""
+RET_COUNT = "ms=>new Promise(res=>{const c=window.__rc;c.reads={};c.ret=c.retSr=c.inp=c.inpSr=0;setTimeout(()=>res({reads:Object.values(c.reads),ret:c.ret,retSr:c.retSr,inp:c.inp,inpSr:c.inpSr}),ms)})"
+RET_SAMPLE = "n=>new Promise(res=>{const r=document.querySelector('.daybreak-meter-bank'),i=document.querySelector('.db-input-meter'),v=[];const t=setInterval(()=>{v.push([r.getAttribute('aria-valuenow'),i.getAttribute('aria-valuenow')]);if(v.length>=n){clearInterval(t);res(v);}},80);})"
+
+
+@test("i15.echo_return_meter_screen_reader_markup")
+def t_i15(br, srv):
+    """Part 3 (Justin, 9 Dec: "fix echo's return meter"): Echo's Return meter is a real meter named "Echo return level" (0 to 100),
+    its value follows the returning echoes in steps of 10, written only inside the meter's existing on-change step; no extra work
+    off screen or hidden; the Input meter is unaffected."""
+    a = App(br, srv.url, viewport=(1366, 640)).open()     # short enough that Echo can be scrolled right off the page
+    try:
+        daybreak_page(a, False)
+        m = a.js("""(()=>{const r=document.getElementById('daybreakOutputMeter').closest('[role=meter]'),i=document.getElementById('micMeter').closest('[role=meter]');
+            const f=e=>e?[e.className,e.getAttribute('aria-label'),e.getAttribute('aria-valuemin'),e.getAttribute('aria-valuemax'),e.getAttribute('aria-valuenow')]:null;
+            return {ret:f(r),inp:f(i),meters:document.querySelectorAll('[role=meter]').length,
+              stray:[...document.querySelectorAll('[aria-label="Echo return level"]')].filter(e=>e.getAttribute('role')!=='meter').length}})()""")
+        check(m["ret"] == ["daybreak-meter-bank", "Echo return level", "0", "100", "0"], f"Return meter markup: {m['ret']}")
+        check(m["inp"] == ["db-input-meter", "Input level", "0", "100", "0"], f"Input meter markup changed: {m['inp']}")
+        check(m["meters"] == 2, f"{m['meters']} meters on the page, expected 2 (Input and Return)")
+        check(m["stray"] == 0, "the 'Echo return level' label is still on a plain box")
+        # Test sound only (input off): the Return picture moves, the Input meter's value stays at 0
+        a.js(RET_COUNTERS)
+        a.page.click("#daybreakTestBtn")
+        ts = a.js(RET_COUNT, 2000)
+        check(ts["ret"] >= 3, f"the Return meter did not move with Test sound: {ts}")
+        # (the Input meter's loop writes its resting 0 once when it first runs, as on main; it must never show a level here)
+        rest = a.js("[document.getElementById('micMeter').style.transform,document.querySelector('.db-input-meter').getAttribute('aria-valuenow')]")
+        check(ts["inp"] <= 1 and ts["inpSr"] <= 1 and rest in (["scaleX(0)", "0"], ["", "0"]), f"the Input meter moved with the Return: {ts}, {rest}")
+        a.page.click("#daybreakDelayBtn"); a.page.click("#daybreakClearBtn")
+        a.page.wait_for_function("document.querySelector('.daybreak-meter-bank').getAttribute('aria-valuenow')==='0'", timeout=6000)
+        # input on (the test browser's fake microphone) and the delay running: the echoes keep returning
+        a.page.click("#daybreakMicBtn")
+        a.page.wait_for_function("document.getElementById('daybreakInputStatus').textContent==='Input active'", timeout=10000)
+        if a.js("document.getElementById('daybreakDelayBtn').textContent").strip() == "Start delay":
+            a.page.click("#daybreakDelayBtn")
+        a.js("()=>{window.__rv=[];const e=document.querySelector('.daybreak-meter-bank');new MutationObserver(()=>__rv.push(e.getAttribute('aria-valuenow'))).observe(e,{attributes:true,attributeFilter:['aria-valuenow']});}")
+        a.page.wait_for_timeout(3000)
+        ret = a.js("window.__rv")
+        check(any(v not in ("0", None) for v in ret), f"Return meter value did not follow the echoes: {sorted(set(ret))}")
+        check(all(v is not None and int(v) % 10 == 0 and 0 <= int(v) <= 100 for v in ret), f"Return meter values out of range: {sorted(set(ret))}")
+        check(all(a != b for a, b in zip(ret, ret[1:])), f"Return value rewritten without a change: {ret[:20]}")
+        a.js(RET_COUNTERS)
+        on = a.js(RET_COUNT, 1500)
+        check(len(on["reads"]) == 2 and min(on["reads"]) >= 20, f"level readings while on screen: {on}")
+        check(on["ret"] >= 3 and 1 <= on["retSr"] <= on["ret"], f"Return meter: {on['ret']} screen updates, {on['retSr']} value updates (value must change, and never more often than the picture): {on}")
+        check(on["inp"] >= 3 and 1 <= on["inpSr"] <= on["inp"], f"Input meter: {on['inp']} screen updates, {on['inpSr']} value updates: {on}")
+        vals = a.js(RET_SAMPLE, 25)
+        check(all(int(v[1]) % 10 == 0 for v in vals) and any(v[1] != "0" for v in vals), f"Input meter value no longer follows the sound: {sorted(set(v[1] for v in vals))}")
+        # zero work off screen and hidden
+        a.js("window.scrollTo(0,document.documentElement.scrollHeight)"); a.page.wait_for_timeout(400)
+        check(a.js("document.querySelector('.daybreak-meter-bank').getBoundingClientRect().bottom<0 && document.querySelector('.db-input-meter').getBoundingClientRect().bottom<0"),
+              "could not scroll both meters off screen at 1366 x 640 px")
+        off = a.js(RET_COUNT, 1200)
+        check(off["ret"] == off["retSr"] == off["inp"] == off["inpSr"] == 0 and sum(off["reads"]) <= 2, f"meters still working while scrolled off screen: {off}")
+        a.js("window.scrollTo(0,0)"); a.tab("pads"); a.page.wait_for_timeout(400)
+        hid = a.js(RET_COUNT, 1200)
+        check(hid["ret"] == hid["retSr"] == hid["inp"] == hid["inpSr"] == 0 and not hid["reads"], f"meters still working while Daybreak is hidden: {hid}")
+        a.tab("daybreak"); a.page.wait_for_timeout(400)
+        back = a.js(RET_COUNT, 1200)
+        check(back["ret"] >= 3 and back["retSr"] >= 1 and back["inp"] >= 3, f"meters did not start again on return: {back}")
+        check(not a.errors, f"console errors: {a.errors}")
+        return (f"'Echo return level' is on a role=meter (0-100; values seen as echoes returned {sorted(set(ret), key=int)}); Input meter markup unchanged, its value stayed 0 while only the Return moved (Test sound); "
+                f"in 1.5 s on screen: Return {on['ret']} screen / {on['retSr']} value updates, Input {on['inp']} / {on['inpSr']}; 0 updates scrolled off screen; 0 readings on another tab; working again on return")
+    finally:
+        a.close()
+
+
 if __name__ == "__main__":
     sys.exit(main())

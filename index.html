@@ -5514,7 +5514,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
             <button id="daybreakClearBtn" class="button ghost" disabled>Clear echoes</button>
             <button id="daybreakTestBtn" class="button ghost">Test sound</button>
           </div>
-          <div class="daybreak-meter-bank" aria-label="Echo return level">
+          <div class="daybreak-meter-bank" role="meter" aria-label="Echo return level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div class="daybreak-meter"><span>Return</span><div class="meter-wrap"><div id="daybreakOutputMeter" class="meter-bar"></div></div></div>
           </div>
 
@@ -9209,7 +9209,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
        the level here instead of with a CSS animation, write only when the level visibly changes, and do no work at all
        while the meters are off screen or the page is hidden. Same look as before: the bar grows from the left and its
        colours stretch with it, as they did when its width changed. */
-    const bars = [[db, "analyser", inputData, $("micMeter"), 0, $("micMeter")?.closest('[role="meter"]')], [db, "outputAnalyser", outputData, $("daybreakOutputMeter"), 0, null]];
+    const bars = [[db, "analyser", inputData, $("micMeter"), 0, $("micMeter")?.closest('[role="meter"]')], [db, "outputAnalyser", outputData, $("daybreakOutputMeter"), 0, $("daybreakOutputMeter")?.closest('[role="meter"]')]];
     /* EXP 0.3.41 Bar: the Input meter now sits in the Input bar and the Return meter in Echo, so each meter's box is watched
        on its own and a meter does its work only while its own box is on screen (the closed bar still shows its meter). */
     const banks = [...document.querySelectorAll(".db-input-meter, .daybreak-meter-bank")];
@@ -9226,7 +9226,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
         let v = 0; if (an) { an.getByteTimeDomainData(b[2]); v = meterValue(b[2]); }
         const shown = b[4] + (v - b[4]) * .6, out = shown < .15 ? 0 : shown;
         if (Math.abs(out - (el._m ?? -1)) >= .25) { el.style.transform = `scaleX(${(out / 100).toFixed(4)})`; el._m = out;
-          /* EXP 0.3.41.1 (C8): the Input meter's screen-reader value, in steps of 10, only inside this existing write */
+          /* EXP 0.3.41.1 (C8, and part 3 for Echo's Return meter): each meter's screen-reader value, in steps of 10, only inside this existing write */
           if (b[5]) { const sr = Math.round(out / 10) * 10; if (b[5]._sr !== sr) { b[5]._sr = sr; b[5].setAttribute("aria-valuenow", sr); } } }
         b[4] = out;
       }
