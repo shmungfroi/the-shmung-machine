@@ -4655,7 +4655,10 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
    #daybreakInputProblem .db-input-problem, .db-input-monitor, and .db-input-bar.is-open while it is open. */
 /* --- the bar itself: one panel, the same surface and hairline as Echo below it --- */
 :root:root #tab-daybreak .db-input-bar{position:relative;display:block;width:auto;padding:0!important;margin:0 0 var(--db-gap);
-  --db-in-warn:color-mix(in srgb,var(--coral) 58%,var(--s-strong,var(--ink)));--db-in-live:color-mix(in srgb,var(--c-green) 70%,var(--s-strong,var(--ink)))}
+  --db-in-warn:color-mix(in srgb,var(--coral) 58%,var(--s-strong,var(--ink)));--db-in-live:color-mix(in srgb,var(--c-green) 70%,var(--s-strong,var(--ink)));
+  --db-in-track:color-mix(in srgb,var(--s-strong,var(--ink)) 45%,transparent)}
+:root:not([data-theme]):root #tab-daybreak .db-input-bar,:root[data-theme=""]:root #tab-daybreak .db-input-bar{--db-in-track:color-mix(in srgb,var(--s-strong,var(--ink)) 53%,transparent)}
+:root[data-theme="reggae"]:root #tab-daybreak .db-input-bar{--db-in-track:color-mix(in srgb,var(--s-strong,var(--ink)) 48%,transparent)}
 /* --- closed row: Input ⌄ · status · level · Enable input --- */
 :root:root #tab-daybreak .db-input-head{display:grid;grid-template-columns:auto auto minmax(120px,1fr) 204px;align-items:center;gap:10px 20px;padding:9px var(--db-pad)}
 :root:root #tab-daybreak .db-input-toggle{display:inline-flex;align-items:center;justify-content:flex-start;gap:11px;min-height:44px;width:auto;margin:0 4px 0 0;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--s-strong,var(--ink));font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -4677,6 +4680,10 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
 :root:root #tab-daybreak .db-input-meter{min-width:0}
 :root:root #tab-daybreak .db-input-meter .daybreak-meter{display:block;margin:0}
 :root:root #tab-daybreak .db-input-meter .daybreak-meter>span{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* EXP 0.3.41.1 (C1): at rest the track was a near-black line on a near-black bar. Its outline is now the Look's own ink, thinned
+   until it stands 3:1 or better against the bar (45% of it in most Looks, a touch more on Sky and Reggae), so an empty meter reads as a
+   meter. The well inside and the moving level are as they were. Bar only: Echo's Return meter is untouched (F2). */
+:root:root #tab-daybreak .db-input-meter .meter-wrap{border-color:var(--db-in-track)!important;background-clip:padding-box}
 /* Enable input: four states. Idle is the Look's main button; once the input is on it steps back to a quiet outline. */
 :root:root #tab-daybreak .db-input-head>#daybreakMicBtn{width:100%;min-height:44px!important;margin:0;padding-left:12px!important;padding-right:12px!important;white-space:nowrap}
 :root[data-theme="swiss"]:root #tab-daybreak .db-input-head>#daybreakMicBtn:not(.connecting):not(.on):not(.blocked){background:color-mix(in srgb,var(--gold) 93%,var(--ink))!important}
@@ -4699,9 +4706,16 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
 :root:root #tab-daybreak .db-input-problem::before{content:"";display:inline-block;width:7px;height:7px;margin:0 9px 0 0;border-radius:50%!important;vertical-align:1px;background:var(--db-in-warn)}
 :root:root #tab-daybreak .db-input-panel .db-input-fields{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;gap:14px 22px;min-width:0}
 :root:root #tab-daybreak .db-input-monitor{justify-self:start;min-height:37px;margin:0;padding:0 16px 0 12px;gap:9px;white-space:nowrap}
+/* EXP 0.3.41.1 (C3): Monitor's box wears the same surface, edge and corner as the fields beside it, in every Look */
+:root:root #tab-daybreak .db-input-monitor{background:var(--control-bg)!important;border-color:var(--line-strong)!important;border-radius:3px!important;cursor:pointer}
+:root:root #tab-daybreak .db-input-monitor:hover{background:var(--control-hover)!important;border-color:var(--s-hi)!important}
 :root:root #tab-daybreak .db-input-panel #daybreakInputSafety{grid-column:1/-1;margin:0!important;max-width:none}
 @media(min-width:861px){
   :root:root #tab-daybreak .db-input-panel .daybreak-input-routing{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) auto minmax(150px,200px)!important;gap:10px 18px!important}
+  /* EXP 0.3.41.1 (C2): Input trim's label starts on the same line as Input device and Input channel; its readout and knob sit level with the fields */
+  :root:root #tab-daybreak .db-input-panel .daybreak-input-routing>label.has-pro-knob{align-self:stretch;grid-template-rows:auto 1fr;align-items:start;min-height:0}
+  :root:root #tab-daybreak .db-input-panel .daybreak-input-routing>label.has-pro-knob>strong{align-self:center}
+  :root:root #tab-daybreak .db-input-panel .daybreak-input-routing>label.has-pro-knob>.pro-knob{align-self:end}
 }
 /* Echo's meter bank now holds only the Return meter */
 :root:root #tab-daybreak .db-echo .daybreak-meter-bank{grid-template-columns:1fr}
