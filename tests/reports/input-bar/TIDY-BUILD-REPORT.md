@@ -224,7 +224,7 @@ Part 1's 20-step probe was still on this machine and was rerun on `main` (0.3.41
 
 ## What changed
 
-**index.html**, 3 lines: line 5517 the Return meter's box gets the meter role and range (its "Echo return level" name was already there); line 9212 the Return meter joins the Input meter in the existing on-change value write; line 9223 the comment says so. **tests/run.py**: i15 and its counters. **Review docs**: the three files above. **Docs**: LOG.md R6 and "Where to restart", framework-v2.md progress line, this section. Not touched: USAGE.md, CSS, any wording, `sw.js`, `preview/`, older logs and review replies.
+**index.html**, 3 lines: line 5517 the Return meter's box gets the meter role and range (its "Echo return level" name was already there); line 9212 the Return meter joins the Input meter in the existing on-change value write; line 9229 the comment says so. **tests/run.py**: i15 and its counters. **Review docs**: the three files above. **Docs**: LOG.md R6 and "Where to restart", framework-v2.md progress line, this section. Not touched: USAGE.md, CSS, any wording, `sw.js`, `preview/`, older logs and review replies.
 
 ## Noticed, not fixed (reported only)
 
