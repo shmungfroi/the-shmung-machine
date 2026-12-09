@@ -5974,7 +5974,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
             <dl>
               <dt>No sound</dt><dd>Tap the page once, check the device volume, and check the <b>Master</b> fader and Mute on the Mixer. On an iPhone, if it's still silent, reload the page.</dd>
               <dt>Squealing feedback</dt><dd>Put headphones on, switch <b>Monitor</b> off in the Input bar, lower <b>Feedback</b> or <b>Echo level</b>, then <b>Clear echoes</b>.</dd>
-              <dt>Input won't connect</dt><dd>Allow the microphone when the browser asks. If you said no, allow it again in the browser's site settings, then tap <b>Refresh inputs</b> in the Input bar.</dd>
+              <dt>Input won't connect</dt><dd>Allow the microphone when the browser asks. If you said no, allow it again in the browser's site settings, tap <b>Refresh inputs</b> in the Input bar, then tap retry (<b>Enable input</b> again).</dd>
               <dt>It feels late</dt><dd>Bluetooth adds delay; wired headphones or an interface are tighter. <b>Latency details</b> on the Pads page shows a live measurement.</dd>
               <dt>Stuck notes or echoes</dt><dd><b>Release all</b> on the Synth, <b>Clear echoes</b> on Daybreak, <b>Stop</b> in the top bar.</dd>
               <dt>Lost work</dt><dd>Open <b>Project → Saves on this device</b>; the autosave is listed there.</dd>
@@ -9170,7 +9170,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   /* EXP 0.3.41.1 Bar tidy: Echo's idle line (S1) and the refusal sentence (C5), browser-neutral and naming the next step */
   const DAYBREAK_ECHO_IDLE="Start the delay when you want echoes. Input set-up is in the Input bar above.";
   const DAYBREAK_INPUT_REFUSED="The microphone was not allowed, or the input could not be opened. Allow the microphone in your browser's site settings, tap Refresh inputs, then tap retry.";
-  let daybreakEchoLineBefore="";
+  let daybreakEchoLineBefore="",daybreakEchoLineAsked="";
   function setInputButtonState(mode, detail="") {
     const b=$("daybreakMicBtn");b.classList.remove("connecting","on","blocked");b.classList.add("io-state-button");
     if(mode==="connecting"){b.textContent="Connecting…";b.classList.add("connecting");b.disabled=true;}
@@ -9178,11 +9178,14 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     else if(mode==="blocked"){b.textContent="Permission blocked · retry";b.classList.add("blocked");b.disabled=false;}
     else{b.textContent="Enable input";b.disabled=false;}
     /* EXP 0.3.41.1 Bar tidy (F1): a refusal reason shows once, in the Input bar only. Echo's line goes back to what it said
-       before "Requesting…" (or its idle line), so it is never left blank or stale; every other input message still lands there. */
+       before "Requesting…" (or its idle line), so it is never left blank or stale; every other input message still lands there.
+       Part 4: it goes back only if nothing else has written to Echo's line since "Requesting…" (Start delay, Test sound);
+       otherwise the newer message stays. */
     const line=$("daybreakStatus");
     if(mode==="connecting")daybreakEchoLineBefore=line.textContent;
-    if(mode==="blocked")line.textContent=daybreakEchoLineBefore||DAYBREAK_ECHO_IDLE;
+    if(mode==="blocked"){if(line.textContent===daybreakEchoLineAsked)line.textContent=daybreakEchoLineBefore||DAYBREAK_ECHO_IDLE;}
     else if(detail)line.textContent=detail;
+    if(mode==="connecting")daybreakEchoLineAsked=line.textContent;
     showDaybreakInputProblem(mode==="blocked"?(detail||"The input could not be opened."):"");   /* EXP 0.3.41 Bar (B3) */
   }
   function disableDaybreakMic(){
@@ -9191,7 +9194,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     Object.assign(db,{stream:null,source:null,inputSplitter:null,inputChannelGain:null,micEnabled:false});db.monitor=false;if($("daybreakMonitor"))$("daybreakMonitor").checked=false;setInputButtonState("off","Input disconnected. Internal instruments and the delay test can still feed Daybreak.");$("daybreakDelayBtn").disabled=false;updateDaybreakGraph();
   }
   async function enableDaybreakMic(){
-    const db=state.daybreak;if(db.micEnabled){disableDaybreakMic();return;}setInputButtonState("connecting","Requesting the selected audio input…");await initAudio();if(!navigator.mediaDevices?.getUserMedia){setInputButtonState("blocked","This browser cannot open an audio input here. Use HTTPS or localhost.");return;}
+    const db=state.daybreak;if(db.micEnabled){disableDaybreakMic();return;}setInputButtonState("connecting","Requesting the selected audio input…");await initAudio();if(!navigator.mediaDevices?.getUserMedia){setInputButtonState("blocked","This page can't use the microphone here. Open the Shmung Machine from its https:// link in Safari or Chrome.");return;}
     const select=$("daybreakInputDevice"),selectedId=select?.value||db.inputDeviceId||"",audio={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:2}};if(selectedId)audio.deviceId={exact:selectedId};
     try{try{if(navigator.audioSession)navigator.audioSession.type="play-and-record";}catch(_){}const stream=await navigator.mediaDevices.getUserMedia({audio}),track=stream.getAudioTracks()[0],label=track?.label||"Selected audio input";if(unsafeAudioInputLabel(label)){stream.getTracks().forEach(t=>t.stop());updateDaybreakInputSafety(label);setInputButtonState("blocked","Loopback/output-capture inputs are blocked. Select a microphone or physical interface input.");return;}ensureDaybreakCore();const c=state.ctx,source=c.createMediaStreamSource(stream),settings=track?.getSettings?.()||{},count=Math.max(1,Math.min(8,Number(settings.channelCount)||source.channelCount||1)),splitter=c.createChannelSplitter(Math.max(2,count));source.connect(splitter);Object.assign(db,{stream,source,inputSplitter:splitter,micEnabled:true,inputDeviceId:settings.deviceId||selectedId||"",inputDeviceLabel:label,inputChannelCount:count});refreshInputChannelOptions();connectSelectedInputChannel();await refreshDaybreakInputDevices({preserve:true});if(db.inputDeviceId&&$("daybreakInputDevice"))$("daybreakInputDevice").value=db.inputDeviceId;updateDaybreakInputSafety(label);setInputButtonState("on",`Input active: ${label} · ${selectedInputChannelLabel()}. One dry mono bus now serves monitoring and recording.`);$("daybreakDelayBtn").disabled=false;$("daybreakClearBtn").disabled=false;$("daybreakCaptureBtn").disabled=false;updateDaybreakGraph();animateDaybreakMeters();toast("Shared input enabled");}catch(err){console.error(err);setInputButtonState("blocked",DAYBREAK_INPUT_REFUSED);toast("Audio input could not be opened");}
   }

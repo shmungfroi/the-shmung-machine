@@ -1999,6 +1999,51 @@ def t_i10(br, srv):
         a.close()
 
 
+HOLD_GUM = """()=>{const md=navigator.mediaDevices;window.__gum=window.__gum||md.getUserMedia.bind(md);md.getUserMedia=()=>new Promise((_,no)=>{window.__refuse=()=>no(new DOMException('Permission denied','NotAllowedError'));});}"""
+
+
+@test("i10b.echo_line_not_left_stale_when_refused_after_starting_the_delay")
+def t_i10b(br, srv):
+    """Part 4 (Could 1): Start delay or Test sound pressed while Enable input is still 'Connecting…' (the browser's microphone
+    question is open), then the microphone is refused: Echo's line keeps the delay's newer message, not the idle line.
+    A plain refusal still puts Echo's line back to what it said before; the reason shows once, in the bar only."""
+    a = App(br, srv.url, viewport=(1366, 900)).open()
+    try:
+        daybreak_page(a, False)
+        seen = []
+        for btn, want in (("#daybreakDelayBtn", "Delay running."), ("#daybreakTestBtn", "Test sound sent through the delay.")):
+            a.js(HOLD_GUM)
+            a.page.click("#daybreakMicBtn")
+            a.page.wait_for_function("document.getElementById('daybreakMicBtn').classList.contains('connecting')&&!!window.__refuse&&!document.getElementById('daybreakDelayBtn').disabled", timeout=10000)
+            check(a.js(LINES)["echo"].startswith("Requesting"), f"{btn}: Echo's line while connecting: {a.js(LINES)['echo']!r}")
+            a.page.click(btn); a.page.wait_for_timeout(150)
+            during = a.js(LINES)["echo"]
+            check(during.startswith(want), f"{btn}: Echo's line after pressing it: {during!r}")
+            a.js("()=>{window.__refuse();window.__refuse=null;}")
+            a.page.wait_for_function("document.getElementById('daybreakMicBtn').classList.contains('blocked')", timeout=10000)
+            r = a.js(LINES)
+            check(r["echo"] == during, f"{btn} then refused: Echo's line went from {during!r} to {r['echo']!r}")
+            check(r["echo"] and not r["echo"].startswith("Requesting"), f"{btn}: Echo's line blank or stuck: {r['echo']!r}")
+            first = r["bar"].split(".")[0]
+            check(r["barShown"] and first and r["page"].count(first) == 1, f"{btn}: refusal not shown once in the bar: {r['bar']!r}")
+            check(a.js("document.getElementById('daybreakDelayBtn').textContent") == "Stop delay", f"{btn}: delay button does not say Stop delay")
+            seen.append(f"{btn[9:]}: '{r['echo'][:40]}…'")
+            # stop the delay again for the next round
+            a.page.click("#daybreakDelayBtn"); a.page.wait_for_timeout(100)
+        # a plain refusal (nothing pressed in between) still puts Echo's line back to what it said before
+        before = a.js(LINES)["echo"]
+        a.js(REFUSE_GUM)
+        a.page.click("#daybreakMicBtn")
+        a.page.wait_for_function("document.getElementById('daybreakMicBtn').classList.contains('blocked')", timeout=10000)
+        r = a.js(LINES)
+        check(r["echo"] == before, f"plain refusal: Echo's line {r['echo']!r}, was {before!r}")
+        check(r["page"].count(r["bar"].split(".")[0]) == 1, "plain refusal reason shown more than once")
+        check(not refusal_errors(a), f"console errors: {refusal_errors(a)}")
+        return f"refused while connecting, after {'; after '.join(seen)} kept (delay running); plain refusal restores '{before[:30]}…'; reason once, in the bar"
+    finally:
+        a.close()
+
+
 @test("i11.guide_says_input_controls_are_in_the_input_bar")
 def t_i11(br, srv):
     """S2: every Guide line naming Monitor, Refresh inputs, Input device, Input channel or Input trim says it is in the Input bar;
