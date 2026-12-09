@@ -10786,6 +10786,9 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   function toggleSoundDesign() {
     const open = !folds.every(fold => fold.open);
     folds.forEach(fold => { fold.open = open; });
+    /* EXP 0.3.41 Bar (B4, "b4, yes", 9 Dec 2026): Show all controls opens the Input bar too, through the bar's own button.
+       Show essentials only leaves the bar as it is, so a bar the student opened is never shut on them. */
+    if (open) { const barToggle = byId('daybreakInputToggle'); if (barToggle && barToggle.getAttribute('aria-expanded') !== 'true') barToggle.click(); }
     syncSoundDesignBtn();
   }
 

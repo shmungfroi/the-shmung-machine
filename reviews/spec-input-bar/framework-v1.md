@@ -30,6 +30,8 @@ One bar, **"Input", at the very top of Daybreak, above the essential controls, f
 - Bar open/closed as a proper button (keyboard, `aria-expanded`), closed on load.
 - Follows every Look (all ten), not just Garden: the preview was drawn in Garden black and gold only. Built from each Look's existing colours.
 - Guide: the line that says input device is in Echo's More is reworded; Daybreak Guide text otherwise unchanged.
+- Added 9 Dec 2026 (B4, "b4, yes"): "Show all controls" opens the Input bar as well as both More folds. "Show essentials only" leaves the bar as it is. The bar is still closed on every fresh load (B2). Test i9.
+- Added 9 Dec 2026 (visual finish): the page's lead line no longer says everything else is under More ("Input set-up opens from the Input bar; everything else waits under More."); the unused `.db-row.db-input-setup` style rules are removed.
 - Version EXP 0.3.41 Bar; tests, spec, LOG and USAGE updated.
 
 **Out (reported, not fixed)**

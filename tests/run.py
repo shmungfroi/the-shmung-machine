@@ -1461,8 +1461,7 @@ def t_a3(br, srv):
         check(a.js("[document.getElementById('daybreakEchoMore').open,document.getElementById('daybreakTransformMore').open]") == [False, False], "closed folds not remembered after reload")
         a.page.click("#daybreakSoundDesignBtn"); a.page.wait_for_timeout(100)
         check(a.js("document.getElementById('daybreakEchoMore').open&&document.getElementById('daybreakTransformMore').open"), "Show all controls did not open both folds")
-        # everything is still reachable: open both folds (and, since EXP 0.3.41 Bar, the Input bar), every control can be seen
-        a.page.click("#daybreakInputToggle"); a.page.wait_for_timeout(100)
+        # everything is still reachable: Show all controls opens both folds and (B4) the Input bar, every control can be seen
         seen = set(daybreak_visible(a, controls))
         unseen = sorted(set(controls) - seen - DAYBREAK_STATE_HIDDEN)
         check(not unseen, f"controls that cannot be reached with both folds open: {unseen}")
@@ -1478,7 +1477,7 @@ def t_a3(br, srv):
         a.tab("daybreak")
         seen = daybreak_visible(a, DAYBREAK_ESSENTIALS)
         check(not (set(DAYBREAK_ESSENTIALS) - set(seen)), f"phone: essentials not on screen: {sorted(set(DAYBREAK_ESSENTIALS) - set(seen))}")
-        a.page.click("#daybreakSoundDesignBtn"); a.page.click("#daybreakInputToggle"); a.page.wait_for_timeout(200)   # EXP 0.3.41 Bar: the Input bar opened too
+        a.page.click("#daybreakSoundDesignBtn"); a.page.wait_for_timeout(200)   # EXP 0.3.41 Bar (B4): this opens the Input bar too
         wide = a.js("""()=>{const vw=document.documentElement.clientWidth;return [...document.querySelectorAll('#tab-daybreak *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.right>vw+1||r.left<-1);}).map(e=>e.id||e.className).slice(0,6)}""")
         check(not wide, f"phone: parts of Daybreak run off the side of the screen: {wide}")
         check(not a.errors, f"console errors: {a.errors}")
@@ -1900,6 +1899,50 @@ def t_i8(br, srv):
         return f"refused: bar opened, says '{why[1][:70]}…' (role=alert); retry allowed: reason cleared; later successes leave the bar closed"
     finally:
         a.close()
+
+
+@test("i9.show_all_controls_opens_the_input_bar")
+def t_i9(br, srv):
+    """B4 ("b4, yes", 9 Dec 2026): Show all controls opens the Input bar as well as both More folds."""
+    notes = []
+    FOLDS = "[document.getElementById('daybreakEchoMore').open,document.getElementById('daybreakTransformMore').open]"
+    for size, focus in (((1366, 900), False), ((1366, 900), True), ((390, 844), False)):
+        a = App(br, srv.url, viewport=size).open()
+        try:
+            daybreak_page(a, focus)
+            label = f"{size[0]} px {'Focus' if focus else 'Full Machine'}"
+            check(a.js(BAR_STATE)["expanded"] == "false", f"{label}: bar not closed on load")
+            check(not daybreak_visible(a, DAYBREAK_INPUT_OPEN), f"{label}: input fields showing before Show all controls")
+            # on: both folds and the bar open, and the input fields can be seen
+            a.page.click("#daybreakSoundDesignBtn"); a.page.wait_for_timeout(250)
+            check(a.js(FOLDS) == [True, True], f"{label}: Show all controls did not open both folds")
+            check(a.js(BAR_STATE) == {"expanded": "true", "hidden": False, "shown": True}, f"{label}: Show all controls did not open the Input bar: {a.js(BAR_STATE)}")
+            unseen = sorted(set(DAYBREAK_INPUT_OPEN) - set(daybreak_visible(a, DAYBREAK_INPUT_OPEN)))
+            check(not unseen, f"{label}: input fields not visible after Show all controls: {unseen}")
+            check(a.js("document.getElementById('daybreakSoundDesignBtn').textContent") == "Show essentials only", f"{label}: button label")
+            # off: the folds close; the bar is left as it is
+            a.page.click("#daybreakSoundDesignBtn"); a.page.wait_for_timeout(250)
+            check(a.js(FOLDS) == [False, False], f"{label}: Show essentials only did not close both folds")
+            check(a.js(BAR_STATE)["expanded"] == "true", f"{label}: Show essentials only closed the Input bar")
+            # a bar the student already opened stays open when Show all controls is pressed
+            a.page.click("#daybreakSoundDesignBtn"); a.page.wait_for_timeout(250)
+            check(a.js(BAR_STATE)["expanded"] == "true", f"{label}: Show all controls closed a bar that was already open")
+            # the bar still closes by its own button, and opening one fold by hand does not open it
+            bar_open(a, False); a.page.click("#daybreakSoundDesignBtn"); a.page.wait_for_timeout(200)
+            a.js("document.querySelector('#daybreakEchoMore > summary').click()"); a.page.wait_for_timeout(200)
+            check(a.js(BAR_STATE)["expanded"] == "false", f"{label}: opening Echo's More by hand opened the Input bar")
+            # B2 still holds: folds remembered open, bar closed on a fresh load, nothing stored about the bar
+            a.js("document.querySelector('#daybreakTransformMore > summary').click()"); a.page.wait_for_timeout(200)
+            keys = a.js("Object.keys(localStorage).concat(Object.keys(sessionStorage)).filter(k=>/input.?bar/i.test(k))")
+            check(not keys, f"{label}: the bar's state was stored: {keys}")
+            a.reload(); daybreak_page(a, focus)
+            check(a.js(FOLDS) == [True, True], f"{label}: folds not remembered after reload")
+            check(a.js(BAR_STATE)["expanded"] == "false", f"{label}: bar open on a fresh load")
+            check(not a.errors, f"{label}: console errors: {a.errors}")
+            notes.append(label)
+        finally:
+            a.close()
+    return f"{', '.join(notes)}: Show all controls opens both folds and the Input bar, all {len(DAYBREAK_INPUT_OPEN)} input fields visible; Show essentials only leaves the bar open; a hand-opened fold does not open it; closed on a fresh load"
 
 
 if __name__ == "__main__":
