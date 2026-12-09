@@ -4670,16 +4670,21 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
 :root[data-theme="garden"]:root #tab-daybreak .db-input-toggle:hover::after{border-color:#f0d48a}
 :root:root #tab-daybreak .db-input-toggle:focus-visible{outline:2px solid var(--module,var(--gold));outline-offset:4px}
 :root:root #tab-daybreak .db-input-head>.status-pill{justify-self:start;margin:0;white-space:nowrap}
+/* the pill's two inks, a step toward the Look's ink so the small capitals pass 4.5:1 on every Look's pill */
+:root:root #tab-daybreak .db-input-head>.status-pill.neutral{color:color-mix(in srgb,var(--muted) 72%,var(--s-strong,var(--ink)))!important}
+:root:root #tab-daybreak .db-input-head>.status-pill.ready{color:color-mix(in srgb,var(--c-green) 52%,var(--s-strong,var(--ink)))!important}
 /* level: the bar's own title already says Input, so the meter's label is kept for screen readers only */
 :root:root #tab-daybreak .db-input-meter{min-width:0}
 :root:root #tab-daybreak .db-input-meter .daybreak-meter{display:block;margin:0}
 :root:root #tab-daybreak .db-input-meter .daybreak-meter>span{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* Enable input: four states. Idle is the Look's main button; once the input is on it steps back to a quiet outline. */
 :root:root #tab-daybreak .db-input-head>#daybreakMicBtn{width:100%;min-height:44px!important;margin:0;padding-left:12px!important;padding-right:12px!important;white-space:nowrap}
-:root:root #tab-daybreak .db-input-head>#daybreakMicBtn.connecting{opacity:.7;cursor:progress}
+:root[data-theme="swiss"]:root #tab-daybreak .db-input-head>#daybreakMicBtn:not(.connecting):not(.on):not(.blocked){background:color-mix(in srgb,var(--gold) 93%,var(--ink))!important}
+:root:root #tab-daybreak .db-input-head>#daybreakMicBtn.connecting,
 :root:root #tab-daybreak .db-input-head>#daybreakMicBtn.on,
 :root:root #tab-daybreak .db-input-head>#daybreakMicBtn.blocked{background:transparent!important;color:var(--s-strong,var(--ink))!important;font-weight:550!important}
-:root:root #tab-daybreak .db-input-head>#daybreakMicBtn.on{border-color:color-mix(in srgb,var(--db-in-live) 55%,var(--db-rule))!important}
+:root:root #tab-daybreak .db-input-head>#daybreakMicBtn.connecting{opacity:1;border-color:var(--s-muted-dim,var(--db-rule))!important;cursor:progress}
+:root:root #tab-daybreak .db-input-head>#daybreakMicBtn.on{border-color:color-mix(in srgb,var(--db-in-live) 80%,var(--db-rule))!important}
 :root:root #tab-daybreak .db-input-head>#daybreakMicBtn.blocked{border-color:var(--db-in-warn)!important}
 :root:root #tab-daybreak .db-input-head>#daybreakMicBtn.on::before,
 :root:root #tab-daybreak .db-input-head>#daybreakMicBtn.blocked::before{content:"";display:inline-block;position:static;width:7px;height:7px;margin:0 9px 0 0;border:0;border-radius:50%!important;vertical-align:1px;background:var(--db-in-live)}
