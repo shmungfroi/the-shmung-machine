@@ -1,0 +1,65 @@
+# Input bar tidy — framework v2
+
+Drafted 9 Dec 2026 by Claude (Sonnet, chat). **Status: WAITING FOR JUSTIN.** Nothing built. Branch `input-bar-fixes`, from `main` (EXP 0.3.41 Bar, fef64ca).
+Source: the independent check of 0.3.41 Bar (tests/reports/input-bar/INDEPENDENT-CHECK.md): READY WITH SHOULDS, 2 Shoulds, 10 Coulds, no Musts.
+Justin's instruction (9 Dec): "Fix the should and the coulds".
+
+```
+STEP 2 · Shmung Machine EXP 0.3.41.1 Bar tidy (proposed) · 9 Dec 2026
+Read: CLAUDE.md ✓ REVIEWS.md ✓ USAGE.md ✓ review LOGs ✓ · Gate: framework, waiting for approval
+Routing (proposed): wording, Guide and accessibility Opus · visual finish (C1-C3) Fable · independent check fresh Fable agent that did not build it
+If Fable's usage runs out: stop and wait for it, no half-cocked visual work (Justin, 8-9 Dec)
+```
+
+## 1. Aim
+Close everything the independent check found that is worth closing, without touching how any input control behaves.
+
+## 2. What gets fixed (all of it, unless you say otherwise below)
+
+| id | from the check | fix | kind |
+|---|---|---|---|
+| S1 | Echo's status line still tells you to enable input, choose channel and monitor, which now live in the bar | Idle line says the delay and points up: "Start the delay when you want echoes. Input set-up is in the Input bar above." (see decision F1 for the refusal message) | words |
+| S2 | Guide never says Monitor and Refresh inputs are in the Input bar (Monitor line, quick start, feedback fix, "Input won't connect") | Add "in the Input bar" to those four lines | words |
+| C1 | Resting meter is almost invisible in dark Looks | Lift the bar's resting meter track so it reads as a meter with no sound, in every Look (bar only; see F2) | visual |
+| C2 | Input trim label sits about 15 px lower than its neighbours on laptop | Align it with Input device and Input channel | visual |
+| C3 | Monitor's box is grey or cream beside white fields in Swiss and Primary | Match the fields' tone in every Look | visual |
+| C5 | Refusal sentence says "Chrome" in every browser and gives no next step | Browser-neutral, with the step: allow the microphone in the browser's site settings, then Refresh inputs | words |
+| C8 | Screen-reader polish: drop-down has no name; meter label on a plain box; status pill not announced | Name the drop-down "Input set-up"; put the meter label on a proper meter element; announce status-pill changes politely | markup |
+| C9 | Review docs still use the old repo name | Update `reviews/CHATGPT-PROJECT-INSTRUCTIONS.md`, `PROMPT-FOR-CHATGPT.md`, `REVIEW-BRIEF.md` to `the-shmung-machine`. The copy of the instructions inside ChatGPT's project is separate; you'd paste the new version there | docs |
+
+## 3. Not fixed, with reasons (tell me if you disagree)
+
+| id | why |
+|---|---|
+| C4 (button says "Show essentials only" while the bar is closed, after a reload with folds remembered open) | It follows from B2 and B4 and is the open B6 question. I recommend leave as is: the label describes the folds, and nothing is wrong. Answer B6 below to close it |
+| C6 (Input trim takes two Tab presses) | Every knob in the app does this, and did before the bar. Out of scope; a separate keyboard batch if you want it |
+| C7 (the code deciding when each meter rests was changed) | Not a defect: needed once the meters were split, and verified. Recorded in the spec, nothing to fix |
+| C10 (lead line only visible inside the "?") | Same as 0.3.40, by existing design. I'd leave it unless you want it on the page itself |
+
+## 4. Decisions for you (recommendation first)
+
+| # | Question | Recommendation |
+|---|---|---|
+| F1 | When the microphone is refused, the reason shows in the bar and again in Echo's status line. Show it in the bar only? | Yes, bar only. "Input active / disconnected" messages stay in Echo's line as they are, since they're useful while you're looking at Echo |
+| F2 | Lift the resting meter track in the bar only, or also Echo's Return meter (same style)? | Bar only; Echo stays untouched |
+| F3 | B6: should "Show essentials only" also close the Input bar? | No, leave it (closes C4) |
+| F4 | Version label | EXP 0.3.41.1 Bar tidy, so the paused latency meter keeps 0.3.42 |
+| F5 | Skip C4, C6, C7, C10 as above? | Yes |
+
+## 5. Test plan
+New tests i10-i14, plus the existing suite:
+
+| test | passes when |
+|---|---|
+| i10 status line | Echo's idle line no longer mentions enabling, channel or monitoring; a refusal shows once, in the bar only (F1) |
+| i11 guide | the four Guide lines say the control is in the Input bar; no line sends you to Echo's More for input |
+| i12 alignment and tone | in all ten Looks at 1366 px: Input trim label top is within 1 px of the other two labels; Monitor's box background matches the fields |
+| i13 meter | in all ten Looks the resting meter track has at least 3:1 contrast against the bar; the moving meter still works and still does no work off screen |
+| i14 wording and markup | the refusal text has no browser name and names the next step; the drop-down has an accessible name; the meter label is on the meter; the status pill is a polite live region |
+
+Then: the full suite twice, screenshots of all ten Looks (laptop and 390 px) for your preview before anything goes live, one independent check by a fresh Fable agent that did not build it, then your "push".
+
+**Not tested by me:** real iPhone, real microphones, Safari and Firefox, a real screen reader, listening.
+
+## 6. Size and order
+Size S to M (USAGE.md). Order: you approve this framework → Opus does S1, S2, C5, C8, C9 and the tests → Fable does C1-C3 and the screenshots → your preview → independent check → your "push" → USAGE.md row.
