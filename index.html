@@ -265,7 +265,7 @@ Reference SHA256: 7bb539ca4268a833be098e9dfa7015782018a420cf09190e5d8d5909143a50
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <meta name="theme-color" content="#f3c548" />
-  <meta name="description" content="Shmung Machine EXP 0.3.41 Bar — free browser groovebox: Daybreak live-input delay, pads, sampler, synth, sequencer, mixer and effects." />
+  <meta name="description" content="Shmung Machine EXP 0.3.41.1 Bar tidy — free browser groovebox: Daybreak live-input delay, pads, sampler, synth, sequencer, mixer and effects." />
   <style>
 :root {
   --ink: #222125;
@@ -2454,7 +2454,7 @@ body.transport-size-collapsed{padding-bottom:0!important}
 @media(max-width:900px){.sampler-program-actions{grid-template-columns:repeat(3,1fr)}.sampler-transfer-row{grid-template-columns:1fr 1fr}.sampler-program-readout{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.sampler-program-actions,.sampler-transfer-row,.sampler-program-readout{grid-template-columns:1fr}.sampler-wave-shell canvas{height:132px}}
 </style>
-  <title>Shmung Machine — EXP 0.3.41 Bar</title>
+  <title>Shmung Machine — EXP 0.3.41.1 Bar tidy</title>
 <style>
 /* Reset 1.18.8 — responsive auto-fit Pad workspace.
    Layout-only checkpoint: the complete 4 × 4 bank and essential waveform workbench
@@ -4728,7 +4728,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
 
   <header class="topbar">
     <div>
-      <div class="eyebrow">SHMUNG MACHINE · EXP 0.3.41 Bar</div>
+      <div class="eyebrow">SHMUNG MACHINE · EXP 0.3.41.1 Bar tidy</div>
       <h1>Shmung Machine</h1>
       <p class="subtitle">Interactive instrument · drum machine · sampler · synth · sequencer · Daybreak</p>
     </div>
@@ -5453,13 +5453,13 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
         <section id="daybreakInputBar" class="panel db-input-bar" aria-labelledby="daybreakInputTitle">
           <div class="db-input-head">
             <button id="daybreakInputToggle" class="db-input-toggle" type="button" aria-expanded="false" aria-controls="daybreakInputPanel"><span id="daybreakInputTitle" class="db-input-title">Input</span></button>
-            <span id="daybreakInputStatus" class="status-pill neutral">Input disconnected</span>
-            <div class="db-input-meter" aria-label="Input level">
+            <span id="daybreakInputStatus" class="status-pill neutral" role="status" aria-live="polite">Input disconnected</span>
+            <div class="db-input-meter" role="meter" aria-label="Input level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
               <div class="daybreak-meter"><span>Input</span><div class="meter-wrap"><div id="micMeter" class="meter-bar"></div></div></div>
             </div>
             <button id="daybreakMicBtn" class="button primary">Enable input</button>
           </div>
-          <div id="daybreakInputPanel" class="db-input-panel" hidden>
+          <div id="daybreakInputPanel" class="db-input-panel" role="group" aria-label="Input set-up" hidden>
             <p id="daybreakInputProblem" class="db-input-problem" role="alert" hidden></p>
             <div class="db-input-fields">
               <label class="toggle-row reset-toggle db-input-monitor"><input id="daybreakMonitor" type="checkbox" /> Monitor</label>
@@ -5531,7 +5531,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
               <span class="daybreak-core-caption">How loud the echoes are. Your own sound (Monitor) is not changed by this.</span>
             </label>
           </div>
-          <p id="daybreakStatus" class="delay-instruction">Enable one shared input, choose its channel, then monitor or record it dry. Start the delay only when you want echoes.</p>
+          <p id="daybreakStatus" class="delay-instruction">Start the delay when you want echoes. Input set-up is in the Input bar above.</p>
 
           <details id="daybreakEchoMore" class="db-more" data-fold="echo">
             <summary><span class="db-more-label">More</span><span class="db-more-list">Tone · Space · Auto Filter · Return level</span></summary>
@@ -5716,7 +5716,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
             <ul>
               <li><b>Enable input</b> asks to use your microphone or interface. To pick a different one, open the <b>Input</b> bar at the top of the page: <b>Input device</b>, <b>Input channel</b>, and <b>Refresh inputs</b> for anything you've just plugged in.</li>
               <li><b>Input trim</b> (also in the Input bar) sets how hot the input is. 0 dB leaves it unchanged.</li>
-              <li><b>Monitor</b> lets you hear your dry sound. <b>Use headphones.</b> Through speakers, the mic hears the echoes and squeals.</li>
+              <li><b>Monitor</b> (in the Input bar) lets you hear your dry sound. <b>Use headphones.</b> Through speakers, the mic hears the echoes and squeals.</li>
               <li><b>Start delay</b> turns the echoes on. <b>Clear echoes</b> empties the delay instantly. <b>Test sound</b> plays a built-in sound through Daybreak when you have no input.</li>
             </ul>
             <h4>Echo: the three main controls</h4>
@@ -5890,7 +5890,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
             </ol>
             <h4>A Daybreak ambient wash</h4>
             <ol>
-              <li>Headphones on. <b>Enable input</b>, <b>Monitor</b> on, <b>Start delay</b>.</li>
+              <li>Headphones on. <b>Enable input</b>, <b>Monitor</b> on (in the Input bar), <b>Start delay</b>.</li>
               <li>Time <b>1/2 note</b>, Feedback around <b>70%</b>.</li>
               <li>Open Echo's <b>More</b>: bring <b>LPF</b> down to about 3 kHz, <b>Width</b> to about 60%, <b>Ping-pong</b> on.</li>
               <li>Raise <b>Character</b> into Dawn or Daybreak. Press <b>Hold</b> to freeze the cloud and play over it.</li>
@@ -5959,8 +5959,8 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
           <div class="sg-body">
             <dl>
               <dt>No sound</dt><dd>Tap the page once, check the device volume, and check the <b>Master</b> fader and Mute on the Mixer. On an iPhone, if it's still silent, reload the page.</dd>
-              <dt>Squealing feedback</dt><dd>Put headphones on, switch <b>Monitor</b> off, lower <b>Feedback</b> or <b>Echo level</b>, then <b>Clear echoes</b>.</dd>
-              <dt>Input won't connect</dt><dd>Allow the microphone when the browser asks. If you said no, allow it again in the browser's site settings, then tap <b>Refresh inputs</b>.</dd>
+              <dt>Squealing feedback</dt><dd>Put headphones on, switch <b>Monitor</b> off in the Input bar, lower <b>Feedback</b> or <b>Echo level</b>, then <b>Clear echoes</b>.</dd>
+              <dt>Input won't connect</dt><dd>Allow the microphone when the browser asks. If you said no, allow it again in the browser's site settings, then tap <b>Refresh inputs</b> in the Input bar.</dd>
               <dt>It feels late</dt><dd>Bluetooth adds delay; wired headphones or an interface are tighter. <b>Latency details</b> on the Pads page shows a live measurement.</dd>
               <dt>Stuck notes or echoes</dt><dd><b>Release all</b> on the Synth, <b>Clear echoes</b> on Daybreak, <b>Stop</b> in the top bar.</dd>
               <dt>Lost work</dt><dd>Open <b>Project → Saves on this device</b>; the autosave is listed there.</dd>
@@ -6001,7 +6001,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   </main>
 
   <footer>
-    <span>Shmung Machine · EXP 0.3.41 Bar</span>
+    <span>Shmung Machine · EXP 0.3.41.1 Bar tidy</span>
     <span>No login · no cloud upload · audio remains on the device</span>
   </footer>
 
@@ -6010,7 +6010,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   <script>
 (() => {
   "use strict";
-  const SHMUNG_VERSION = "Shmung Machine EXP 0.3.41 Bar"; /* EXP 0.3.34 B9: one version label everywhere */
+  const SHMUNG_VERSION = "Shmung Machine EXP 0.3.41.1 Bar tidy"; /* EXP 0.3.34 B9: one version label everywhere */
 
   const $ = (id) => document.getElementById(id);
   const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -8903,7 +8903,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     $("daybreakMixValue").textContent = `${Math.round(db.mix * 100)}%`;
     if ($("daybreakHPFValue")) $("daybreakHPFValue").textContent = formatFilterFrequency(db.hpfHz);
     if ($("daybreakLPFValue")) $("daybreakLPFValue").textContent = formatFilterFrequency(db.lpfHz);
-    $("daybreakInputStatus").textContent = db.micEnabled ? "Input active" : "Input disconnected";
+    { const pill=$("daybreakInputStatus"),t=db.micEnabled ? "Input active" : "Input disconnected"; if (pill.textContent !== t) pill.textContent = t; }   /* EXP 0.3.41.1 (C8): a live region now, so written only on a change */
     $("daybreakInputStatus").className = `status-pill ${db.micEnabled ? "ready" : "neutral"}`;
     $("daybreakDelayStatus").textContent = db.delayEnabled ? "Delay running" : "Delay stopped";
     $("daybreakDelayStatus").className = `status-pill ${db.delayEnabled ? "ready" : "neutral"}`;
@@ -9153,13 +9153,22 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     const note=$("daybreakInputProblem");if(!note)return;
     if(text){note.textContent=text;note.hidden=false;setDaybreakInputBar(true);}else{note.hidden=true;note.textContent="";}
   }
+  /* EXP 0.3.41.1 Bar tidy: Echo's idle line (S1) and the refusal sentence (C5), browser-neutral and naming the next step */
+  const DAYBREAK_ECHO_IDLE="Start the delay when you want echoes. Input set-up is in the Input bar above.";
+  const DAYBREAK_INPUT_REFUSED="The microphone was not allowed, or the input could not be opened. Allow the microphone in your browser's site settings, tap Refresh inputs, then tap retry.";
+  let daybreakEchoLineBefore="";
   function setInputButtonState(mode, detail="") {
     const b=$("daybreakMicBtn");b.classList.remove("connecting","on","blocked");b.classList.add("io-state-button");
     if(mode==="connecting"){b.textContent="Connecting…";b.classList.add("connecting");b.disabled=true;}
     else if(mode==="on"){b.textContent="Input on · disconnect";b.classList.add("on");b.disabled=false;}
     else if(mode==="blocked"){b.textContent="Permission blocked · retry";b.classList.add("blocked");b.disabled=false;}
     else{b.textContent="Enable input";b.disabled=false;}
-    if(detail)$("daybreakStatus").textContent=detail;
+    /* EXP 0.3.41.1 Bar tidy (F1): a refusal reason shows once, in the Input bar only. Echo's line goes back to what it said
+       before "Requesting…" (or its idle line), so it is never left blank or stale; every other input message still lands there. */
+    const line=$("daybreakStatus");
+    if(mode==="connecting")daybreakEchoLineBefore=line.textContent;
+    if(mode==="blocked")line.textContent=daybreakEchoLineBefore||DAYBREAK_ECHO_IDLE;
+    else if(detail)line.textContent=detail;
     showDaybreakInputProblem(mode==="blocked"?(detail||"The input could not be opened."):"");   /* EXP 0.3.41 Bar (B3) */
   }
   function disableDaybreakMic(){
@@ -9170,7 +9179,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   async function enableDaybreakMic(){
     const db=state.daybreak;if(db.micEnabled){disableDaybreakMic();return;}setInputButtonState("connecting","Requesting the selected audio input…");await initAudio();if(!navigator.mediaDevices?.getUserMedia){setInputButtonState("blocked","This browser cannot open an audio input here. Use HTTPS or localhost.");return;}
     const select=$("daybreakInputDevice"),selectedId=select?.value||db.inputDeviceId||"",audio={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:2}};if(selectedId)audio.deviceId={exact:selectedId};
-    try{try{if(navigator.audioSession)navigator.audioSession.type="play-and-record";}catch(_){}const stream=await navigator.mediaDevices.getUserMedia({audio}),track=stream.getAudioTracks()[0],label=track?.label||"Selected audio input";if(unsafeAudioInputLabel(label)){stream.getTracks().forEach(t=>t.stop());updateDaybreakInputSafety(label);setInputButtonState("blocked","Loopback/output-capture inputs are blocked. Select a microphone or physical interface input.");return;}ensureDaybreakCore();const c=state.ctx,source=c.createMediaStreamSource(stream),settings=track?.getSettings?.()||{},count=Math.max(1,Math.min(8,Number(settings.channelCount)||source.channelCount||1)),splitter=c.createChannelSplitter(Math.max(2,count));source.connect(splitter);Object.assign(db,{stream,source,inputSplitter:splitter,micEnabled:true,inputDeviceId:settings.deviceId||selectedId||"",inputDeviceLabel:label,inputChannelCount:count});refreshInputChannelOptions();connectSelectedInputChannel();await refreshDaybreakInputDevices({preserve:true});if(db.inputDeviceId&&$("daybreakInputDevice"))$("daybreakInputDevice").value=db.inputDeviceId;updateDaybreakInputSafety(label);setInputButtonState("on",`Input active: ${label} · ${selectedInputChannelLabel()}. One dry mono bus now serves monitoring and recording.`);$("daybreakDelayBtn").disabled=false;$("daybreakClearBtn").disabled=false;$("daybreakCaptureBtn").disabled=false;updateDaybreakGraph();animateDaybreakMeters();toast("Shared input enabled");}catch(err){console.error(err);setInputButtonState("blocked","Input permission was denied, the selected input is unavailable, or Chrome could not open it.");toast("Audio input could not be opened");}
+    try{try{if(navigator.audioSession)navigator.audioSession.type="play-and-record";}catch(_){}const stream=await navigator.mediaDevices.getUserMedia({audio}),track=stream.getAudioTracks()[0],label=track?.label||"Selected audio input";if(unsafeAudioInputLabel(label)){stream.getTracks().forEach(t=>t.stop());updateDaybreakInputSafety(label);setInputButtonState("blocked","Loopback/output-capture inputs are blocked. Select a microphone or physical interface input.");return;}ensureDaybreakCore();const c=state.ctx,source=c.createMediaStreamSource(stream),settings=track?.getSettings?.()||{},count=Math.max(1,Math.min(8,Number(settings.channelCount)||source.channelCount||1)),splitter=c.createChannelSplitter(Math.max(2,count));source.connect(splitter);Object.assign(db,{stream,source,inputSplitter:splitter,micEnabled:true,inputDeviceId:settings.deviceId||selectedId||"",inputDeviceLabel:label,inputChannelCount:count});refreshInputChannelOptions();connectSelectedInputChannel();await refreshDaybreakInputDevices({preserve:true});if(db.inputDeviceId&&$("daybreakInputDevice"))$("daybreakInputDevice").value=db.inputDeviceId;updateDaybreakInputSafety(label);setInputButtonState("on",`Input active: ${label} · ${selectedInputChannelLabel()}. One dry mono bus now serves monitoring and recording.`);$("daybreakDelayBtn").disabled=false;$("daybreakClearBtn").disabled=false;$("daybreakCaptureBtn").disabled=false;updateDaybreakGraph();animateDaybreakMeters();toast("Shared input enabled");}catch(err){console.error(err);setInputButtonState("blocked",DAYBREAK_INPUT_REFUSED);toast("Audio input could not be opened");}
   }
 
   function animateDaybreakMeters() {
@@ -9186,7 +9195,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
        the level here instead of with a CSS animation, write only when the level visibly changes, and do no work at all
        while the meters are off screen or the page is hidden. Same look as before: the bar grows from the left and its
        colours stretch with it, as they did when its width changed. */
-    const bars = [[db, "analyser", inputData, $("micMeter"), 0], [db, "outputAnalyser", outputData, $("daybreakOutputMeter"), 0]];
+    const bars = [[db, "analyser", inputData, $("micMeter"), 0, $("micMeter")?.closest('[role="meter"]')], [db, "outputAnalyser", outputData, $("daybreakOutputMeter"), 0, null]];
     /* EXP 0.3.41 Bar: the Input meter now sits in the Input bar and the Return meter in Echo, so each meter's box is watched
        on its own and a meter does its work only while its own box is on screen (the closed bar still shows its meter). */
     const banks = [...document.querySelectorAll(".db-input-meter, .daybreak-meter-bank")];
@@ -9202,7 +9211,9 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
         if (db.meterIO && !db.meterSeen.has(el.closest(".db-input-meter, .daybreak-meter-bank"))) continue;
         let v = 0; if (an) { an.getByteTimeDomainData(b[2]); v = meterValue(b[2]); }
         const shown = b[4] + (v - b[4]) * .6, out = shown < .15 ? 0 : shown;
-        if (Math.abs(out - (el._m ?? -1)) >= .25) { el.style.transform = `scaleX(${(out / 100).toFixed(4)})`; el._m = out; }
+        if (Math.abs(out - (el._m ?? -1)) >= .25) { el.style.transform = `scaleX(${(out / 100).toFixed(4)})`; el._m = out;
+          /* EXP 0.3.41.1 (C8): the Input meter's screen-reader value, in steps of 10, only inside this existing write */
+          if (b[5]) { const sr = Math.round(out / 10) * 10; if (b[5]._sr !== sr) { b[5]._sr = sr; b[5].setAttribute("aria-valuenow", sr); } } }
         b[4] = out;
       }
       if (state.audioReady) db.meterRAF = requestAnimationFrame(loop); else db.meterRAF = null;

@@ -19,7 +19,7 @@ REPORT_DIR = ROOT / "tests" / "reports" / os.environ.get("REPORT_BATCH", "batch-
 CHROME = os.environ.get("CHROME", "/usr/bin/google-chrome")
 ARGS = ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"]
 INSTRUMENT = (ROOT / "tests" / "instrument.js").read_text()
-VERSION = "EXP 0.3.41 Bar"
+VERSION = "EXP 0.3.41.1 Bar tidy"
 QUICK = "--quick" in sys.argv
 
 
@@ -1883,7 +1883,7 @@ def t_i8(br, srv):
         st = a.js(BAR_STATE)
         check(st == {"expanded": "true", "hidden": False, "shown": True}, f"bar did not open on a refusal: {st}")
         why = a.js("(()=>{const p=document.getElementById('daybreakInputProblem');return [p.checkVisibility(),p.textContent,p.getAttribute('role'),!!p.closest('#daybreakInputPanel')]})()")
-        check(why[0] and "permission" in why[1].lower() and why[2] == "alert" and why[3], f"reason not shown in the bar: {why}")
+        check(why[0] and "microphone" in why[1].lower() and why[2] == "alert" and why[3], f"reason not shown in the bar: {why}")   # 0.3.41.1: new wording (C5) says "microphone", not "permission"
         check(a.js("document.getElementById('daybreakMicBtn').textContent") == "Permission blocked · retry", "button label")
         # allowed on retry: the reason goes, the bar stays as it is
         a.js("()=>{navigator.mediaDevices.getUserMedia=window.__gum;}")
@@ -1943,6 +1943,136 @@ def t_i9(br, srv):
         finally:
             a.close()
     return f"{', '.join(notes)}: Show all controls opens both folds and the Input bar, all {len(DAYBREAK_INPUT_OPEN)} input fields visible; Show essentials only leaves the bar open; a hand-opened fold does not open it; closed on a fresh load"
+
+
+# ------------------------------------------------------------------ EXP 0.3.41.1 Bar tidy (reviews/spec-input-bar/framework-v2.md, section 5)
+ECHO_IDLE = "Start the delay when you want echoes. Input set-up is in the Input bar above."
+REFUSE_GUM = """()=>{const md=navigator.mediaDevices;window.__gum=md.getUserMedia.bind(md);md.getUserMedia=()=>Promise.reject(new DOMException('Permission denied','NotAllowedError'));}"""
+LINES = "(()=>({echo:document.getElementById('daybreakStatus').textContent,bar:document.getElementById('daybreakInputProblem').textContent,barShown:document.getElementById('daybreakInputProblem').checkVisibility(),pill:document.getElementById('daybreakInputStatus').textContent,page:document.body.innerText}))()"
+
+
+def refusal_errors(a):
+    return [e for e in a.errors if "Permission denied" not in e and "NotAllowedError" not in e]
+
+
+@test("i10.echo_status_line_no_input_setup_refusal_in_bar_only")
+def t_i10(br, srv):
+    """S1 and F1: Echo's idle line points to the Input bar; a refusal reason shows once, in the bar only;
+    'Input active' and 'Input disconnected' messages still reach Echo's line."""
+    a = App(br, srv.url, viewport=(1366, 900)).open()
+    try:
+        daybreak_page(a, False)
+        idle = a.js(LINES)["echo"]
+        check(idle == ECHO_IDLE, f"Echo's idle line reads: {idle}")
+        bad = [w for w in ("enable", "channel", "monitor") if w in idle.lower()]
+        check(not bad, f"Echo's idle line still mentions {bad}")
+        # refused from idle: the reason is in the bar, once; Echo's line is back to its idle line (not blank, not 'Requesting…')
+        a.js(REFUSE_GUM)
+        a.page.click("#daybreakMicBtn")
+        a.page.wait_for_function("document.getElementById('daybreakMicBtn').classList.contains('blocked')", timeout=10000)
+        r = a.js(LINES)
+        first = r["bar"].split(".")[0]
+        check(r["barShown"] and first, f"refusal reason not shown in the bar: {r['bar']!r}")
+        check(r["echo"] == ECHO_IDLE, f"after a refusal Echo's line reads {r['echo']!r}")
+        check(r["page"].count(first) == 1, f"the refusal reason shows {r['page'].count(first)} times on the page")
+        # allowed: 'Input active: …' reaches Echo's line as in 0.3.41
+        a.js("()=>{navigator.mediaDevices.getUserMedia=window.__gum;}")
+        a.page.click("#daybreakMicBtn")
+        a.page.wait_for_function("document.getElementById('daybreakInputStatus').textContent==='Input active'", timeout=10000)
+        active = a.js(LINES)["echo"]
+        check(active.startswith("Input active: "), f"Echo's line after Enable input: {active!r}")
+        # disconnect: 'Input disconnected…' reaches Echo's line
+        a.page.click("#daybreakMicBtn"); a.page.wait_for_timeout(200)
+        off = a.js(LINES)["echo"]
+        check(off.startswith("Input disconnected"), f"Echo's line after disconnect: {off!r}")
+        # refused again (no microphone support at all this time): Echo keeps its last line, the bar alone says why
+        a.js("()=>{navigator.mediaDevices.getUserMedia=undefined;}")
+        a.page.click("#daybreakMicBtn")
+        a.page.wait_for_function("document.getElementById('daybreakMicBtn').classList.contains('blocked')", timeout=10000)
+        r2 = a.js(LINES)
+        check(r2["barShown"] and r2["bar"] and r2["bar"] not in r2["echo"], f"second refusal: bar {r2['bar']!r}, Echo {r2['echo']!r}")
+        check(r2["echo"] == off, f"Echo's line changed to {r2['echo']!r} on a refusal (was {off!r})")
+        check(r2["page"].count(r2["bar"].split(".")[0]) == 1, "second refusal reason shown more than once")
+        check(not refusal_errors(a), f"console errors: {refusal_errors(a)}")
+        return f"idle line: '{idle}'; refused: reason in the bar only (once), Echo back to its idle line; 'Input active: …' and 'Input disconnected…' still reach Echo; a second kind of refusal also bar only"
+    finally:
+        a.close()
+
+
+@test("i11.guide_says_input_controls_are_in_the_input_bar")
+def t_i11(br, srv):
+    """S2: every Guide line naming Monitor, Refresh inputs, Input device, Input channel or Input trim says it is in the Input bar;
+    no Guide line sends the student to Echo's More for input."""
+    a = App(br, srv.url).open()
+    try:
+        lines = a.js("""(()=>[...document.querySelectorAll('.sg-sec li, .sg-sec dd, .sg-sec p')].map(e=>({
+            text:e.textContent.replace(/\\s+/g,' ').trim(), bold:[...e.querySelectorAll('b')].map(b=>b.textContent.trim())})))()""")
+        names = ("Monitor", "Refresh inputs", "Input device", "Input channel", "Input trim")
+        named = [l for l in lines if any(b in names for b in l["bold"])]
+        missing = [l["text"][:90] for l in named if "Input bar" not in l["text"]]
+        check(not missing, f"Guide lines that do not say Input bar: {missing}")
+        # the four lines the independent check named
+        want = {"Monitor (in the Input bar) lets you hear": 0, "Monitor on (in the Input bar), Start delay": 0,
+                "switch Monitor off in the Input bar": 0, "tap Refresh inputs in the Input bar": 0}
+        for l in lines:
+            for k in want:
+                if k in l["text"]: want[k] += 1
+        check(all(v == 1 for v in want.values()), f"the four named Guide lines: {want}")
+        import re as _re
+        to_echo = [l["text"][:90] for l in lines if _re.search(r"Echo.s\s*More|More fold", l["text"]) and _re.search(r"(?i)\binput|monitor|channel|trim|refresh", l["text"])]
+        check(not to_echo, f"Guide lines that send students to Echo's More for input: {to_echo}")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"{len(named)} Guide lines name an input control, all say 'Input bar' (Monitor, quick start, feedback fix and 'Input won't connect' included); none send students to Echo's More for input"
+    finally:
+        a.close()
+
+
+@test("i14.refusal_wording_and_screen_reader_markup")
+def t_i14(br, srv):
+    """C5 and C8: the refusal sentence names no browser and gives the next step; the drop-down has a name; the meter label is on a
+    meter element whose value follows the sound; the status pill is a polite live region and is not rewritten on load."""
+    a = App(br, srv.url, viewport=(1366, 900)).open()
+    try:
+        daybreak_page(a, False)
+        import re as _re
+        src = (ROOT / "index.html").read_text(encoding="utf8")
+        check("Chrome could not open it" not in src, "the old refusal sentence is still in the app")
+        # markup
+        m = a.js("""(()=>{const p=document.getElementById('daybreakInputPanel'),s=document.getElementById('daybreakInputStatus'),
+            m=document.getElementById('micMeter').closest('[role=meter]');
+            return {panel:[p.getAttribute('role'),p.getAttribute('aria-label')],pill:[s.getAttribute('role'),s.getAttribute('aria-live')],
+              meter:m?[m.className,m.getAttribute('aria-label'),m.getAttribute('aria-valuemin'),m.getAttribute('aria-valuemax'),m.getAttribute('aria-valuenow')]:null,
+              strayLabel:[...document.querySelectorAll('#daybreakInputBar [aria-label="Input level"]')].filter(e=>e.getAttribute('role')!=='meter').length}})()""")
+        check(m["panel"] == ["group", "Input set-up"], f"drop-down: role/name {m['panel']}")
+        check(m["pill"] == ["status", "polite"], f"status pill: role/aria-live {m['pill']}")
+        check(m["meter"] and m["meter"][0] == "db-input-meter" and m["meter"][1:4] == ["Input level", "0", "100"] and m["meter"][4] == "0", f"meter: {m['meter']}")
+        check(m["strayLabel"] == 0, "the 'Input level' label is still on a plain box")
+        # the pill is not rewritten on load (so a screen reader has nothing to announce), and changes only on a real change
+        a.js("""()=>{window.__pillMut=0;new MutationObserver(r=>{window.__pillMut+=r.length}).observe(document.getElementById('daybreakInputStatus'),{childList:true,characterData:true,subtree:true});}""")
+        a.js("()=>{document.getElementById('daybreakFeedback').value=50;document.getElementById('daybreakFeedback').dispatchEvent(new Event('input',{bubbles:true}));}")
+        a.page.wait_for_timeout(200)
+        check(a.js("window.__pillMut") == 0, f"the status pill was rewritten {a.js('window.__pillMut')} times with no change")
+        a.reload(); daybreak_page(a, False)
+        check(a.js("document.getElementById('daybreakInputStatus').textContent") == "Input disconnected", "pill text on load")
+        # the meter's value follows the fake microphone, then the refusal wording
+        a.page.click("#daybreakMicBtn")
+        a.page.wait_for_function("document.getElementById('daybreakInputStatus').textContent==='Input active'", timeout=10000)
+        vals = a.js("n=>new Promise(res=>{const m=document.querySelector('.db-input-meter'),v=new Set();const t=setInterval(()=>{v.add(m.getAttribute('aria-valuenow'));if(--n<=0){clearInterval(t);res([...v]);}},100);})", 25)
+        check(any(v not in ("0", None) for v in vals), f"meter value did not follow the sound: {vals}")
+        check(all(v is not None and int(v) % 10 == 0 and 0 <= int(v) <= 100 for v in vals), f"meter values out of range: {vals}")
+        a.page.click("#daybreakMicBtn"); a.page.wait_for_timeout(200)
+        a.js(REFUSE_GUM)
+        a.page.click("#daybreakMicBtn")
+        a.page.wait_for_function("document.getElementById('daybreakMicBtn').classList.contains('blocked')", timeout=10000)
+        why = a.js("document.getElementById('daybreakInputProblem').textContent")
+        named = [b for b in ("Chrome", "Safari", "Firefox", "Edge") if b in why]
+        check(not named, f"refusal names a browser: {named}: {why}")
+        check("site settings" in why and "Refresh inputs" in why, f"refusal does not name the next step: {why}")
+        check(len(_re.findall(r"[.!?](\s|$)", why)) <= 2, f"refusal is more than two sentences: {why}")
+        check(not refusal_errors(a), f"console errors: {refusal_errors(a)}")
+        return f"refusal: '{why}'; drop-down is a group named 'Input set-up'; 'Input level' is on a role=meter (0-100, values seen {sorted(vals, key=lambda x: int(x))[:6]}); status pill role=status, polite, not rewritten without a change"
+    finally:
+        a.close()
 
 
 if __name__ == "__main__":
