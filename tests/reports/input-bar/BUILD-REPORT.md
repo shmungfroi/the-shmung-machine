@@ -129,3 +129,90 @@ Screenshots (plain, not polished) in `tests/reports/input-bar/shots/`: Garden at
 ## Draft USAGE.md row (not added to USAGE.md)
 
 | 8 Dec 2026 | 0.3.41 Bar (structure) | Input bar at the top of Daybreak: controls moved by id, grid re-fit, B1–B3, meters per box, tests i1–i8 + a3 corrections | M | ~1 agent session | 1 full (45/45) + ~4 targeted + 1 main-vs-bar behaviour comparison | none yet (Fable finish + independent check to come) | Opus | on `input-bar`, not pushed to main | split structure from visual finish when the design model is unavailable; watch shared visibility observers when moving meters apart |
+
+---
+
+# Visual finish and B4 (9 Dec 2026)
+
+Done by: one Claude Fable 5.2 agent (the commits carry the "Claude Sonnet 5.5" co-author line the brief asked for; the model that did the work was Fable 5.2). No other agents or models. Every check below is a **self-check** by the builder. The **independent check** is still to do.
+
+## Commits (branch `input-bar`, nothing on `main`)
+
+| commit | what |
+|---|---|
+| `b2c5bd7` | visual finish, first pass; lead line; unused rules removed; screenshot tool |
+| `0ce5a8d` | contrast fixes: pill inks, connecting state, Swiss main button |
+| `46bacab` | B4: Show all controls also opens the Input bar; test i9; LOG D4; framework §3 |
+| `b3a9519` | preview screenshots and contact sheet. **The app files tested by the full suite are at this commit.** |
+| (this commit) | this report, suite results, LOG. No app files changed. |
+
+## What changed (index.html, line numbers in the new file)
+
+| where | change |
+|---|---|
+| 4647–4722 | the CSS section "EXP 0.3.41 input bar", rewritten. Visual only. |
+| 4518–4519, 4627 (old numbers) | the three `.db-row.db-input-setup` rules removed. Confirmed first: no element, script or other rule uses `db-input-setup` (the only other mention is test i4, which checks the row is gone). |
+| 5436 | lead line: "Everything else waits under More." → "Input set-up opens from the Input bar; everything else waits under More." |
+| 10789–10791 | B4 (see below). The only behaviour change. |
+
+What the finish does, in every Look:
+
+- **One calm unit, Echo's sibling.** The title "Input" uses the same face as "Echo", one size down (Garden: gold Poiret capitals, as Echo). Same panel surface and hairline as Echo.
+- **Drop-down is flat.** It was a box inside the box in every Look, not only Swiss: an older app-wide rule paints anything whose class contains "-panel". Now it sits under one hairline on the bar's own surface. Fixes the Swiss grey.
+- **Chevron sits beside the word**, on phones too. The whole "Input" cell is still the tap target.
+- **Open layout (laptop):** Monitor, Input device, Input channel, Refresh inputs and Input trim on one row, with the help line under it. Was two rows. Phones: one column, 46 px controls.
+- **Enable input, four states.** Idle: the Look's main button. Connecting: quiet outline. On: outline with a green dot ("Input on · disconnect" no longer shouts in gold). Blocked: outline in the Look's coral with a dot. Before, all four were the same gold button (an older rule overrode the state colours).
+- **Refusal reason:** plain strong text with a coral dot; the side stripe is gone.
+- **Meter:** the small "INPUT" label beside the track is hidden from view (the bar's title already says Input); it is still there for screen readers.
+- **Colours:** all from each Look's own tokens. The two state colours are the Look's green and coral mixed toward its ink, so they are readable on that Look's surface. The only fixed colour is Garden's title gold `#f0d48a`, the same value Echo's title already uses.
+
+## B4: Show all controls opens the bar
+
+Answer relayed to this agent by the coordinating session ("b4, yes", 9 Dec 2026); not seen first-hand.
+
+- Show all controls → both More folds open and the Input bar opens (through the bar's own button).
+- Show essentials only → the folds close. **The bar is left as it is.** Chosen as the simplest reading: a bar he opened himself is never shut on him. Say if it should close too.
+- Opening a fold by hand does not open the bar. The bar is still closed on every fresh load (B2), even when the folds are remembered open, so after a reload the button can read "Show essentials only" while the bar is closed.
+- Test `i9.show_all_controls_opens_the_input_bar` (1366 Full Machine, 1366 Focus, 390): PASS. a3 no longer opens the bar by hand.
+
+## Looks checked (self-check, by eye, from screenshots)
+
+All ten (Garden, Studio, Sky, Neon, Dark, Storm, Reggae, Primary, Swiss, Regal) at 1366 px closed and open, plus all four button states; Focus closed and open in Garden and Swiss; 390 px closed, open, on, blocked; also 700, 840, 1024 and 1920 px in one Look each.
+
+**Phones always wear the Garden Look** (an existing rule from 0.3.25, up to about 760 px wide). So the twenty phone screenshots show the same Garden bar ten times. They are in the folder because the brief asked for them; the Garden pair is the one to look at.
+
+Contrast, measured in Chrome for every Look in idle, on, blocked and connecting: every piece of text in the bar is 4.5:1 or better (lowest: Sky labels and help line 4.71; Swiss Enable input 5.0); chevron, dots and state borders 3:1 or better. Three things were below the line and were fixed inside the bar only: the status pill's text (Studio 4.46, Sky 4.02; "Input active" green 2.6–3.5 on the four light Looks), Swiss's white-on-red main button (4.47), and the dimmed Connecting state (3.06 in Swiss).
+
+## Screenshots
+
+`tests/reports/input-bar/shots-final/`: `<look>-1366-closed.png`, `-1366-open.png`, `-390-closed.png`, `-390-open.png` for each Look; `garden-` and `swiss-1366-focus-closed/open.png`; button states `garden-` and `swiss-1366-state-on/blocked/connecting.png` and `garden-390-state-*.png`; `CONTACT-SHEET.png` (all ten Looks on one sheet). Made with `python3 tests/tools/input_bar_shots.py OUTDIR [looks] [--states] [--sheet]`.
+
+## Design checker (shmungfroi-design, `--lab shmung`)
+
+25 PASS · 2 FAIL · 12 WARN, **identical before and after** this work (same lines on `c4b364a` and now). None relate to the bar. For the record, the pre-existing FAILs are: one retired colour (`#c8473b`, Garden's coral) and one browser `confirm` pop-up.
+
+## Full suite
+
+`python3 tests/run.py`, Chrome 158 headless, `REPORT_BATCH=input-bar`, on `b3a9519`: **46 of 46 PASS** (45 + i9). a2 (the known unreliable one) passed this run. Results: `tests/reports/input-bar/RESULTS.md`.
+
+## Not run or not tested
+
+- A real iPhone or any real phone; real microphones or interfaces; a real browser "Block"; listening.
+- Screen readers (VoiceOver, NVDA). The meter label is hidden by clipping, the standard way, but not heard.
+- The independent check by an agent that didn't build this.
+- Safari and Firefox rendering (the colour mixing used is supported in current versions of both; not looked at).
+- Hover and keyboard-focus looks were written but not screenshotted.
+
+## Noticed, not fixed
+
+1. **The same status pill elsewhere is below 4.5:1** in some Looks ("Delay stopped" in Studio 4.46 and Sky 4.02; green "ready" pills on Sky, Neon, Primary, Swiss 2.6–3.5). Fixed only inside the bar. The Input and Delay pills now differ by a shade.
+2. **Swiss's main button** (white on red) is 4.47:1 everywhere else in the app. Fixed only on Enable input.
+3. **Echo's status line** still talks about input controls that now sit in the bar (as in the structural report).
+4. **Monitor in the light Looks** sits on a cream box beside white drop-downs (the app's own toggle style). Left.
+5. **`preview/`** is still the old 0.3.33 copy.
+6. Garden's coral `#c8473b` is a retired family colour (checker FAIL, pre-existing). The bar mixes it toward ivory, so the bar itself shows a lighter coral.
+7. In one phone Focus screenshot Start delay and Clear echoes looked dimmed. Not looked into; nothing in this work styles them.
+
+## Draft USAGE.md row (not added)
+
+| 9 Dec 2026 | 0.3.41 Bar (finish + B4) | Input bar visual finish in ten Looks, contrast fixes, lead line, B4 + i9, 54 screenshots + contact sheet | M | 1 agent session | 1 full (46/46) + 1 targeted (4) + contrast measure x3 + design checker | none yet | Fable | on `input-bar`, not pushed to main | one token-based layer covered all ten Looks; check for app-wide `[class*=…]` rules before naming a new class; measure contrast per Look and state, the pill and Swiss button were under the line |

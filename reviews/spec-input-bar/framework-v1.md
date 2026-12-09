@@ -64,6 +64,7 @@ New tests:
 | i6 meters | Input meter still moves with sound and stops work when hidden (0.3.40 behaviour kept) |
 | i7 keyboard | the bar toggles from the keyboard, reports open/closed to assistive technology |
 | i8 refused | with microphone refused, the bar opens and says why (B3) |
+| i9 show all | Show all controls opens both More folds and the bar, and the input fields can be seen; Show essentials only leaves the bar as it is (B4, added 9 Dec) |
 
 Then the full suite (a2 is the known flaky one), screenshots of all ten Looks on laptop and at 390 px for your preview (nothing visual goes live without it), one independent check by a fresh Fable agent given only this spec and the build, and your "push".
 
