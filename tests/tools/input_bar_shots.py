@@ -35,7 +35,7 @@ def snap(pg, out, w, h):
     pg.evaluate("document.activeElement&&document.activeElement.blur()")
     pg.evaluate("var t=document.getElementById('toast');if(t)t.style.visibility='hidden'")
     # frame the top of Daybreak: the page line, the bar, and the start of Echo
-    y = pg.evaluate("(()=>{const b=document.getElementById('daybreakInputBar').getBoundingClientRect();return Math.max(0,b.top+scrollY-%d)})()" % (250 if w > 500 else 150))
+    y = pg.evaluate("(()=>{const b=document.getElementById('daybreakInputBar').getBoundingClientRect();return Math.max(0,b.top+scrollY-%d)})()" % (250 if w > 500 else 205))
     pg.evaluate("window.scrollTo(0,%d)" % y); pg.wait_for_timeout(250)
     pg.screenshot(path=str(out))
 
@@ -98,7 +98,7 @@ def sheet(out):
     for i, look in enumerate(rows):
         n = NAMES[look]; y = pad + i * rowh
         title = {"pro": "Studio"}.get(look, n.capitalize())
-        d.text((pad, y + 6), f"{title}   ·   laptop closed, laptop open, phone closed, phone open", fill="#2a2216", font=font)
+        d.text((pad, y + 6), f"{title}   ·   laptop closed, laptop open, phone closed, phone open" + ("" if look == "garden" else "   (phones always wear the Garden Look)"), fill="#2a2216", font=font)
         x = pad
         for f, w, h in ((f"{n}-1366-closed.png", LW, LH), (f"{n}-1366-open.png", LW, LH), (f"{n}-390-closed.png", PW, PH), (f"{n}-390-open.png", PW, PH)):
             im = Image.open(out / f).convert("RGB"); im = im.resize((w, h), Image.LANCZOS)
