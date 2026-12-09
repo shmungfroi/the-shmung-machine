@@ -2075,5 +2075,215 @@ def t_i14(br, srv):
         a.close()
 
 
+# ------------------------------------------------------------------ EXP 0.3.41.1 Bar tidy, part 2: visual finish (framework-v2.md C1-C3)
+LOOKS = ["garden", "pro", "sky", "neon", "dark", "storm", "reggae", "primary", "swiss", "regal"]
+LOOK_NAMES = {"pro": "studio"}
+
+
+def set_look(a, look):
+    """Choose a Look the way a student does (the Look picker's own button), then wait for it to be worn."""
+    a.js("l=>document.querySelector(`.theme-choice[data-theme-choice='${l}']`).click()", look)
+    a.page.wait_for_function("l=>(document.documentElement.dataset.theme||'sky')===l", arg=look, timeout=5000)
+    a.js("document.activeElement&&document.activeElement.blur&&document.activeElement.blur()")
+    a.js("window.scrollTo(0,0)"); a.page.mouse.move(5, 5); a.page.wait_for_timeout(250)
+
+
+def picture(a):
+    """What is actually on screen, as pixels (so translucent surfaces and borders are measured as drawn)."""
+    import io
+    from PIL import Image
+    return Image.open(io.BytesIO(a.page.screenshot())).convert("RGB")
+
+
+def _lum(c):
+    f = lambda v: v / 12.92 if v <= .03928 else ((v + .055) / 1.055) ** 2.4
+    return .2126 * f(c[0] / 255) + .7152 * f(c[1] / 255) + .0722 * f(c[2] / 255)
+
+
+def contrast(c1, c2):
+    hi, lo = sorted((_lum(c1), _lum(c2)), reverse=True)
+    return (hi + .05) / (lo + .05)
+
+
+VIEW_BOX = "s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.left,r.top,r.width,r.height]}"
+LABEL_TOPS = """()=>[...document.querySelectorAll('#daybreakInputPanel .daybreak-input-routing>label')].map(l=>{
+    const t=[...l.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()),r=document.createRange();r.selectNodeContents(t);
+    return [t.textContent.trim(),[...r.getClientRects()].filter(b=>b.width>1)[0].top]})"""
+BOX_LOOK = """s=>{const e=document.querySelector(s),c=getComputedStyle(e);
+    return {bg:c.backgroundColor,edge:[c.borderTopColor,c.borderRightColor,c.borderBottomColor,c.borderLeftColor].join(' / '),width:c.borderTopWidth,style:c.borderTopStyle,
+            corner:c.borderTopLeftRadius,shadow:c.boxShadow,image:c.backgroundImage,ink:c.color,opacity:c.opacity}}"""
+
+
+@test("i12.trim_label_aligned_and_monitor_matches_fields_all_looks")
+def t_i12(br, srv):
+    """C2 and C3, at 1366 px in all ten Looks: the Input trim label starts within 1 px of Input device and Input channel;
+    Monitor's box has the fields' surface, edge and corner (off, on, and disabled if it ever is), on stays distinct from off,
+    and Monitor's words keep 4.5:1."""
+    a = App(br, srv.url, viewport=(1366, 900)).open()
+    try:
+        daybreak_page(a, False); bar_open(a, True)
+        worst_top, worst_text, notes = 0, 99, []
+        for look in LOOKS:
+            set_look(a, look); name = LOOK_NAMES.get(look, look)
+            tops = a.js(LABEL_TOPS)
+            check([t[0] for t in tops] == ["Input device", "Input channel", "Input trim"], f"{name}: labels found: {tops}")
+            spread = max(t[1] for t in tops) - min(t[1] for t in tops); worst_top = max(worst_top, spread)
+            check(spread <= 1, f"{name}: the three labels do not start on one line: {[(t[0], round(t[1], 1)) for t in tops]}")
+            # the readout and the knob sit level with the fields, not above or below them
+            dev, knob, val = a.js(VIEW_BOX, "#daybreakInputDevice"), a.js(VIEW_BOX, "#daybreakInputPanel .daybreak-input-routing>label .pro-knob"), a.js(VIEW_BOX, "#daybreakInputTrimValue")
+            mid = dev[1] + dev[3] / 2
+            check(abs(knob[1] + knob[3] / 2 - mid) <= 2 and abs(val[1] + val[3] / 2 - mid) <= 2, f"{name}: trim readout or knob is not level with the fields: field {dev}, knob {knob}, readout {val}")
+            check(val[1] >= tops[2][1] + 12, f"{name}: the trim readout runs into its label: {val} / {tops[2]}")
+            field = a.js(BOX_LOOK, "#daybreakInputDevice")
+            seen = {}
+            for state in ("off", "on", "disabled"):
+                if state == "on":
+                    a.page.click("label.db-input-monitor"); a.page.mouse.move(5, 5); a.page.wait_for_timeout(120)
+                    check(a.js("document.getElementById('daybreakMonitor').checked"), f"{name}: Monitor did not tick")
+                if state == "disabled":   # the app never disables Monitor today; this only shows the box would still match if it did
+                    a.js("()=>{const m=document.getElementById('daybreakMonitor');m.checked=false;m.dispatchEvent(new Event('change',{bubbles:true}));m.disabled=true;}"); a.page.wait_for_timeout(120)
+                mon = a.js(BOX_LOOK, ".db-input-monitor")
+                same = {k: (mon[k], field[k]) for k in ("bg", "edge", "width", "style", "corner", "shadow", "image") if mon[k] != field[k]}
+                check(not same, f"{name}, Monitor {state}: box differs from the fields (Monitor, field): {same}")
+                im = picture(a); mb, fb = a.js(VIEW_BOX, ".db-input-monitor"), a.js(VIEW_BOX, "#daybreakInputDevice")
+                mon_px, field_px = im.getpixel((int(mb[0] + mb[2] - 7), int(mb[1] + mb[3] / 2))), im.getpixel((int(fb[0] + fb[2] / 2), int(fb[1] + 6)))
+                check(max(abs(x - y) for x, y in zip(mon_px, field_px)) <= 2, f"{name}, Monitor {state}: on screen the box is {mon_px}, the field {field_px}")
+                edge_m, edge_f = im.getpixel((int(mb[0] + mb[2] / 2), round(mb[1]))), im.getpixel((int(fb[0] + fb[2] / 2), round(fb[1])))
+                check(max(abs(x - y) for x, y in zip(edge_m, edge_f)) <= 2, f"{name}, Monitor {state}: on screen the box's edge is {edge_m}, the field's {edge_f}")
+                ink = tuple(int(float(v)) for v in re.findall(r"[\d.]+", mon["ink"])[:3])
+                text = contrast(ink, mon_px) if state != "disabled" else None
+                if text is not None:
+                    worst_text = min(worst_text, text)
+                    check(text >= 4.5, f"{name}, Monitor {state}: words are {text:.2f}:1 on the box")
+                cb = a.js(VIEW_BOX, "#daybreakMonitor")
+                seen[state] = im.crop((int(cb[0]) - 1, int(cb[1]) - 1, int(cb[0] + cb[2]) + 2, int(cb[1] + cb[3]) + 2)).tobytes()
+            check(seen["on"] != seen["off"], f"{name}: Monitor on looks the same as off")
+            a.js("()=>{document.getElementById('daybreakMonitor').disabled=false;}")
+            notes.append(name)
+        check(not a.errors, f"console errors: {a.errors}")
+        return (f"1366 px, {len(notes)} Looks ({', '.join(notes)}): the three labels start within {worst_top:.1f} px of each other; trim readout and knob level with the fields; "
+                f"Monitor's box has the fields' surface, edge and corner off, on and disabled (by style and by pixel); on differs from off; Monitor's words at least {worst_text:.1f}:1")
+    finally:
+        a.close()
+
+
+def track_contrast(a):
+    """The resting Input meter track against the bar, from the pixels: a column through the middle of the track.
+    Returns (lowest contrast of its top and bottom edge against the bar's surface, track box). The surface is sampled 4 px above and below."""
+    b = a.js(VIEW_BOX, ".db-input-meter .meter-wrap")
+    im = picture(a); scale = im.width / a.js("innerWidth")
+    worst = 99
+    for frac in (.25, .5, .75):
+        x = int((b[0] + b[2] * frac) * scale)
+        top, bottom = round(b[1] * scale), round((b[1] + b[3]) * scale) - 1
+        above, below = im.getpixel((x, top - int(4 * scale))), im.getpixel((x, bottom + int(4 * scale)))
+        worst = min(worst, contrast(im.getpixel((x, top)), above), contrast(im.getpixel((x, bottom)), below))
+    # and its two ends
+    y = int((b[1] + b[3] / 2) * scale)
+    left, right = round(b[0] * scale), round((b[0] + b[2]) * scale) - 1
+    worst = min(worst, contrast(im.getpixel((left, y)), im.getpixel((left - int(4 * scale), y))), contrast(im.getpixel((right, y)), im.getpixel((right + int(4 * scale), y))))
+    return worst, b
+
+
+METER_COUNTERS = """()=>{if(window.__mc)return;const ids=new WeakMap();let n=0;const c=window.__mc={reads:{},writes:0};
+    const real=AnalyserNode.prototype.getByteTimeDomainData;
+    AnalyserNode.prototype.getByteTimeDomainData=function(d){if(!ids.has(this))ids.set(this,++n);const k=ids.get(this);c.reads[k]=(c.reads[k]||0)+1;return real.call(this,d);};
+    new MutationObserver(r=>{c.writes+=r.length}).observe(document.getElementById('micMeter'),{attributes:true,attributeFilter:['style']});
+    const m=document.querySelector('.db-input-meter');new MutationObserver(r=>{c.writes+=r.length}).observe(m,{attributes:true,attributeFilter:['aria-valuenow']});}"""
+METER_COUNT = "ms=>new Promise(res=>{const c=window.__mc;c.reads={};c.writes=0;setTimeout(()=>res({reads:Object.values(c.reads),writes:c.writes}),ms)})"
+
+
+@test("i13.resting_meter_track_reads_as_a_meter_all_looks")
+def t_i13(br, srv):
+    """C1: in all ten Looks at 1366 px, and on a 390 px phone (Garden), the resting Input meter track stands 3:1 or better against
+    the bar. The level still moves and is drawn as before in every Look, and the meter still does no work off screen or hidden."""
+    samples = "n=>new Promise(res=>{const m=document.getElementById('micMeter'),v=[];const t=setInterval(()=>{v.push(m.style.transform);if(v.length>=n){clearInterval(t);res(v);}},60);})"
+    notes, lowest = [], (99, "")
+    a = App(br, srv.url, viewport=(1366, 900)).open()
+    try:
+        daybreak_page(a, False)
+        for look in LOOKS:      # at rest, bar closed then open
+            set_look(a, look); name = LOOK_NAMES.get(look, look)
+            check(a.js("document.getElementById('micMeter').style.transform") in ("", "scaleX(0.0000)"), f"{name}: the meter is not at rest")
+            for want in (False, True):
+                bar_open(a, want); a.page.mouse.move(5, 5); a.page.wait_for_timeout(120)
+                c, box = track_contrast(a)
+                check(box[3] >= 6 and box[2] >= 120, f"{name}: track box {box}")
+                check(c >= 3, f"{name}, bar {'open' if want else 'closed'}: resting track is {c:.2f}:1 against the bar (needs 3:1)")
+                lowest = min(lowest, (c, name))
+            bar_open(a, False)
+        # Echo's Return meter is not part of this (F2): it keeps the Look's ordinary line
+        ret = a.js("(()=>{const w=document.querySelector('.db-echo .daybreak-meter-bank .meter-wrap'),p=document.createElement('i');p.style.cssText='border:1px solid var(--line)';w.parentNode.appendChild(p);const r=[getComputedStyle(w).borderTopColor,getComputedStyle(p).borderTopColor,getComputedStyle(w).backgroundClip];p.remove();return r})()")
+        check(ret[0] == ret[1] and ret[2] == "border-box", f"Echo's Return meter track was changed: {ret}")
+        # moving, in every Look: the level changes, is drawn by scaleX with no CSS animation, and is seen inside the track
+        a.page.click("#daybreakMicBtn")
+        a.page.wait_for_function("document.getElementById('daybreakInputStatus').textContent==='Input active'", timeout=10000)
+        for look in LOOKS:
+            set_look(a, look); name = LOOK_NAMES.get(look, look)
+            css = a.js("(()=>{const s=getComputedStyle(document.getElementById('micMeter'));return [s.transitionDuration,s.animationName,s.transformOrigin.split(' ')[0],s.height]})()")
+            check(css[0].split(",")[0].strip() in ("0s", "0ms") and css[1] == "none" and css[2] == "0px", f"{name}: meter drawing style changed: {css}")
+            check(css[3] == "4px", f"{name}: the level is {css[3]} tall inside the track, not 4px as before")
+            got = a.js(samples, 25)
+            moving = [v for v in got if v and v != "scaleX(0.0000)"]
+            check(len(set(got)) >= 3 and moving and all(v.startswith("scaleX(") for v in moving), f"{name}: meter did not move with the fake microphone: {sorted(set(got))[:5]}")
+            lit = None
+            for _ in range(40):     # catch the level while it shows, and look for its colour inside the track
+                b = a.js(VIEW_BOX, ".db-input-meter .meter-wrap"); im = picture(a)
+                px = im.getpixel((int(b[0] + 6), int(b[1] + b[3] / 2)))
+                if max(px) - min(px) >= 60: lit = px; break
+                a.page.wait_for_timeout(50)
+            check(lit, f"{name}: no coloured level seen at the start of the track")
+        notes.append("level moves and shows in the track in all ten Looks (scaleX, no CSS animation, 4 px tall as before)")
+        # zero work off screen and hidden
+        set_look(a, "garden"); a.js(METER_COUNTERS)
+        on = a.js(METER_COUNT, 1000)
+        check(sum(on["reads"]) >= 20 and on["writes"] >= 3, f"meter counters saw nothing while the meter was on screen: {on}")
+        a.js("window.scrollTo(0,document.documentElement.scrollHeight)"); a.page.wait_for_timeout(400)
+        check(a.js("document.querySelector('.db-input-meter').getBoundingClientRect().bottom<0"), "could not scroll the bar off screen at 1366 px")
+        off = a.js(METER_COUNT, 1200)
+        check(off["writes"] == 0 and len(off["reads"]) <= 1, f"Input meter still working while scrolled off screen: {off}")
+        a.js("window.scrollTo(0,0)"); a.tab("pads"); a.page.wait_for_timeout(400)
+        hid = a.js(METER_COUNT, 1200)
+        check(hid["writes"] == 0 and not hid["reads"], f"meters still working while Daybreak is hidden: {hid}")
+        a.tab("daybreak"); a.page.wait_for_timeout(400)
+        back = a.js(METER_COUNT, 1000)
+        check(sum(back["reads"]) >= 20 and back["writes"] >= 3, f"meter did not start again on return: {back}")
+        check(not a.errors, f"console errors: {a.errors}")
+        notes.append(f"1366 px: {sum(on['reads'])} level readings and {on['writes']} screen updates in a second on screen; 0 updates scrolled off screen; 0 readings and 0 updates on another tab; working again on return")
+    finally:
+        a.close()
+    # phone (always the Garden Look), device pixels doubled as on a real phone
+    ctx_app = App(br, srv.url, viewport=(390, 844))
+    ctx_app.ctx.close(); ctx_app.ctx = br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, accept_downloads=True)
+    ctx_app.ctx.add_init_script("window.__TCFG={};"); ctx_app.ctx.add_init_script(INSTRUMENT)
+    a = ctx_app.open()
+    try:
+        daybreak_page(a, False)
+        check(a.js("document.documentElement.dataset.theme") == "garden", "the phone is not wearing the Garden Look")
+        for want in (False, True):
+            bar_open(a, want); a.js("window.scrollTo(0,0)"); a.page.wait_for_timeout(150)
+            c, box = track_contrast(a)
+            check(c >= 3, f"390 px, bar {'open' if want else 'closed'}: resting track is {c:.2f}:1 against the bar (needs 3:1)")
+            lowest = min(lowest, (c, "garden at 390 px"))
+        phone = c
+        bar_open(a, False)
+        a.page.click("#daybreakMicBtn")
+        a.page.wait_for_function("document.getElementById('daybreakInputStatus').textContent==='Input active'", timeout=10000)
+        got = a.js(samples, 25)
+        check(len(set(got)) >= 3, f"390 px: meter did not move: {sorted(set(got))[:5]}")
+        a.js(METER_COUNTERS)
+        a.js("window.scrollTo(0,document.documentElement.scrollHeight)"); a.page.wait_for_timeout(400)
+        off = a.js(METER_COUNT, 1200)
+        check(off["writes"] == 0 and len(off["reads"]) <= 1, f"390 px: Input meter still working while scrolled off screen: {off}")
+        a.js("window.scrollTo(0,0)"); a.tab("pads"); a.page.wait_for_timeout(400)
+        hid = a.js(METER_COUNT, 1200)
+        check(hid["writes"] == 0 and not hid["reads"], f"390 px: meters still working while Daybreak is hidden: {hid}")
+        check(not a.errors, f"console errors: {a.errors}")
+        notes.append(f"390 px (Garden): track {phone:.2f}:1, level moves, 0 updates off screen, 0 readings on another tab")
+    finally:
+        a.close()
+    return f"resting track against the bar, lowest of ten Looks closed and open plus the phone: {lowest[0]:.2f}:1 ({lowest[1]}), all 3:1 or better; Echo's Return meter untouched; " + "; ".join(notes)
+
+
 if __name__ == "__main__":
     sys.exit(main())
