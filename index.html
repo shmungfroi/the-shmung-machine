@@ -3257,6 +3257,13 @@ body:not(.daybreak-focus-mode) .daybreak-guide-look{display:none!important}
 /* Daybreak Focus mode in Studio: same compact shell, Look picker lives in the top bar */
 :root body.daybreak-focus-mode .topbar{width:auto!important;padding:8px 16px!important;align-items:center!important}
 :root body.daybreak-focus-mode .topbar h1{font-size:14px!important}
+/* EXP 0.3.41.1 Bar tidy (C15): where the title block stands centred on its own row (Daybreak Focus, 700 px and narrower), the version
+   label is centred over the title and no longer sets the block's width, so a longer label cannot push the title sideways.
+   The 6px holds the title exactly where EXP 0.3.41 had it. */
+@media (max-width:700px){
+  :root body.daybreak-focus-mode .topbar>div:first-child>.eyebrow{display:flex;justify-content:center;width:0;min-width:100%;white-space:nowrap}
+  :root body.daybreak-focus-mode .topbar>div:first-child>h1{padding-right:6px}
+}
 :root body.daybreak-focus-mode .top-actions>#themePickerWrap{display:block!important}
 :root body.daybreak-focus-mode main{padding-top:14px}
 :root body.daybreak-focus-mode .daybreak-focus-guide{margin-top:14px!important}
