@@ -2409,8 +2409,8 @@ def t_i15(br, srv):
 # ------------------------------------------------------------------ EXP 0.3.41.1 Bar tidy, part 5: the top bar and the version label (framework-v2.md C15)
 # The top bar's height on `main` (EXP 0.3.41 Bar, fef64ca), measured there on 10 Dec 2026 in this browser at a 900 px tall window, Daybreak open.
 # Phones (760 px and narrower) always wear Garden, so one row serves every Look; from 761 px Garden has its own row (its title is larger).
-HEADER_PHONE = {"full": {320: 61, 360: 61, 390: 61, 414: 61, 480: 61, 600: 61, 700: 61, 760: 59},
-                "focus": {320: 146.67, 360: 146.67, 390: 146.67, 414: 146.67, 480: 146.67, 600: 100.67, 700: 100.67, 760: 75.34}}
+HEADER_PHONE = {"full": {320: 61, 360: 61, 390: 61, 414: 61, 480: 61, 600: 61, 700: 61, 720: 59, 760: 59},
+                "focus": {320: 146.67, 360: 146.67, 390: 146.67, 414: 146.67, 480: 146.67, 600: 100.67, 700: 100.67, 720: 104.67, 760: 75.34}}
 HEADER_WIDE = {"full": {"garden": {761: 111.09, 800: 87.34, 860: 87.34, 911: 75.47, 1024: 52.67, 1100: 52.67, 1280: 52.67, 1366: 52.67, 1440: 52.67, 1600: 52.67, 1920: 52.67},
                         "other": {761: 110.97, 800: 87.22, 860: 58.55, 911: 58.55, 1024: 47, 1100: 47, 1280: 47, 1366: 47, 1440: 47, 1600: 47, 1920: 47}},
                "focus": {"garden": {w: 47 for w in (761, 800, 860, 911, 1024, 1100, 1280, 1366, 1440, 1600, 1920)},
@@ -2421,7 +2421,7 @@ HEADER_WIDE = {"full": {"garden": {761: 111.09, 800: 87.34, 860: 87.34, 911: 75.
 # holds those widths to "main's height, or exactly one label line more", so it cannot get worse unnoticed.
 HEADER_OPEN_BAND = (761, 965)
 LABEL_LINE = 11.88
-TITLE_OFFSET_MAIN = -3.0      # phone Focus: centre of the words "Shmung Machine" against the centre of the screen, on `main` (320 to 700 px)
+TITLE_OFFSET_MAIN = -3.0      # phone Focus: centre of the words "Shmung Machine" against the centre of the screen, on `main` (320 to 720 px)
 HEADER_GEO = """()=>{const tb=document.querySelector('header.topbar'),e=tb.querySelector('.eyebrow'),h=tb.querySelector('h1');
     const span=el=>{if(!el.checkVisibility())return null;const r=document.createRange();r.selectNodeContents(el);const b=[...r.getClientRects()].filter(x=>x.width>1);
         return b.length?{left:Math.min(...b.map(x=>x.left)),right:Math.max(...b.map(x=>x.right)),top:Math.min(...b.map(x=>x.top)),bottom:Math.max(...b.map(x=>x.bottom)),lines:new Set(b.map(x=>Math.round(x.top))).size}:null};
@@ -2432,7 +2432,7 @@ HEADER_GEO = """()=>{const tb=document.querySelector('header.topbar'),e=tb.query
 
 @test("i16.top_bar_height_and_title_position_match_main")
 def t_i16(br, srv):
-    """C15: the longer version label must not move the top of the page. In Full Machine and Daybreak Focus, in all ten Looks, at 19 widths from
+    """C15: the longer version label must not move the top of the page. In Full Machine and Daybreak Focus, in all ten Looks, at 20 widths from
     320 to 1920 px, the top bar is as tall as on `main`; on a phone in Daybreak Focus the title's centre is within 1 px of where `main` had it,
     and the label is whole, on one line, centred, inside the screen and clear of the title. (One band is still open: see HEADER_OPEN_BAND.)"""
     worst_h, worst_off, open_taller, seen = 0, 0, [], 0
@@ -2464,7 +2464,7 @@ def t_i16(br, srv):
                 check(lab["left"] >= 0 and lab["right"] <= g["view"], f"phone Focus, {w} px: the label runs off the screen: {lab}")
                 check(lab["bottom"] <= tit["top"] + .5, f"phone Focus, {w} px: the label touches the title: {lab} / {tit}")
                 check((g["size"], g["weight"]) == ("9.5px", "600"), f"phone Focus, {w} px: label type changed: {g['size']} {g['weight']}")
-                if w <= 700:        # the title block stands centred on its own row
+                if w <= 720:        # the title block stands centred on its own row
                     off = (tit["left"] + tit["right"]) / 2 - g["view"] / 2
                     check(abs(off - TITLE_OFFSET_MAIN) <= 1, f"phone Focus, {w} px: the title's centre is {off:+.1f} px from the centre of the screen; on main it is {TITLE_OFFSET_MAIN:+.1f}")
                     worst_off = max(worst_off, abs(off - TITLE_OFFSET_MAIN))
@@ -2492,7 +2492,7 @@ def t_i16(br, srv):
         finally:
             a.close()
     still = f"; STILL OPEN (C15b): one label line taller than main at {len(open_taller)} of them, Full Machine 761 to 965 px ({', '.join(open_taller[:4])}{'…' if len(open_taller) > 4 else ''})" if open_taller else ""
-    return (f"{seen} top bars measured (Full Machine and Focus, ten Looks, 19 widths 320 to 1920 px): height within {worst_h:.2f} px of main's{still}; "
+    return (f"{seen} top bars measured (Full Machine and Focus, ten Looks, 20 widths 320 to 1920 px): height within {worst_h:.2f} px of main's{still}; "
             f"phone Focus title centre within {worst_off:.2f} px of main's ({TITLE_OFFSET_MAIN:+.1f} px), label whole, one line, centred")
 
 
