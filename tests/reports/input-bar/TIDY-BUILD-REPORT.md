@@ -287,3 +287,88 @@ The 26-step probe from the first check, extended to 36 steps (adds: disconnect, 
 - A real page opened without https (simulated by removing the browser's microphone support), Safari and Firefox, a real iPhone, real microphones, screen readers, listening.
 - The live sites (not reachable from here; nothing is published).
 - A second full-suite run for part 4, and an independent check of part 4.
+
+---
+
+# EXP 0.3.41.1 Bar tidy — build report, part 5 (the top bar and the longer version label, the check's Could 4)
+
+Built 10 and 13 Dec 2026 (interrupted in between) on `input-bar-fixes` by one Fable 5.2 agent (`claude-fable-5-2`). No other agents or models used. Every check below is a **self-check** by the builder, not an independent check.
+
+Justin, 10 Dec 2026: "go with all recs and push ... we will come back to anyu other fixes later". This is recommendation 5. The label still reads "EXP 0.3.41.1 Bar tidy". Only header styling changed: no wording, behaviour, audio, MIDI, Input bar, meter or script. Nothing is on `main`.
+
+## Results
+
+| item | what was asked | result |
+|---|---|---|
+| (a) Phone, Daybreak Focus | Title back where `main` had it, within 1 px | **PASS**. Title centre against the middle of the screen: `main` -3.03 px, before -23.34 px, now -3.00 px. The same at every pixel width from 300 to 720 (the whole range where the top bar stacks), in phone landscape at 667 px, and with the computer layout forced at 390 px. The label sits centred over the title on one line, whole, on screen down to 300 px, no sideways scroll |
+| (a) Phone, Full Machine | Same | **Nothing to do**: the title block is hidden there, on `main` too. Bar height 61 px (59 px at 720 to 760), same as `main` |
+| (b) Top bar height, Daybreak Focus | Identical to `main` | **PASS**: 146.67 px (to 520), 100.67 (521 to 700), 104.67 (701 to 720), 75.34 (721 to 760), 47 (761 and up). Measured at every pixel width 300 to 1100 (phones wear Garden; from 761 px in Garden, Swiss Grid and Dark Arch) and at the 20 sweep widths up to 1920 in all ten Looks |
+| (b) Top bar height, Full Machine, 966 px and wider | Identical to `main` | **PASS**: 52.67 px Garden, 47 px the other nine Looks. It was already identical before this fix |
+| (b) Top bar height, Full Machine, 761 to 965 px (tablets) | Identical to `main` | **FAIL, not fixable by styling the label: OPEN as C15b.** See below |
+| Label unchanged | Wording, readability, contrast | **PASS**. Same words, 9.5 px, weight 600, same spacing and colour as `main` in every Look measured, so the contrast is the same |
+| Nothing clipped or overlapping | | **PASS** for this change: label clear of the title at every width tested. (Two overlaps that `main` already has are listed under "Noticed") |
+
+### Heights at the widths asked for (px)
+
+| width | Focus: main / before / after | Full Machine, Garden: main / before / after | Full Machine, other Looks: main / before / after |
+|---|---|---|---|
+| 320, 360, 390, 414, 480 | 146.67 / 146.67 / 146.67 | 61 / 61 / 61 | (phones wear Garden) |
+| 600, 700 | 100.67 / 100.67 / 100.67 | 61 / 61 / 61 | |
+| 760 | 75.34 / 75.34 / 75.34 | 59 / 59 / 59 | |
+| **761** | 47 / 47 / 47 | **111.09 / 122.97 / 122.97** | 110.97 / 110.97 / 110.97 |
+| **800** | 47 / 47 / 47 | **87.34 / 99.22 / 99.22** | **87.22 / 99.09 / 99.09** |
+| 860 | 47 / 47 / 47 | 87.34 / 87.34 / 87.34 | 58.55 / 58.55 / 58.55 |
+| **911** | 47 / 47 / 47 | **75.47 / 87.34 / 87.34** | 58.55 / 58.55 / 58.55 |
+| 1024 to 1920 | 47 / 47 / 47 | 52.67 / 52.67 / 52.67 | 47 / 47 / 47 |
+
+### Why the tablet band is not fixed (C15b)
+
+Between 761 and 965 px in Full Machine the title sits in a narrow column beside the small transport and the four buttons, and the label wraps inside it. It wraps on `main` too: one to five lines depending on the width. The bar's height there is set by how many lines the label takes. The new label is 41 px longer, so at some widths it needs one more line than the old one did: at 86 of the 205 widths in Garden (761-763, 775-793, 796-818, 890-930) and 94 of 205 in the other nine Looks (769-779, 793-810, 813-836, 925-965). iPads 810, 820 and 834 px wide are among them; 768 and 1024 px are not.
+
+To make the bar exactly `main`'s height at those widths the label would have to fit in the lines the old label used. It does not fit. So the only ways are to cut it, shrink it (to about 8 px, and even then not exact at every width), or change it, and each of those is a visible choice for Justin rather than a tidy-up. I built none of them. The choices:
+
+1. Leave it: label whole, bar 12 px taller on some tablets.
+2. A shorter label (for example "EXP 0.3.41.1 Tidy"). Both halves of Could 4 go away with a label no longer than the old one.
+3. Cut the label with "…" at those widths. Keeps the height, loses "tidy" or part of it, and relies on a table of widths that would have to be redone at every version.
+4. Tidy the tablet top bar as its own small job, later. This is the real fix: it would also deal with the two things under "Noticed".
+
+Recommended: 1 now, 4 later.
+
+## Tests
+
+| test | result |
+|---|---|
+| i16 (new): top bar height against `main`'s stored heights, Full Machine and Focus, ten Looks, 20 widths 320 to 1920 px (238 bars); phone Focus title centre within 1 px of `main`'s; label whole, one line, centred, on screen, clear of the title | PASS now. **FAILS on 0313a42** ("the title's centre is -23.3 px from the centre of the screen; on main it is -3.0"). The stored heights pass on `main` itself in all ten Looks with nothing open. On this build 12 of the 238 bars are in C15b's band and one label line taller; the test allows exactly that there and nothing else, and says so in its result line |
+| Full suite, run 6 (`tidy-run6`) | **54 of 54 PASS** on f147cb6 (a2 passed) |
+
+Note on i16: its heights are `main`'s as measured for EXP 0.3.41 Bar. A later, deliberate change to the top bar or a longer label will trip it, which is its purpose; the stored heights then need re-measuring.
+
+## Before and after (self-check, not in the suite)
+
+- Every pixel width, Daybreak Focus 300 to 765 (`main`, before, after) and 761 to 1100 (`main`, after; Garden, Swiss Grid, Dark Arch): height identical to `main` throughout, title within 0.03 px of `main`.
+- Every pixel width, Full Machine 761 to 1040, all ten Looks, `main` against the build before: the table of differing widths above. This fix does not apply above 720 px, so before and after are the same there (confirmed at the 20 sweep widths in all ten Looks by i16).
+- The 36-step input probe from part 4: against 0313a42, 36 of 36 steps identical in everything at 1366 Focus, 1366 Full Machine and 390 Full Machine, 3,477 audio-engine calls on each. Against `main`, the calls are identical and 29 of 36 steps identical; the 7 that differ are the intended words of parts 1 and 4.
+
+## What changed
+
+**index.html**, 7 lines of header styling after line 3259 (one comment, one rule for the label, one for the title, inside "720 px and narrower, Daybreak Focus"). `git diff 0313a42..HEAD -- index.html` shows those 7 added lines and nothing else. **tests/run.py**: i16 and its stored heights. **Docs**: LOG.md R9, C15b in the open questions, "Where to restart"; framework-v2.md rows C15, C15b, i16 and the progress line; this section. Not touched: USAGE.md, `sw.js`, scripts, wording, `preview/`.
+
+How it works, in one line: the label no longer counts towards the width of the title block, so a longer label cannot move the title; it simply sits centred above it. The 6 px in the rule holds the title at `main`'s exact spot.
+
+## Screenshots (`tests/reports/input-bar/shots-header/`)
+
+- **BEFORE-AFTER-HEADER.png**: one sheet for a phone: phone Focus (main, before, after, with the middle of the screen marked), tablet 800 px in Garden, Swiss Grid and Dark Arch (main against before-and-after), laptop 1366 px in the same three Looks.
+- 21 single pictures: `phone-390-focus-garden-{main,before,after}.png`, `tablet-800-full-{garden,swiss,dark}-{main,before,after}.png`, `laptop-1366-full-{garden,swiss,dark}-{main,before,after}.png`. Phones always wear Garden, so there is one phone set.
+
+## Noticed, not fixed (reported only)
+
+1. **On `main` too, tablet Full Machine in Garden, 761 to about 830 px:** the title's first line ("SHMUNG") runs under the Play button of the small transport, and the version label stacks up to five lines in a column about 70 px wide. Visible in the tablet pictures. Not caused by this batch.
+2. **The phone title is 3 px left of the middle on `main`** (about 6 px by eye, because the title's letter spacing trails on the right). I put it back exactly there, as asked, rather than centring it. True centre is a one-number change if Justin wants it.
+3. In phone landscape at 667 px the title sits 34 px right of the middle, on `main` and now. Left as it is.
+
+## Not tested
+
+- A real iPhone or iPad, Safari and Firefox, display scaling (110%, 125%), a window with a classic scrollbar.
+- The live sites (not reachable from here; nothing is published).
+- A second full-suite run for part 5, and an independent check of parts 4 and 5.
+
