@@ -1,0 +1,1439 @@
+[
+ {
+  "autosave": true,
+  "throttle": 1,
+  "seconds": 40,
+  "daybreak": true,
+  "steps_expected": 322,
+  "steps_played": 322,
+  "dropped": 0,
+  "late_starts": 0,
+  "min_slack_ms": 55.0,
+  "median_slack_ms": 184.55,
+  "max_off_grid_ms": 0.0,
+  "saves_while_playing": 19,
+  "sound_writes_while_playing": 0,
+  "save_sizes": [
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508
+  ],
+  "save_phase_after_boundary_s": [
+   0.064,
+   0.064,
+   0.063,
+   0.063,
+   0.063,
+   0.063,
+   0.063,
+   0.065,
+   0.065,
+   0.065,
+   0.065,
+   0.065,
+   0.065,
+   0.085,
+   0.085,
+   0.084,
+   0.084,
+   0.084,
+   0.084
+  ],
+  "longtasks_ms": [],
+  "saves_after_stop": 2,
+  "console_errors": [],
+  "missed_or_late_near_a_save": 0,
+  "longtasks_containing_a_save": 0,
+  "longtasks_overlapping_a_save": 0,
+  "last_change_saved": true,
+  "last_change_saved_within_ms": 1605,
+  "save_steps": 38,
+  "longest_save_step_ms": 3.1,
+  "max_timer_gap_ms": 0,
+  "timer_gaps_over_100ms": 0,
+  "long_frames": 0,
+  "longest_frame_ms": 0,
+  "long_frame_detail": [],
+  "missing_step_times": [],
+  "late_detail": [],
+  "storage_write_times": [
+   [
+    "autosave:179",
+    13.151
+   ],
+   [
+    "refs:autosav",
+    13.151
+   ],
+   [
+    "shmung-index",
+    13.151
+   ],
+   [
+    "autosave:179",
+    15.151
+   ],
+   [
+    "refs:autosav",
+    15.151
+   ],
+   [
+    "shmung-index",
+    15.151
+   ],
+   [
+    "autosave:179",
+    17.151
+   ],
+   [
+    "refs:autosav",
+    17.151
+   ],
+   [
+    "shmung-index",
+    17.151
+   ],
+   [
+    "autosave:179",
+    19.151
+   ],
+   [
+    "refs:autosav",
+    19.151
+   ],
+   [
+    "shmung-index",
+    19.151
+   ],
+   [
+    "autosave:179",
+    21.15
+   ],
+   [
+    "refs:autosav",
+    21.15
+   ],
+   [
+    "shmung-index",
+    21.15
+   ],
+   [
+    "autosave:179",
+    23.15
+   ],
+   [
+    "refs:autosav",
+    23.15
+   ],
+   [
+    "shmung-index",
+    23.15
+   ],
+   [
+    "autosave:179",
+    25.15
+   ],
+   [
+    "refs:autosav",
+    25.15
+   ],
+   [
+    "shmung-index",
+    25.15
+   ],
+   [
+    "autosave:179",
+    27.153
+   ],
+   [
+    "refs:autosav",
+    27.153
+   ],
+   [
+    "shmung-index",
+    27.153
+   ],
+   [
+    "autosave:179",
+    29.153
+   ],
+   [
+    "refs:autosav",
+    29.153
+   ],
+   [
+    "shmung-index",
+    29.153
+   ],
+   [
+    "autosave:179",
+    31.152
+   ],
+   [
+    "refs:autosav",
+    31.152
+   ],
+   [
+    "shmung-index",
+    31.152
+   ],
+   [
+    "autosave:179",
+    33.152
+   ],
+   [
+    "refs:autosav",
+    33.152
+   ],
+   [
+    "shmung-index",
+    33.152
+   ],
+   [
+    "autosave:179",
+    35.152
+   ],
+   [
+    "refs:autosav",
+    35.161
+   ],
+   [
+    "shmung-index",
+    35.161
+   ],
+   [
+    "autosave:179",
+    37.152
+   ],
+   [
+    "refs:autosav",
+    37.152
+   ],
+   [
+    "shmung-index",
+    37.152
+   ],
+   [
+    "autosave:179",
+    39.172
+   ],
+   [
+    "refs:autosav",
+    39.172
+   ],
+   [
+    "shmung-index",
+    39.172
+   ],
+   [
+    "autosave:179",
+    41.172
+   ],
+   [
+    "refs:autosav",
+    41.172
+   ],
+   [
+    "shmung-index",
+    41.172
+   ],
+   [
+    "autosave:179",
+    43.172
+   ],
+   [
+    "refs:autosav",
+    43.172
+   ],
+   [
+    "shmung-index",
+    43.172
+   ],
+   [
+    "autosave:179",
+    45.172
+   ],
+   [
+    "refs:autosav",
+    45.172
+   ],
+   [
+    "shmung-index",
+    45.172
+   ],
+   [
+    "autosave:179",
+    47.171
+   ],
+   [
+    "refs:autosav",
+    47.171
+   ],
+   [
+    "shmung-index",
+    47.171
+   ],
+   [
+    "autosave:179",
+    49.171
+   ],
+   [
+    "refs:autosav",
+    49.171
+   ],
+   [
+    "shmung-index",
+    49.171
+   ]
+  ],
+  "longtask_times": []
+ },
+ {
+  "autosave": true,
+  "throttle": 1,
+  "seconds": 40,
+  "daybreak": true,
+  "steps_expected": 322,
+  "steps_played": 322,
+  "dropped": 0,
+  "late_starts": 0,
+  "min_slack_ms": 55.0,
+  "median_slack_ms": 181.38,
+  "max_off_grid_ms": 0.0,
+  "saves_while_playing": 19,
+  "sound_writes_while_playing": 0,
+  "save_sizes": [
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508
+  ],
+  "save_phase_after_boundary_s": [
+   0.064,
+   0.064,
+   0.072,
+   0.075,
+   0.075,
+   0.075,
+   0.066,
+   0.074,
+   0.065,
+   0.065,
+   0.074,
+   0.073,
+   0.065,
+   0.064,
+   0.064,
+   0.064,
+   0.075,
+   0.084,
+   0.084
+  ],
+  "longtasks_ms": [],
+  "saves_after_stop": 1,
+  "console_errors": [],
+  "missed_or_late_near_a_save": 0,
+  "longtasks_containing_a_save": 0,
+  "longtasks_overlapping_a_save": 0,
+  "last_change_saved": true,
+  "last_change_saved_within_ms": 1584,
+  "save_steps": 38,
+  "longest_save_step_ms": 0.7,
+  "max_timer_gap_ms": 0,
+  "timer_gaps_over_100ms": 0,
+  "long_frames": 0,
+  "longest_frame_ms": 0,
+  "long_frame_detail": [],
+  "missing_step_times": [],
+  "late_detail": [],
+  "storage_write_times": [
+   [
+    "autosave:179",
+    13.221
+   ],
+   [
+    "refs:autosav",
+    13.232
+   ],
+   [
+    "shmung-index",
+    13.232
+   ],
+   [
+    "autosave:179",
+    15.221
+   ],
+   [
+    "refs:autosav",
+    15.221
+   ],
+   [
+    "shmung-index",
+    15.221
+   ],
+   [
+    "autosave:179",
+    17.229
+   ],
+   [
+    "refs:autosav",
+    17.232
+   ],
+   [
+    "shmung-index",
+    17.232
+   ],
+   [
+    "autosave:179",
+    19.232
+   ],
+   [
+    "refs:autosav",
+    19.232
+   ],
+   [
+    "shmung-index",
+    19.232
+   ],
+   [
+    "autosave:179",
+    21.232
+   ],
+   [
+    "refs:autosav",
+    21.232
+   ],
+   [
+    "shmung-index",
+    21.232
+   ],
+   [
+    "autosave:179",
+    23.232
+   ],
+   [
+    "refs:autosav",
+    23.232
+   ],
+   [
+    "shmung-index",
+    23.232
+   ],
+   [
+    "autosave:179",
+    25.223
+   ],
+   [
+    "refs:autosav",
+    25.223
+   ],
+   [
+    "shmung-index",
+    25.223
+   ],
+   [
+    "autosave:179",
+    27.231
+   ],
+   [
+    "refs:autosav",
+    27.231
+   ],
+   [
+    "shmung-index",
+    27.231
+   ],
+   [
+    "autosave:179",
+    29.222
+   ],
+   [
+    "refs:autosav",
+    29.222
+   ],
+   [
+    "shmung-index",
+    29.222
+   ],
+   [
+    "autosave:179",
+    31.222
+   ],
+   [
+    "refs:autosav",
+    31.222
+   ],
+   [
+    "shmung-index",
+    31.222
+   ],
+   [
+    "autosave:179",
+    33.231
+   ],
+   [
+    "refs:autosav",
+    33.231
+   ],
+   [
+    "shmung-index",
+    33.231
+   ],
+   [
+    "autosave:179",
+    35.23
+   ],
+   [
+    "refs:autosav",
+    35.23
+   ],
+   [
+    "shmung-index",
+    35.23
+   ],
+   [
+    "autosave:179",
+    37.222
+   ],
+   [
+    "refs:autosav",
+    37.222
+   ],
+   [
+    "shmung-index",
+    37.222
+   ],
+   [
+    "autosave:179",
+    39.221
+   ],
+   [
+    "refs:autosav",
+    39.221
+   ],
+   [
+    "shmung-index",
+    39.221
+   ],
+   [
+    "autosave:179",
+    41.221
+   ],
+   [
+    "refs:autosav",
+    41.221
+   ],
+   [
+    "shmung-index",
+    41.221
+   ],
+   [
+    "autosave:179",
+    43.221
+   ],
+   [
+    "refs:autosav",
+    43.221
+   ],
+   [
+    "shmung-index",
+    43.221
+   ],
+   [
+    "autosave:179",
+    45.232
+   ],
+   [
+    "refs:autosav",
+    45.232
+   ],
+   [
+    "shmung-index",
+    45.232
+   ],
+   [
+    "autosave:179",
+    47.241
+   ],
+   [
+    "refs:autosav",
+    47.241
+   ],
+   [
+    "shmung-index",
+    47.241
+   ],
+   [
+    "autosave:179",
+    49.241
+   ],
+   [
+    "refs:autosav",
+    49.241
+   ],
+   [
+    "shmung-index",
+    49.241
+   ]
+  ],
+  "longtask_times": []
+ },
+ {
+  "autosave": true,
+  "throttle": 1,
+  "seconds": 40,
+  "daybreak": true,
+  "steps_expected": 322,
+  "steps_played": 322,
+  "dropped": 0,
+  "late_starts": 0,
+  "min_slack_ms": 55.0,
+  "median_slack_ms": 179.86,
+  "max_off_grid_ms": 0.0,
+  "saves_while_playing": 13,
+  "sound_writes_while_playing": 0,
+  "save_sizes": [
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508
+  ],
+  "save_phase_after_boundary_s": [
+   0.072,
+   0.075,
+   0.075,
+   0.075,
+   0.074,
+   0.068,
+   0.074,
+   0.074,
+   0.073,
+   0.073,
+   0.073,
+   0.073,
+   0.064
+  ],
+  "longtasks_ms": [],
+  "saves_after_stop": 1,
+  "console_errors": [],
+  "missed_or_late_near_a_save": 0,
+  "longtasks_containing_a_save": 0,
+  "longtasks_overlapping_a_save": 0,
+  "last_change_saved": true,
+  "last_change_saved_within_ms": 1581,
+  "save_steps": 26,
+  "longest_save_step_ms": 0.8,
+  "max_timer_gap_ms": 0,
+  "timer_gaps_over_100ms": 0,
+  "long_frames": 0,
+  "longest_frame_ms": 0,
+  "long_frame_detail": [],
+  "missing_step_times": [],
+  "late_detail": [],
+  "storage_write_times": [
+   [
+    "autosave:179",
+    13.72
+   ],
+   [
+    "refs:autosav",
+    13.72
+   ],
+   [
+    "shmung-index",
+    13.72
+   ],
+   [
+    "autosave:179",
+    15.723
+   ],
+   [
+    "refs:autosav",
+    15.723
+   ],
+   [
+    "shmung-index",
+    15.723
+   ],
+   [
+    "autosave:179",
+    17.723
+   ],
+   [
+    "refs:autosav",
+    17.723
+   ],
+   [
+    "shmung-index",
+    17.723
+   ],
+   [
+    "autosave:179",
+    21.722
+   ],
+   [
+    "refs:autosav",
+    21.722
+   ],
+   [
+    "shmung-index",
+    21.722
+   ],
+   [
+    "autosave:179",
+    25.722
+   ],
+   [
+    "refs:autosav",
+    25.722
+   ],
+   [
+    "shmung-index",
+    25.722
+   ],
+   [
+    "autosave:179",
+    27.716
+   ],
+   [
+    "refs:autosav",
+    27.722
+   ],
+   [
+    "shmung-index",
+    27.722
+   ],
+   [
+    "autosave:179",
+    29.722
+   ],
+   [
+    "refs:autosav",
+    29.73
+   ],
+   [
+    "shmung-index",
+    29.73
+   ],
+   [
+    "autosave:179",
+    31.721
+   ],
+   [
+    "refs:autosav",
+    31.721
+   ],
+   [
+    "shmung-index",
+    31.721
+   ],
+   [
+    "autosave:179",
+    35.721
+   ],
+   [
+    "refs:autosav",
+    35.721
+   ],
+   [
+    "shmung-index",
+    35.721
+   ],
+   [
+    "autosave:179",
+    39.721
+   ],
+   [
+    "refs:autosav",
+    39.721
+   ],
+   [
+    "shmung-index",
+    39.721
+   ],
+   [
+    "autosave:179",
+    41.72
+   ],
+   [
+    "refs:autosav",
+    41.72
+   ],
+   [
+    "shmung-index",
+    41.72
+   ],
+   [
+    "autosave:179",
+    43.72
+   ],
+   [
+    "refs:autosav",
+    43.72
+   ],
+   [
+    "shmung-index",
+    43.72
+   ],
+   [
+    "autosave:179",
+    45.711
+   ],
+   [
+    "refs:autosav",
+    45.72
+   ],
+   [
+    "shmung-index",
+    45.72
+   ]
+  ],
+  "longtask_times": []
+ },
+ {
+  "autosave": true,
+  "throttle": 4,
+  "seconds": 40,
+  "daybreak": true,
+  "steps_expected": 322,
+  "steps_played": 322,
+  "dropped": 0,
+  "late_starts": 0,
+  "min_slack_ms": 46.29,
+  "median_slack_ms": 189.09,
+  "max_off_grid_ms": 0.0,
+  "saves_while_playing": 9,
+  "sound_writes_while_playing": 0,
+  "save_sizes": [
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508
+  ],
+  "save_phase_after_boundary_s": [
+   0.084,
+   0.145,
+   0.066,
+   0.086,
+   0.088,
+   0.184,
+   0.125,
+   0.195,
+   0.136
+  ],
+  "longtasks_ms": [],
+  "saves_after_stop": 2,
+  "console_errors": [],
+  "missed_or_late_near_a_save": 0,
+  "longtasks_containing_a_save": 0,
+  "longtasks_overlapping_a_save": 0,
+  "last_change_saved": true,
+  "last_change_saved_within_ms": 1633,
+  "save_steps": 18,
+  "longest_save_step_ms": 1.9,
+  "max_timer_gap_ms": 71,
+  "timer_gaps_over_100ms": 0,
+  "long_frames": 0,
+  "longest_frame_ms": 0,
+  "long_frame_detail": [],
+  "missing_step_times": [],
+  "late_detail": [],
+  "storage_write_times": [
+   [
+    "autosave:179",
+    14.01
+   ],
+   [
+    "refs:autosav",
+    14.01
+   ],
+   [
+    "shmung-index",
+    14.01
+   ],
+   [
+    "autosave:179",
+    18.071
+   ],
+   [
+    "refs:autosav",
+    18.071
+   ],
+   [
+    "shmung-index",
+    18.071
+   ],
+   [
+    "autosave:179",
+    21.992
+   ],
+   [
+    "refs:autosav",
+    21.992
+   ],
+   [
+    "shmung-index",
+    21.992
+   ],
+   [
+    "autosave:179",
+    26.012
+   ],
+   [
+    "refs:autosav",
+    26.015
+   ],
+   [
+    "shmung-index",
+    26.015
+   ],
+   [
+    "autosave:179",
+    30.015
+   ],
+   [
+    "refs:autosav",
+    30.02
+   ],
+   [
+    "shmung-index",
+    30.02
+   ],
+   [
+    "autosave:179",
+    34.11
+   ],
+   [
+    "refs:autosav",
+    34.11
+   ],
+   [
+    "shmung-index",
+    34.11
+   ],
+   [
+    "autosave:179",
+    38.052
+   ],
+   [
+    "refs:autosav",
+    38.052
+   ],
+   [
+    "shmung-index",
+    38.052
+   ],
+   [
+    "autosave:179",
+    42.121
+   ],
+   [
+    "refs:autosav",
+    42.121
+   ],
+   [
+    "shmung-index",
+    42.121
+   ],
+   [
+    "autosave:179",
+    46.063
+   ],
+   [
+    "refs:autosav",
+    46.063
+   ],
+   [
+    "shmung-index",
+    46.063
+   ]
+  ],
+  "longtask_times": []
+ },
+ {
+  "autosave": true,
+  "throttle": 4,
+  "seconds": 40,
+  "daybreak": true,
+  "steps_expected": 323,
+  "steps_played": 323,
+  "dropped": 0,
+  "late_starts": 0,
+  "min_slack_ms": 55.0,
+  "median_slack_ms": 183.3,
+  "max_off_grid_ms": 0.0,
+  "saves_while_playing": 9,
+  "sound_writes_while_playing": 0,
+  "save_sizes": [
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508
+  ],
+  "save_phase_after_boundary_s": [
+   0.084,
+   0.086,
+   0.106,
+   0.205,
+   0.094,
+   0.097,
+   0.108,
+   0.137,
+   0.084
+  ],
+  "longtasks_ms": [],
+  "saves_after_stop": 2,
+  "console_errors": [],
+  "missed_or_late_near_a_save": 0,
+  "longtasks_containing_a_save": 0,
+  "longtasks_overlapping_a_save": 0,
+  "last_change_saved": true,
+  "last_change_saved_within_ms": 1598,
+  "save_steps": 18,
+  "longest_save_step_ms": 3.1,
+  "max_timer_gap_ms": 83.1,
+  "timer_gaps_over_100ms": 0,
+  "long_frames": 0,
+  "longest_frame_ms": 0,
+  "long_frame_detail": [],
+  "missing_step_times": [],
+  "late_detail": [],
+  "storage_write_times": [
+   [
+    "autosave:179",
+    13.9
+   ],
+   [
+    "refs:autosav",
+    13.9
+   ],
+   [
+    "shmung-index",
+    13.9
+   ],
+   [
+    "autosave:179",
+    17.903
+   ],
+   [
+    "refs:autosav",
+    17.908
+   ],
+   [
+    "shmung-index",
+    17.908
+   ],
+   [
+    "autosave:179",
+    21.923
+   ],
+   [
+    "refs:autosav",
+    21.923
+   ],
+   [
+    "shmung-index",
+    21.923
+   ],
+   [
+    "autosave:179",
+    26.021
+   ],
+   [
+    "refs:autosav",
+    26.021
+   ],
+   [
+    "shmung-index",
+    26.021
+   ],
+   [
+    "autosave:179",
+    29.91
+   ],
+   [
+    "refs:autosav",
+    29.91
+   ],
+   [
+    "shmung-index",
+    29.91
+   ],
+   [
+    "autosave:179",
+    33.913
+   ],
+   [
+    "refs:autosav",
+    33.913
+   ],
+   [
+    "shmung-index",
+    33.913
+   ],
+   [
+    "autosave:179",
+    37.924
+   ],
+   [
+    "refs:autosav",
+    37.933
+   ],
+   [
+    "shmung-index",
+    37.933
+   ],
+   [
+    "autosave:179",
+    41.953
+   ],
+   [
+    "refs:autosav",
+    41.953
+   ],
+   [
+    "shmung-index",
+    41.953
+   ],
+   [
+    "autosave:179",
+    45.9
+   ],
+   [
+    "refs:autosav",
+    45.9
+   ],
+   [
+    "shmung-index",
+    45.9
+   ]
+  ],
+  "longtask_times": []
+ },
+ {
+  "autosave": true,
+  "throttle": 4,
+  "seconds": 40,
+  "daybreak": true,
+  "steps_expected": 322,
+  "steps_played": 322,
+  "dropped": 0,
+  "late_starts": 0,
+  "min_slack_ms": 55.0,
+  "median_slack_ms": 181.52,
+  "max_off_grid_ms": 0.0,
+  "saves_while_playing": 16,
+  "sound_writes_while_playing": 0,
+  "save_sizes": [
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508,
+   52508
+  ],
+  "save_phase_after_boundary_s": [
+   0.084,
+   0.116,
+   0.2,
+   0.124,
+   0.083,
+   0.094,
+   0.086,
+   0.085,
+   0.114,
+   0.094,
+   0.085,
+   0.093,
+   0.203,
+   0.345,
+   0.084,
+   0.095
+  ],
+  "longtasks_ms": [],
+  "saves_after_stop": 2,
+  "console_errors": [],
+  "missed_or_late_near_a_save": 0,
+  "longtasks_containing_a_save": 0,
+  "longtasks_overlapping_a_save": 0,
+  "last_change_saved": true,
+  "last_change_saved_within_ms": 1576,
+  "save_steps": 32,
+  "longest_save_step_ms": 2.2,
+  "max_timer_gap_ms": 93.9,
+  "timer_gaps_over_100ms": 0,
+  "long_frames": 1,
+  "longest_frame_ms": 50.2,
+  "long_frame_detail": [
+   [
+    50,
+    34,
+    12,
+    [
+     [
+      "FrameRequestCallback",
+      5,
+      "tick@101350"
+     ]
+    ]
+   ]
+  ],
+  "missing_step_times": [],
+  "late_detail": [],
+  "storage_write_times": [
+   [
+    "autosave:179",
+    15.511
+   ],
+   [
+    "refs:autosav",
+    15.511
+   ],
+   [
+    "shmung-index",
+    15.511
+   ],
+   [
+    "autosave:179",
+    17.543
+   ],
+   [
+    "refs:autosav",
+    17.548
+   ],
+   [
+    "shmung-index",
+    17.548
+   ],
+   [
+    "autosave:179",
+    19.627
+   ],
+   [
+    "refs:autosav",
+    19.632
+   ],
+   [
+    "shmung-index",
+    19.632
+   ],
+   [
+    "autosave:179",
+    21.551
+   ],
+   [
+    "refs:autosav",
+    21.551
+   ],
+   [
+    "shmung-index",
+    21.551
+   ],
+   [
+    "autosave:179",
+    23.51
+   ],
+   [
+    "refs:autosav",
+    23.522
+   ],
+   [
+    "shmung-index",
+    23.522
+   ],
+   [
+    "autosave:179",
+    27.521
+   ],
+   [
+    "refs:autosav",
+    27.521
+   ],
+   [
+    "shmung-index",
+    27.521
+   ],
+   [
+    "autosave:179",
+    29.513
+   ],
+   [
+    "refs:autosav",
+    29.513
+   ],
+   [
+    "shmung-index",
+    29.513
+   ],
+   [
+    "autosave:179",
+    31.512
+   ],
+   [
+    "refs:autosav",
+    31.521
+   ],
+   [
+    "shmung-index",
+    31.521
+   ],
+   [
+    "autosave:179",
+    33.541
+   ],
+   [
+    "refs:autosav",
+    33.541
+   ],
+   [
+    "shmung-index",
+    33.541
+   ],
+   [
+    "autosave:179",
+    35.521
+   ],
+   [
+    "refs:autosav",
+    35.527
+   ],
+   [
+    "shmung-index",
+    35.529
+   ],
+   [
+    "autosave:179",
+    37.512
+   ],
+   [
+    "refs:autosav",
+    37.521
+   ],
+   [
+    "shmung-index",
+    37.521
+   ],
+   [
+    "autosave:179",
+    41.52
+   ],
+   [
+    "refs:autosav",
+    41.52
+   ],
+   [
+    "shmung-index",
+    41.52
+   ],
+   [
+    "autosave:179",
+    43.63
+   ],
+   [
+    "refs:autosav",
+    43.63
+   ],
+   [
+    "shmung-index",
+    43.63
+   ],
+   [
+    "autosave:179",
+    45.772
+   ],
+   [
+    "refs:autosav",
+    45.772
+   ],
+   [
+    "shmung-index",
+    45.772
+   ],
+   [
+    "autosave:179",
+    47.511
+   ],
+   [
+    "refs:autosav",
+    47.511
+   ],
+   [
+    "shmung-index",
+    47.511
+   ],
+   [
+    "autosave:179",
+    49.522
+   ],
+   [
+    "refs:autosav",
+    49.522
+   ],
+   [
+    "shmung-index",
+    49.522
+   ]
+  ],
+  "longtask_times": []
+ }
+]
