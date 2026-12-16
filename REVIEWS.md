@@ -6,6 +6,7 @@ Status is always one of: **WAITING FOR CHATGPT** · **WAITING FOR CLAUDE** · **
 | item | folder | branch | status | next |
 |---|---|---|---|---|
 | Whole-machine review of function and efficacy (EXP 0.3.33 Looks) | reviews/spec-machine-review/ | main | WAITING FOR JUSTIN | EXP 0.3.41.1 Bar tidy live (13 Dec) on Netlify and GitHub Pages. Justin tests on iPhone and iPad |
+| Controller auto-map (MPK49, Push 2) and Shmung in a DAW (asked 17 Dec 2026) | reviews/spec-controller-automap/ · reviews/spec-plugin/ | controllers-and-plugin | WAITING FOR JUSTIN | Framework v1 (C1–C8) and feasibility v1 (P1–P4) sent 17 Dec. Nothing built |
 
 ## Done
 
