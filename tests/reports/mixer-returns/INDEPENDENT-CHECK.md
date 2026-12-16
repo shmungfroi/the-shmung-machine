@@ -246,3 +246,113 @@ unpacked outside the repo.
 - **Self-check, not an independent re-check:** the checker's own `probe_same_sound.py` re-run against `origin/main`: all 12 variants now match, including variant 9 (Daybreak Return soloed in the file: difference 0). Return tests r1–r7: 7 of 7.
 - **Not done since the fix:** a full-suite run (61 passed on the commit before it), and the live-engine probe for the soloed case.
 - S-1 to S-5 and the Coulds are not fixed. They wait for Justin's decisions.
+
+---
+
+## Re-check of fixes (2fd49a2)
+
+17 Dec 2026. Same checker (one Fable agent, claude-fable-5-2), **independent check** of the fixes only; I built none of them.
+Report only: nothing but this section and one probe script (`check/probe_recheck.py`) was added. Baseline `origin/main` is still `b678bf7`.
+
+### Verdict
+
+**READY WITH SHOULDS.** M-1 is fixed in the live engine as well as the export, S-1 to S-5 are fixed, nothing the fixes touched is
+broken, and the full suite is 64 of 64. One Should remains (N-1, a test that goes blind after release) and one decision already
+in the LOG (G3). Rule 6 still stands: Justin has not yet looked at the screenshots, and nothing goes to `main` without his "push".
+
+### Per id
+
+| id | result | evidence |
+|---|---|---|
+| M-1 Daybreak Return solo shut the effect returns | **Fixed, live and export** | Line 9562 no longer has the clause. **Live** (my probe, project made on `main`, Daybreak Return soloed in the file and sending to Reverb, Delay and Distortion, the same burst into the Daybreak Return strip): `main` against this build 2.4e-7 on the same sample (was 0.057); effect tail 0.002629 rms on both (was 0.0026 against 0). Live, project as saved: 2.5e-7, one-sample shift 0.42, so still no added delay. **Export**: r10, all 12 variants within 2.7e-7, variant 9 difference 0 |
+| S-1 Space on the marker also played | **Fixed** | The marker is a real `<button>` (no `role`, `aria-expanded` kept). Space folds and focus stays; transport untouched, stopped or playing (while playing, Space on the marker folded and playback carried on). Space with nothing focused still plays and stops; Space on a Mute button still only mutes. Tab order: Live Input's last send, the marker, then Daybreak Return |
+| S-2 a solo could silence the mix out of sight | **Fixed on the Mixer page.** Not covered off it (G3, below) | See "The solo notice" |
+| S-3 Auto Filter line named a Mix | **Fixed, as LOG D3 reads Justin's "rename to return"** | The strip and its tooltip say "…after the Auto Filter Return on the Effects page"; the Effects page knob is unchanged. r6 now reads the word printed beside each knob. If Justin meant something else by "rename to return", that is the one thing to confirm |
+| S-4 Guide | **Fixed** | The Mixer entry names the four effects with a Mix, Auto Filter's Return knob, that Filter and Compression have neither, the solo notice, Clear and the fold (5916 to 5918); r9 checks the sentences and that they agree with the Effects page |
+| S-5 r1 too narrow | **Fixed, with N-1** | r10 is my twelve-variant probe; passes at 2.4 to 2.7e-7 |
+
+### The solo notice (S-2), point by point
+
+- **Clear goes the same way as the Solo buttons.** Three solos on (Delay Return, pad 1, Synth), then Clear: every solo flag off, the
+  engine fully open, the notice gone, and the end state identical to switching the same three off with their own buttons. One undo
+  step ("Undo solo clear"); Undo brings all three back, Redo clears again. A project saved after Clear has no solo in it.
+  **Heard, not just read:** two test tones that the solos were silencing came back after Clear (0 to 0.333), went silent after Undo,
+  came back after Redo. **No click:** the largest jump between samples across the Clear is 0.011718, the same as the tones on their
+  own once settled (0.011718). (A gain read-out on two strips looked stale after Undo in my first run; the audio showed it was the
+  read-out, on strips whose test tone had just stopped, not the engine.)
+- **On loading a project with a solo saved in it:** 54 cases, all shown and whole on screen once the Mixer is open: nine kinds of
+  solo (a pad, Drum Bus, Sampler, Synth, Live Input, Daybreak Return, Reverb Return, two returns, a pad plus a return) at 1400, 1000
+  and 390 px, group open and folded. Wording as built ("Solo: 808 Boom Kick", "Solo: Drum Bus", "Solo: 2 returns", "Solo: 2
+  channels"). Folded with a return or Daybreak Return on solo the marker says Solo. No console errors.
+  **Off the Mixer page there is no sign at all** (after a load you are on Pads: notice not visible, the word Solo nowhere on screen).
+  That is the builder's open question G3, and it is the remaining part of my original worry.
+- **What the held line covers.** It hides a band 46 px high on a laptop, 50 px on a phone, at the foot of the screen. On a tall
+  window that is the last row of send labels (1400 x 900). On a short one it lands on something that matters until you scroll:
+  Mute and Solo at 1400 x 700, the first send knobs at 390 x 667. **Everything can be reached:** with the page scrolled to its
+  foot the line sits under the console and covers nothing (checked every strip, five window sizes, 0 controls covered).
+- **Layout shift when Solo is pressed:** none in the console. Strips and console do not move by a pixel. The line itself grows from
+  24 to 46 px on a laptop, so the panel and page get 22 px longer below it; on the phone nothing changes size.
+- **Cost of the pulse:** CSS opacity only. With a solo on: no new timer, no timeouts, the same 300 screen-refresh callbacks a second
+  as without, **0 layouts**, 60 style updates a second (it is drawn on the main thread on this machine, which has no graphics card).
+  Main thread busy, Mixer open and stopped, three rounds of 8 s: 6.5, 6.5, 5.6 % with no solo; 7.4, 7.4, 7.4 % with the notice
+  pulsing; 9.1, 7.7, 7.0 % with the folded marker pulsing too. About one point. One animation runs (`mixerSoloPulse`, opacity).
+  **Reduced motion:** 0 animations running; the notice stays solid.
+- **Screen reader (read from the page, no real screen reader used):** the notice is `role="status"`, holding two real buttons with
+  plain names ("Solo: Delay Return", "Clear"). While the same solo stays on, redraws do not change its text (one attribute write,
+  the tooltip, across two mutes and leaving and reopening the Mixer), so it should not repeat itself. Two soft spots: the region is
+  hidden when idle, and some screen readers do not announce a status region at the moment it first appears; and Clear from the
+  keyboard leaves focus on the page body, because the button you pressed has gone.
+- **Contrast, all ten Looks:** text on the Solo colour is 7.1:1 (Sky, Neon), 7.3:1 (Primary, Swiss, which use their ink as the
+  builder says), 10.2:1 (Garden) and 11.0:1 (the other five) at full strength. At the faintest point of each pulse the whole button
+  is 58 % there, and against the page that is about 4.0 to 4.5:1 in the six dark Looks and **2.7 to 2.8:1 in Sky, Neon, Primary and
+  Swiss**. Readable in the screenshots, but soft for a moment in every 1.4 s. The folded "Solo" tag uses the same colours.
+
+### Anything broken by the fixes
+
+- The fold is still on this device only: `shmungMixerReturnsFolded` in browser storage, nothing about it in a saved project file, and
+  folding is not an undo step.
+- Phone layout: no sideways page scroll, notice whole on screen above the tab bar; the three hints give way to it while a solo is on.
+- Ten Looks: `solo-sheet-looks.png` and my own captures agree; nothing clipped or misplaced.
+- `solo-garden-1400.png`: **a scrolled capture, not an overlap.** The page was scrolled about 140 px, so the strip heads sit under
+  the top bar, which is see-through and stays put; the faint "Reset mixer" is the page behind it. With the page at its top
+  (my capture at 1400 x 700 and 1400 x 900) "Reset mixer" is in its place and nothing overlaps.
+- No leaks were re-counted; the notice's two listeners are bound once (`dataset.bound`) and the marker's is on an element that is
+  thrown away with each redraw, as before.
+
+### The new tests
+
+| test | does it test what it says? |
+|---|---|
+| r8 | Yes for what it lists (words, on screen at top and foot of the page, folded, find, Clear with undo and redo, pulse, reduced motion, 1400 and 390 px). It does not load a project with a solo in it and does not listen after Clear; both are covered above and pass. |
+| r9 | Yes: seven sentences, the old sentence gone, and the knob words read off the Effects page. |
+| r10 | Yes, and the tolerance rule is sound: allowed = the larger of `main` against itself and 2e-6. M-1 showed as 1.7e-5 in variant 9, eight times over the limit, so **it would have caught M-1**. Two weaknesses: N-1. |
+| r3 | Its M-1 line now only checks that the Reverb Return strip exists; it asserts nothing about sound. Harmless, but it reads as a check and is not one. |
+
+### New findings
+
+| id | finding | priority | suggested change |
+|---|---|---|---|
+| N-1 | **r10 (and r1) compare with whatever `origin/main` is when the test runs.** The moment this build is pushed, `origin/main` *is* this build, both tests compare it with itself and pass whatever happens, and nothing says so. The comment in the test explains `SAME_SOUND_REF`, but nobody is made to set it. Also, the only thing in the suite that guards M-1 is variant 9, and it sees M-1 only through Distortion's tiny constant offset (1.7e-5); a later tidy-up of that offset would leave M-1 unguarded. | Should | Pin the default baseline to the last release that must sound the same (`b678bf7`, or a tag), and make r1 and r10 FAIL or say "SKIPPED, nothing to compare" when the baseline is the commit under test. Give M-1 a direct guard (the live burst from `check/probe_live.py`), and take the empty line out of r3. |
+| N-2 | No sign of a solo anywhere but the Mixer page (measured after a load: on Pads, nothing). With a return soloed the pads are silent there. LOG G3. | Could (Justin's decision; I would build it) | The small "Solo" marker beside the transport that G3 proposes. |
+| N-3 | The pulse fades the words as well as the fill: down to about 2.7:1 in the four light Looks at its faintest. | Could | A shallower pulse (to about 80 %), or pulse the fill and keep the words solid. |
+| N-4 | On a short window the held line sits over Mute and Solo (1400 x 700) or the first send knobs (390 x 667) until the page is scrolled. Reachable, and Clear is right there, but it is the row you came for. | Could | Leave; or let the line sit under the console whenever the console's foot is on screen (it already does at the page foot). |
+| N-5 | Keyboard Clear drops focus to the page body; a hidden-when-idle status region may not be announced on first appearance. Not tested with a real screen reader. | Could | Move focus to the strip or the console after Clear; keep the region in the page and empty it instead of hiding it. |
+
+### Advice on G1 to G3
+
+- **G1** (notice for every solo): keep. A soloed pad 14 hides just as well, and one rule is easier to teach.
+- **G2** (in the line under the console, held at the foot): keep; see N-4 for the one rough edge.
+- **G3** (a quiet Solo marker by the transport): yes, as its own small job; it closes N-2.
+
+### Full suite
+
+`REPORT_BATCH=mixer-returns-recheck python3 tests/run.py`, once, nothing else running: **64 of 64 PASS**, first time, no reruns
+(a1, a2, b3 included). Results in `tests/reports/mixer-returns-recheck/` (untracked, not committed).
+
+### Not checked in this re-check
+
+- A real screen reader, a real phone, real audio hardware, Safari or Firefox (headless Chrome at 44.1 kHz only).
+- The pulse's cost on a machine with a graphics card (expected lower, not measured), and with playback running.
+- Leaks and the first check's other measurements were not repeated, beyond the two live same-sound takes.
+- The first check's Coulds (C-1 to C-9) were not re-examined; they were not in this batch of fixes.
+- The live probes again ran on copies with one line changed so the page state could be read; the suite ran on the real files.
