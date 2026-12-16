@@ -236,3 +236,13 @@ One agent (claude-fable-5-2), no other model or agent. Every result above is an 
 written by the builders is named as the evidence (r1 to r7, b3, a1, b9), which is the builders' test run by me. Probe scripts:
 `tests/reports/mixer-returns/check/` (`probe_same_sound.py`, `probe_live.py`, `probe_data_ui.py`); they need `main` and this build
 unpacked outside the repo.
+
+---
+
+## After the check: M-1 fixed (17 Dec 2026, by the coordinating Claude session, not by the checker)
+
+- **M-1 fixed.** The clause `|| state.mixer.daybreakReturn.solo` is removed from `descriptorAudible`, so a Daybreak Return solo leaves the seven effect returns open, as on `main`. This is a Must regression of something already approved (same sound), fixed at once as the build method allows. Whether Daybreak Return should later follow the new solo rules is still Justin's decision (LOG B4).
+- Test r3 no longer asserts the wrong behaviour.
+- **Self-check, not an independent re-check:** the checker's own `probe_same_sound.py` re-run against `origin/main`: all 12 variants now match, including variant 9 (Daybreak Return soloed in the file: difference 0). Return tests r1–r7: 7 of 7.
+- **Not done since the fix:** a full-suite run (61 passed on the commit before it), and the live-engine probe for the soloed case.
+- S-1 to S-5 and the Coulds are not fixed. They wait for Justin's decisions.

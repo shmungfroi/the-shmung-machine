@@ -9536,7 +9536,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     const d = desc.data;
     if (desc.key === "master") return !d.muted;
     if (d.muted) return false;
-    if (EFFECT_RETURN_FOR[desc.key]) return !(effectReturnSoloActive() || state.mixer.daybreakReturn.solo) || !!d.solo;
+    if (EFFECT_RETURN_FOR[desc.key]) return !effectReturnSoloActive() || !!d.solo;   // a Daybreak Return solo leaves the effect returns open, as before EXP 0.3.42 (independent check M-1)
     if (desc.key === "pad") {
       const localPadAudible = !padSoloActive() || !!d.solo;
       const drum = state.mixer.drumBus;

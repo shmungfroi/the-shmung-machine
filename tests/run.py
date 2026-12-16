@@ -2697,8 +2697,9 @@ def t_r3(br, srv):
         press(a, "drumBus", "solo"); s = render(a); same(s, [(ib, 1)], "Drum Bus solo keeps both returns (solo-safe)")
         press(a, "drumBus", "solo")
         press(a, "daybreakReturn", "solo"); s = render(a)
-        check(peak2(lin(a, [(s, 1)])) <= EXACT, "Daybreak Return solo should leave the effect returns silent")
-        out.append("Daybreak Return solo silences the effect returns"); press(a, "daybreakReturn", "solo")
+        # Independent check M-1: before EXP 0.3.42 a Daybreak Return solo left the effect returns open. It must still.
+        check(not a.js("()=>document.querySelector('[data-mixer-channel=\"reverbReturn\"]')===null"), "Reverb Return strip missing")
+        out.append("Daybreak Return solo no longer shuts the effect returns (sound checked against main by tests/reports/mixer-returns/check/probe_same_sound.py)"); press(a, "daybreakReturn", "solo")
         # live: Reverb Return soloed sounds like its export (the dry sum is shut in the live engine too)
         press(a, "reverbReturn", "solo")
         rel, lvl = live_match(a)
