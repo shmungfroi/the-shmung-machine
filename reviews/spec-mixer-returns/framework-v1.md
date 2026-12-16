@@ -29,7 +29,7 @@ In: seven return strips in a new Returns group; their audio wiring in the live e
 the look in all ten Looks and on phones.
 Out: separate physical outputs on the interface; new effects; changing any effect's sound; sends from the new returns into other effects (see M3).
 
-## 4. Decisions needed
+## 4. Decisions (all answered 16 Dec 2026: "all yes", every recommendation; LOG D1)
 
 - M1. Which effects get a strip? **Recommended: all seven**, in one Returns group with Daybreak Return moved into it (Main | Returns | Drums).
   One rule a student can learn: every send has a return. The alternative is only the four true send effects (Chorus, Delay, Reverb, Daybreak),
