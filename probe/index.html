@@ -179,7 +179,7 @@ class ProbeMeter extends AudioWorkletProcessor {
   constructor() { super(); this.k = 0; this.n = 0; this.peak = []; this.sq = []; this.frames = 0; }
   process(inputs) {
     const inp = inputs[0] || [], n = inp.length;
-    if (n > this.n) this.n = n;
+    if (n !== this.n) { this.n = n; this.peak = []; this.sq = []; this.frames = 0; }
     for (let c = 0; c < n; c++) {
       const d = inp[c]; let p = this.peak[c] || 0, s = this.sq[c] || 0;
       for (let i = 0; i < d.length; i++) { const v = d[i]; const a = v < 0 ? -v : v; if (a > p) p = a; s += v * v; }
@@ -190,7 +190,7 @@ class ProbeMeter extends AudioWorkletProcessor {
       const peak = [], rms = [];
       for (let c = 0; c < this.n; c++) { peak.push(this.peak[c] || 0); rms.push(Math.sqrt((this.sq[c] || 0) / Math.max(1, this.frames))); }
       this.port.postMessage({ n: this.n, peak, rms });
-      this.k = 0; this.n = 0; this.peak = []; this.sq = []; this.frames = 0;
+      this.k = 0; this.peak = []; this.sq = []; this.frames = 0;
     }
     return true;
   }
@@ -232,14 +232,21 @@ function constraintsFor(deviceId, channels) {
    number of channels that really arrive on the audio thread (or null when it can't be counted). */
 function attach(stream, onData) {
   const source = ctx.createMediaStreamSource(stream);
-  if (!workletReady) return { source, node: null, counted: Promise.resolve(null) };
+  if (!workletReady) return { source, node: null, counted: Promise.resolve({ count: null, heard: false, steady: false, noCounter: true }) };
   const node = new AudioWorkletNode(ctx, "probe-meter", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 2, channelCountMode: "max", channelInterpretation: "discrete" });
-  let best = 0, firstAt = 0, done;
-  const counted = new Promise(r => { done = r; });
-  const giveUp = setTimeout(() => done(best || null), 1500);
+  /* A browser can hand the counter a stand-in stereo signal of pure zeros before the device's first audio lands.
+     So a count only stands once a non-zero sample has been heard and the count has then held still for 400 ms.
+     If nothing but zeros ever arrives, the count is reported as a possible stand-in, never as "arrived". */
+  let cur = 0, since = 0, heard = false, done, settled = false;
+  const counted = new Promise(r => { done = v => { if (!settled) { settled = true; r(v); } }; });
+  const giveUp = setTimeout(() => done({ count: cur || null, heard, steady: false }), 3000);
   node.port.onmessage = ev => {
-    const m = ev.data;
-    if (m.n > 0) { if (!firstAt) firstAt = performance.now(); if (m.n > best) best = m.n; if (performance.now() - firstAt > 250) { clearTimeout(giveUp); done(best); } }
+    const m = ev.data, now = performance.now();
+    if (m.n > 0) {
+      if (!heard && m.peak.some(v => v > 0)) { heard = true; since = now; }
+      if (m.n !== cur) { cur = m.n; since = now; }
+      if (heard && now - since >= 400) { clearTimeout(giveUp); done({ count: cur, heard: true, steady: true }); }
+    }
     onData?.(m);
   };
   source.connect(node); node.connect(sink);
@@ -249,6 +256,26 @@ function detach(a, stream) {
   try { a?.source?.disconnect(); } catch (_) {}
   try { a?.node?.disconnect(); if (a?.node) a.node.port.onmessage = null; } catch (_) {}
   try { stream?.getTracks().forEach(t => t.stop()); } catch (_) {}
+}
+
+const withTimeout = (p, ms, fallback) => Promise.race([p, new Promise(r => setTimeout(() => r(fallback), ms))]);
+const resumeEngine = () => ctx ? withTimeout(ctx.resume().catch(() => {}), 1500) : Promise.resolve();
+
+/* A second opinion that does not pass through the audio engine: read one block straight off the track. */
+async function trackChannels(track) {
+  if (typeof window.MediaStreamTrackProcessor !== "function" || !track) return undefined;
+  let copy = null, reader = null;
+  try {
+    copy = track.clone(); reader = new MediaStreamTrackProcessor({ track: copy }).readable.getReader();
+    const first = await withTimeout(reader.read(), 2000, null);
+    const n = first?.value?.numberOfChannels ?? null; try { first?.value?.close(); } catch (_) {}
+    return n;
+  } catch (_) { return null; }
+  finally { try { reader?.cancel(); } catch (_) {} try { copy?.stop(); } catch (_) {} }
+}
+function applyCount(r, c) {
+  if (c.heard) { r.measured = c.count; if (!c.steady) r.unsteady = true; }
+  else { r.measured = null; if (c.noCounter) r.noCounter = true; else r.onlyZeros = c.count; }
 }
 
 /* One request to one device. Never throws: a refusal is a result. */
@@ -263,8 +290,10 @@ async function ask(deviceId, name, channels) {
     r.settings = { channelCount: s.channelCount, sampleRate: s.sampleRate, sampleSize: s.sampleSize, latency: s.latency,
       echoCancellation: s.echoCancellation, noiseSuppression: s.noiseSuppression, autoGainControl: s.autoGainControl, voiceIsolation: s.voiceIsolation };
     try { const c = track?.getCapabilities?.(); if (c) r.capabilities = { channelCount: c.channelCount, sampleRate: c.sampleRate, sampleSize: c.sampleSize, latency: c.latency, echoCancellation: c.echoCancellation, noiseSuppression: c.noiseSuppression, autoGainControl: c.autoGainControl }; } catch (_) {}
-    try { a = attach(stream); r.measured = await a.counted; }
+    const direct = trackChannels(track);
+    try { a = attach(stream); applyCount(r, await a.counted); }
     catch (e) { r.measureError = errText(e); }
+    r.trackChannels = await direct;
   } catch (e) { r.error = errText(e); }
   finally { detach(a, stream); }
   return r;
@@ -278,19 +307,26 @@ async function listDevices() {
 }
 
 const capMax = r => { const c = r?.capabilities?.channelCount; return c && typeof c === "object" ? c.max : (typeof c === "number" ? c : null); };
-const got = r => r ? (r.measured ?? r.settings?.channelCount ?? null) : null;
+const got = r => r ? (r.measured ?? null) : null;
+const best3 = r => r ? Math.max(r.measured || 0, r.trackChannels || 0, r.settings?.channelCount || 0) : 0;
+const plural = n => `${n} ${n === 1 ? "channel" : "channels"}`;
 
 async function sweep() {
-  S.sweep = [];
-  for (let i = 0; i < S.inputs.length; i++) {
-    const dev = S.inputs[i];
-    setStatus(`Looking at input ${i + 1} of ${S.inputs.length}: ${dev.label}`);
+  S.sweep = []; S.skipped = [];
+  const real = S.inputs.filter(d => d.deviceId !== "default" && d.deviceId !== "communications");
+  const todo = real.length ? real : S.inputs;      // "Default" and "Communications" are second names for a device already in the list
+  S.skipped = S.inputs.filter(d => !todo.includes(d)).map(d => d.label);
+  for (let i = 0; i < todo.length; i++) {
+    const dev = todo[i];
+    setStatus(`Looking at input ${i + 1} of ${todo.length}: ${dev.label}`);
     const entry = { label: dev.label, deviceId: dev.deviceId, asks: [] };
     const all = await ask(dev.deviceId, "all", { ideal: ASK_ALL });
     entry.asks.push(all);
-    entry.asks.push(await ask(dev.deviceId, "today", { ideal: 2 }));
-    const max = capMax(all);
-    if (max && got(all) != null && max > got(all)) entry.asks.push(await ask(dev.deviceId, `exactly ${max}`, { exact: max }));
+    if (!all.error) {
+      if (best3(all) > 2) entry.asks.push(await ask(dev.deviceId, "today", { ideal: 2 }));     // with 2 or fewer, today's request would get the same
+      const max = capMax(all);
+      if (max && max > best3(all)) entry.asks.push(await ask(dev.deviceId, `exactly ${max}`, { exact: max }));
+    }
     entry.best = entry.asks.reduce((b, r) => (got(r) || 0) > (got(b) || 0) ? r : b, all);
     S.sweep.push(entry);
     renderFound(); queueReport();
@@ -312,7 +348,7 @@ async function start() {
       return;
     }
     makeContext();                                   // inside the click, so Safari lets it run
-    try { await ctx?.resume(); } catch (_) {}
+    await resumeEngine();
     try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch (_) {}
     setStatus("Waiting for you to allow the microphone…");
     let first;
@@ -328,7 +364,8 @@ async function start() {
     }
     first.getTracks().forEach(t => t.stop());
     await readyWorklet();
-    try { await ctx?.resume(); } catch (_) {}
+    await resumeEngine();
+    if (ctx && ctx.state !== "running") S.errors.push(`The audio engine did not start (state: ${ctx.state}). Channels can't be counted until it does; press Look again.`);
     await listDevices();
     S.engine = readEngine();
     await sweep();
@@ -354,11 +391,13 @@ function renderFound() {
     const li = document.createElement("li"), all = e.asks[0], n = got(all), max = capMax(all);
     const what = document.createElement("span"); what.className = "what"; what.textContent = e.label;
     const gotEl = document.createElement("span"); gotEl.className = "got";
-    gotEl.textContent = all.error ? "could not be opened" : n == null ? "channels not reported" : `${n} ${n === 1 ? "channel" : "channels"} delivered`;
+    gotEl.textContent = all.error ? "could not be opened" : n != null ? `${plural(n)} delivered` : all.onlyZeros ? "no audio arrived" : "not counted";
     const more = document.createElement("span"); more.className = "more";
     const bits = [];
     if (all.error) bits.push(all.error);
     else {
+      if (n == null && all.settings?.channelCount != null) bits.push(`the browser says ${all.settings.channelCount}, unconfirmed`);
+      if (all.trackChannels != null && all.trackChannels !== n) bits.push(`the track itself carries ${all.trackChannels}`);
       if (max && n != null && max > n) { bits.push(`the device offers ${max}`); more.classList.add("short"); }
       else if (max) bits.push(`the device offers ${max}`);
       if (all.settings?.sampleRate) bits.push(`${all.settings.sampleRate} Hz`);
@@ -391,7 +430,7 @@ function stopListening() {
 function saveListen() {
   if (!live) return;
   S.listen = { label: live.label, ask: live.ask, settingsChannels: live.settingsChannels, channels: live.n, seconds: +((Date.now() - live.startedAt) / 1000).toFixed(1),
-    loudest: live.hold.slice(0, live.n), loudestRms: live.holdRms.slice(0, live.n), ended: live.ended || false };
+    heard: live.heard, loudest: live.hold.slice(0, live.n), loudestRms: live.holdRms.slice(0, live.n), ended: live.ended || false };
 }
 
 async function listenTo(deviceId) {
@@ -404,22 +443,23 @@ async function listenTo(deviceId) {
   try { stream = await navigator.mediaDevices.getUserMedia(constraintsFor(deviceId, channels)); }
   catch (e) { $("listenLine").textContent = `This input could not be opened (${errText(e)}).`; S.errors.push(`Listen: ${errText(e)}`); buildRows(0); queueReport(); return; }
   const track = stream.getAudioTracks()[0], label = track?.label || entry?.label || "Audio input";
-  const me = { stream, deviceId, label, ask: exact ? best.ask : "all", settingsChannels: track?.getSettings?.().channelCount ?? null, n: 0, hold: [], holdRms: [], last: [], startedAt: Date.now(), attached: null };
+  const me = { stream, deviceId, label, ask: exact ? best.ask : "all", settingsChannels: track?.getSettings?.().channelCount ?? null, n: 0, heard: false, hold: [], holdRms: [], last: [], startedAt: Date.now(), attached: null };
   live = me;
   track?.addEventListener("ended", () => { me.ended = true; logEvent(`The input "${label}" stopped on its own (the browser reported it ended).`); if (live === me) { $("listenLine").textContent = `${label} has stopped. The interface may have disconnected. Press Look again when it is back.`; } });
   track?.addEventListener("mute", () => logEvent(`The input "${label}" was muted by the browser or system.`));
   track?.addEventListener("unmute", () => logEvent(`The input "${label}" was unmuted.`));
   try {
-    try { await ctx.resume(); } catch (_) {}
+    await resumeEngine();
     me.attached = attach(stream, m => {
       if (live !== me || !m.n) return;
-      if (m.n !== me.n) { me.n = m.n; buildRows(m.n); describeListen(); }
+      const any = m.peak.some(v => v > 0);
+      if (m.n !== me.n || (any && !me.heard)) { const grew = m.n !== me.n; me.n = m.n; if (any) me.heard = true; if (grew) { me.hold = []; me.holdRms = []; buildRows(m.n); } describeListen(); }
       for (let c = 0; c < m.n; c++) { if (!(me.hold[c] >= m.peak[c])) me.hold[c] = m.peak[c]; if (!(me.holdRms[c] >= m.rms[c])) me.holdRms[c] = m.rms[c]; }
       me.last = m.peak;
     });
-    const n = await me.attached.counted;
+    const c = await me.attached.counted;
     if (live !== me) return;
-    if (n == null) {
+    if (c.noCounter || (c.count == null)) {
       me.n = 0; buildRows(0);
       $("listenLine").textContent = `${label}: this browser can't show live levels on this page.`;
       $("listenNote").textContent = me.settingsChannels != null ? `The browser says it is delivering ${me.settingsChannels} ${me.settingsChannels === 1 ? "channel" : "channels"}.` : "";
@@ -433,7 +473,12 @@ async function listenTo(deviceId) {
 function describeListen() {
   if (!live) return;
   const entry = S.sweep.find(e => e.deviceId === live.deviceId), max = capMax(entry?.asks[0]);
-  $("listenLine").textContent = `${live.label} · ${live.n} ${live.n === 1 ? "channel" : "channels"} delivered`;
+  if (!live.heard) {
+    $("listenLine").textContent = `${live.label} · no audio has arrived yet`;
+    $("listenNote").textContent = `The ${plural(live.n)} shown may be a stand-in from the browser, not the device. If this doesn't change in a few seconds, press Look again.`;
+    return;
+  }
+  $("listenLine").textContent = `${live.label} · ${plural(live.n)} delivered`;
   $("listenNote").textContent = max && max > live.n
     ? `The device offers ${max} channels but this browser is passing on ${live.n}. An input above channel ${live.n} can't be reached from this browser as things stand.`
     : live.n <= 2 ? "If your microphone's input isn't one of these, this browser isn't passing that input on." : "";
@@ -537,7 +582,10 @@ function askLines(r) {
   const title = r.ask === "all" ? "Asked for every channel" : r.ask === "today" ? "Asked the way the Shmung Machine asks today (2 channels)" : `Asked for ${r.ask} channels`;
   if (r.error) return [`   ${title}: refused. ${r.error}`];
   const s = r.settings || {}, out = [];
-  out.push(`   ${title}: ${r.measured != null ? `${r.measured} ${r.measured === 1 ? "channel" : "channels"} arrived` : "arriving channels could not be counted"}${r.measureError ? ` (${r.measureError})` : ""} · browser says ${val(s.channelCount)}`);
+  const counted = r.measured != null ? `${plural(r.measured)} arrived${r.unsteady ? " (the count was still changing)" : ""}`
+    : r.onlyZeros ? `no audio arrived (${plural(r.onlyZeros)} of pure digital silence, which may be the browser's stand-in and is not counted)`
+    : `arriving channels could not be counted${r.measureError ? ` (${r.measureError})` : r.noCounter ? " (no audio-thread counter in this browser)" : ""}`;
+  out.push(`   ${title}: ${counted} · browser says ${val(s.channelCount)} · read straight from the track: ${r.trackChannels === undefined ? "not possible in this browser" : val(r.trackChannels)}`);
   if (r.ask === "all") {
     out.push(`      sample rate ${val(s.sampleRate, " Hz")} · sample size ${val(s.sampleSize, " bit")} · input latency ${s.latency != null ? (s.latency * 1000).toFixed(1) + " ms" : "not reported"}`);
     out.push(`      echo cancellation ${onOff(s.echoCancellation)} · noise suppression ${onOff(s.noiseSuppression)} · auto gain ${onOff(s.autoGainControl)}${s.voiceIsolation !== undefined ? ` · voice isolation ${onOff(s.voiceIsolation)}` : ""}`);
@@ -556,7 +604,7 @@ function buildReport() {
   L.push(`Page: ${e.page}`);
   L.push(`Browser string: ${e.userAgent}`);
   L.push(`System: ${e.platform || "not reported"}${e.cores ? ` · ${e.cores} processor threads` : ""}`);
-  if (S.note) L.push(`Note from Justin: ${S.note}`);
+  if (S.note) L.push(`Note: ${S.note}`);
   L.push("");
   L.push("What this browser offers a web page");
   L.push(`   secure page ${yn(e.secure)} · isolated page ${yn(e.isolated)} · microphone ${yn(e.getUserMedia)} · device list ${yn(e.enumerateDevices)} · audio-thread processing ${yn(e.audioWorklet)}`);
@@ -569,6 +617,7 @@ function buildReport() {
   L.push(`Inputs (${S.sweep.length})`);
   if (!S.sweep.length) L.push("   none looked at");
   S.sweep.forEach((d, i) => { L.push(`${i + 1}. ${d.label}`); d.asks.forEach(r => L.push(...askLines(r))); });
+  if (S.skipped?.length) L.push(`   not opened separately (the browser's second name for a device above): ${S.skipped.join("; ")}`);
   L.push("");
   L.push(`Outputs (${S.outputs.length})`);
   if (!S.outputs.length) L.push(S.sweep.length ? "   this browser lists no outputs for web pages" : "   none listed");
@@ -578,7 +627,7 @@ function buildReport() {
   if (!S.listen) L.push("   not run");
   else {
     const l = S.listen;
-    L.push(`   ${l.label} · ${l.channels || "no"} ${l.channels === 1 ? "channel" : "channels"} arriving · browser says ${val(l.settingsChannels)} · listened for ${l.seconds} s${l.ended ? " · the input stopped on its own" : ""}`);
+    L.push(`   ${l.label} · ${l.channels || "no"} ${l.channels === 1 ? "channel" : "channels"} arriving · browser says ${val(l.settingsChannels)} · listened for ${l.seconds} s${l.heard ? "" : " · every sample was exactly zero, so this count may be a stand-in and not the device"}${l.ended ? " · the input stopped on its own" : ""}`);
     for (let c = 0; c < l.channels; c++) L.push(`   channel ${c + 1}: loudest peak ${dbText(l.loudest[c] || 0)} · loudest average ${dbText(l.loudestRms[c] || 0)}`);
     if (l.channels) { let top = 0; for (let c = 1; c < l.channels; c++) if ((l.loudest[c] || 0) > (l.loudest[top] || 0)) top = c; L.push((l.loudest[top] || 0) > 0 ? `   loudest channel: ${top + 1}` : "   every channel stayed silent"); }
   }

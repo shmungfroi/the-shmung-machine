@@ -36,14 +36,25 @@ FAKE = r"""
   }
   const realSource = AudioContext.prototype.createMediaStreamSource;
   AudioContext.prototype.createMediaStreamSource = function (stream) {
-    if (!stream.__n) return realSource.call(this, stream);
+    if (!stream.__n || cfg.dead) return realSource.call(this, stream);      // dead: a stream that never delivers a sample
+    if (cfg.lateMs) {       // the device's first audio lands late: a silent stereo stand-in first, then the real channels
+      const out = this.createGain(); out.channelCountMode = "max"; out.channelInterpretation = "discrete";
+      const stand = this.createChannelMerger(2), z = this.createConstantSource(); z.offset.value = 0; z.connect(stand, 0, 0); z.start(); stand.connect(out);
+      const real = this.createChannelMerger(stream.__n), o = this.createOscillator(), g = this.createGain(); g.gain.value = 0.25; o.connect(g); g.connect(real, 0, cfg.tone - 1); o.start();
+      setTimeout(() => { stand.disconnect(); real.connect(out); }, cfg.lateMs);
+      return out;
+    }
     const merger = this.createChannelMerger(stream.__n);
-    const idle = this.createConstantSource(); idle.offset.value = 0; idle.connect(merger, 0, 0); idle.start();   // an interface always delivers its channels, even silent ones
+    // a real preamp is never perfectly silent: every channel carries a noise floor around -100 dB (floor: false gives digital silence)
+    const idle = this.createConstantSource(); idle.offset.value = cfg.floor === false ? 0 : 0.00001; idle.start();
+    for (let c = 0; c < (cfg.floor === false ? 1 : stream.__n); c++) idle.connect(merger, 0, c);
     if (cfg.tone && cfg.tone <= stream.__n) { const o = this.createOscillator(), g = this.createGain(); g.gain.value = 0.25; o.frequency.value = 330; o.connect(g); g.connect(merger, 0, cfg.tone - 1); o.start(); }
     return merger;
   };
   const err = (name, constraint) => { const e = new DOMException("fake", name); if (constraint) e.constraint = constraint; return e; };
   window.__fakeCalls = []; window.__fakeTracks = [];
+  if (cfg.trackSays) window.MediaStreamTrackProcessor = function () { this.readable = { getReader: () => ({ read: async () => ({ value: { numberOfChannels: cfg.trackSays, close() {} } }), cancel() {} }) }; };
+  else window.MediaStreamTrackProcessor = undefined;
   navigator.mediaDevices.getUserMedia = async c => {
     const cc = c && c.audio && c.audio.channelCount; window.__fakeCalls.push(JSON.parse(JSON.stringify(c)));
     if (cfg.refuse) throw err(cfg.refuse);
@@ -58,6 +69,7 @@ FAKE = r"""
     return stream;
   };
   navigator.mediaDevices.enumerateDevices = async () => [
+    ...(cfg.defaultDouble ? [{ kind: "audioinput", deviceId: "default", label: "Default - Apollo Twin X (fake)", groupId: "g1" }] : []),
     { kind: "audioinput", deviceId: "apollo", label: cfg.label || "Apollo Twin X (fake)", groupId: "g1" },
     { kind: "audiooutput", deviceId: "apollo-out", label: "Apollo Twin X out (fake)", groupId: "g1" },
     { kind: "audiooutput", deviceId: "spk", label: "MacBook Pro Speakers (fake)", groupId: "g2" }
@@ -77,7 +89,10 @@ FAKE = r"""
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
     def end_headers(self):
-        self.send_header("Cache-Control", "no-cache"); super().end_headers()
+        self.send_header("Cache-Control", "no-cache")
+        # the same isolation headers the live site sends (netlify.toml)
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin"); self.send_header("Cross-Origin-Embedder-Policy", "require-corp"); self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        super().end_headers()
 
 
 class Server:
@@ -148,8 +163,9 @@ def p2(br, srv):
         p.start(); p.clean(); r = p.report()
         check(re.search(r"Inputs \([1-9]", r), "no inputs in the report")
         check(re.search(r"Asked for every channel: \d+ channels? arrived", r), "arriving channels were not counted")
-        check("Asked the way the Shmung Machine asks today" in r, "today's request missing from the report")
         check("channel counter: audio thread" in r, "audio-thread counter not used")
+        check("isolated page yes" in r, "the test server should send the live site's isolation headers")
+        check(re.search(r"read straight from the track: \d", r), "Chrome should also read the count straight from the track")
         check(p.js("document.getElementById('report').value.length") > 400, "report box is empty")
         rows = p.js("document.querySelectorAll('#chans .ch').length"); check(rows >= 1, "no channel meters")
         return f"Chrome's own fake microphone: devices listed, {rows} channel(s) counted on the audio thread, report written"
@@ -166,9 +182,9 @@ def p3(br, srv):
         l = p.js("window.__probe.state.listen")
         check(l["channels"] == 8, f"listening on {l['channels']} channels, expected 8")
         loud = l["loudest"]; check(loud[3] > 0.1, f"channel 4 tone not seen: {loud}")
-        check(all(v == 0 for i, v in enumerate(loud) if i != 3), f"tone leaked into another channel: {loud}")
+        check(all(0 < v < 0.0001 for i, v in enumerate(loud) if i != 3), f"tone leaked into another channel, or the noise floor was lost: {loud}")
         check("loudest channel: 4" in r, "report does not name channel 4")
-        check(sum("silent" in ln for ln in r.splitlines() if ln.strip().startswith("channel ")) == 7, "seven channels should read silent")
+        check(sum("loudest peak -100.0 dB" in ln for ln in r.splitlines() if ln.strip().startswith("channel ")) == 7, "seven channels should read as a quiet live floor near -100 dB")
         top = p.js("[...document.querySelectorAll('#chans .ch')].map(e=>e.classList.contains('top'))")
         check(top == [False, False, False, True, False, False, False, False], f"wrong meter highlighted: {top}")
         asks = p.js("window.__fakeCalls.map(c=>c.audio)")
@@ -190,7 +206,7 @@ def p4(br, srv):
         check("offers 18" in note and "passing on 2" in note, f"plain warning missing: {note!r}")
         found = p.js("document.querySelector('#found .more').textContent")
         check("the device offers 18" in found and "echoCancellation" in found, f"found line incomplete: {found!r}")
-        check("every channel stayed silent" in r, "channels 1-2 should be silent when the tone is on 4")
+        check("Asked the way the Shmung Machine asks today" not in r, "with 2 or fewer channels today's request need not be repeated")
         return "2-of-18 fake: says 2 arrive, the device offers 18, the exact-18 request was refused, processing still on, and warns plainly on the page"
     finally: p.close()
 
@@ -253,7 +269,7 @@ def p9(br, srv):
         p.page.click("#copyBtn"); p.page.wait_for_timeout(300)
         check("Copied" in p.js("document.getElementById('copyStatus').textContent"), "no copy confirmation")
         clip = p.js("navigator.clipboard.readText()")
-        check(clip.startswith("Shmung Machine · Audio probe 1") and "Note from Justin: C414 on input 4" in clip, "clipboard does not hold the report with the note")
+        check(clip.startswith("Shmung Machine · Audio probe 1") and "Note: C414 on input 4" in clip, "clipboard does not hold the report with the note")
         check(json.loads(clip.split("Detail for Claude\n", 1)[1])["inputs"][0]["asks"][0]["measured"] == 8, "detail block is not valid or lacks the count")
         with p.page.expect_download() as d: p.page.click("#saveBtn")
         name = d.value.suggested_filename
@@ -288,6 +304,66 @@ def p11(br, srv):
         livecount = p.js("window.__fakeTracks.filter(t=>t.readyState==='live').length")
         check(livecount == 1, f"{livecount} inputs left open; only the one being listened to should be")
         return "Look again re-runs cleanly; the only path to the speakers is at zero volume; earlier inputs are closed"
+    finally: p.close()
+
+
+@test("p13.stream_that_never_delivers")
+def p13(br, srv):
+    p = Probe(br, srv.url, fake={"delivers": 18, "offers": 18, "dead": True})
+    try:
+        p.page.click("#startBtn"); p.page.wait_for_selector("#againBtn:not([hidden]):not([disabled])", timeout=40000); p.page.wait_for_timeout(600); p.clean(); r = p.report()
+        check("channels arrived" not in r and "channel arrived" not in r, "a stream with no audio must never be reported as channels arrived:\n" + r[r.find("Inputs"):][:500])
+        check("Asked for every channel: no audio arrived" in r, "should say no audio arrived")
+        found = p.js("document.querySelector('#found .got').textContent + ' / ' + document.querySelector('#found .more').textContent")
+        check("delivered" not in found and "no audio arrived" in found and "the browser says 18, unconfirmed" in found, f"page line: {found!r}")
+        line = p.js("document.getElementById('listenLine').textContent"); check("delivered" not in line, f"listen line claims delivery: {line!r}")
+        check("may be a stand-in" in r, "listening section should flag the stand-in")
+        return "a stream that never delivers: nowhere called 'arrived' or 'delivered'; says no audio arrived and that the browser's 18 is unconfirmed"
+    finally: p.close()
+
+
+@test("p14.first_audio_lands_late")
+def p14(br, srv):
+    p = Probe(br, srv.url, fake={"delivers": 8, "offers": 8, "tone": 4, "lateMs": 900})
+    try:
+        p.start(); p.page.wait_for_timeout(1500); p.clean(); r = p.report()
+        check("Asked for every channel: 8 channels arrived" in r, "late audio: the early stereo stand-in was counted instead of the real 8:\n" + r[r.find("Inputs"):][:400])
+        l = p.js("window.__probe.state.listen"); check(l["channels"] == 8 and l["heard"] and l["loudest"][3] > 0.1, f"listening did not follow the real channels: {l}")
+        check(p.js("document.querySelectorAll('#chans .ch').length") == 8, "meters should grow to 8")
+        return "audio that lands 0.9 s late behind a silent stereo stand-in: still counted as 8, meters follow"
+    finally: p.close()
+
+
+@test("p15.mono_input_is_one_channel")
+def p15(br, srv):
+    p = Probe(br, srv.url, fake={"delivers": 1, "offers": 1, "tone": 1})
+    try:
+        p.start(); p.clean(); r = p.report()
+        check("Asked for every channel: 1 channel arrived" in r, "a 1-channel input must not be counted as 2")
+        return "1-channel input reported as 1"
+    finally: p.close()
+
+
+@test("p16.track_disagrees_with_the_engine")
+def p16(br, srv):
+    p = Probe(br, srv.url, fake={"delivers": 2, "offers": 18, "tone": 1, "trackSays": 18})
+    try:
+        p.start(); p.clean(); r = p.report()
+        check("2 channels arrived · browser says 2 · read straight from the track: 18" in r, "the track's own count is not reported beside the engine's:\n" + r[r.find("Inputs"):][:400])
+        check("the track itself carries 18" in p.js("document.querySelector('#found .more').textContent"), "page should show the disagreement")
+        check("Asked the way the Shmung Machine asks today" in r, "with more than 2 on the track, today's request should be tried too")
+        return "when the track carries 18 but the engine receives 2, both numbers are reported side by side"
+    finally: p.close()
+
+
+@test("p17.default_double_not_opened")
+def p17(br, srv):
+    p = Probe(br, srv.url, fake={"delivers": 2, "offers": 2, "tone": 1, "defaultDouble": True})
+    try:
+        p.start(); p.clean(); r = p.report()
+        check(p.js("window.__probe.state.sweep.length") == 1 and "not opened separately" in r and "Default - Apollo" in r, "the Default double should be listed but not opened")
+        n = p.js("window.__fakeCalls.length"); check(n <= 3, f"too many opens of the interface: {n}")
+        return f"the browser's 'Default' double is named but not opened; the interface was opened {n} times in all"
     finally: p.close()
 
 
