@@ -26,3 +26,12 @@ sine input (headless Chrome). Nothing in the app was changed.
 | R3 | Soft edges on Clear echoes, Freeze/Hold resume and Auto Filter type change | Could |
 | R4 | Recorder: round and dither the 16-bit conversion | Could |
 | R5 | Compensate the echo loop's ~7 ms per-repeat latency (side finding) | Should (separate decision) |
+
+
+---
+
+**Note added 16 Dec 2026 (after R015 and the real recordings):** see `R015-FINDINGS.md`. The real WAVs confirm the
+stutter-loop-seam mechanism at every cited time, but also show it inside the owner's own musical reference (2228) and only
+at extreme settings, so "unintended" is not established. The verdicts above are kept as written; their **Must** priorities
+for R1/R2 are superseded by a QUERY pending Justin's blind A/B test (R015 AUDIO-01, AUDIO-06). F1's buffer-end cause was not
+found in the real files; troubleshoot_3's dense events have another, unresolved cause.

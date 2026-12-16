@@ -257,3 +257,12 @@ To decide by ear: R2 versus R2b at Collapse; whether any of the old "tick" was p
 4. Whether pads, synth or the sequencer were playing at the same time.
 5. Most useful single test: do the clicks happen with Character at **Total Dawn**? If yes, the cause is
    elsewhere (most likely an input dropout going round the echoes) and this diagnosis would need reopening.
+
+
+---
+
+**Note added 16 Dec 2026 (after R015 and the real recordings):** see `R015-FINDINGS.md`. Confirmed on the real WAVs: the
+cited periods are stutter-loop seams (identical seam shape, constant step, timing exact to half a sample). Weakened: the plain-
+language claim that they are unintended clicks; they also occur in the owner's musical reference and only at extreme settings,
+so whether to treat them is Justin's ear decision (blind test), and R1/R2 are no longer Must. Not supported in the real files:
+the secondary buffer-end cause. Caution: the detector also counts natural voice transients on real recordings.
