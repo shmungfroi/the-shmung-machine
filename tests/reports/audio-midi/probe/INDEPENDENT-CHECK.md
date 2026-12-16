@@ -95,3 +95,58 @@ Australian English throughout (`lang="en-AU"`, no American spellings in visible 
 - The design checker (S13) and whether `probe/shmungfroi-1.0.css` is an unchanged copy.
 - The root `index.html`, so not what the app's "today" request really is (F11).
 - A web search to confirm Chrome's stereo fold for real devices (F2) was inconclusive; treat F2 as a risk to design around, not an established fact.
+
+---
+
+## Re-check of fixes (7a3b60c)
+
+16 Dec 2026. Independent re-check of the fixes only (`git diff d4f12b0 7a3b60c -- probe/index.html tests/probe_test.py`), by the same checking agent. Report only; nothing fixed or committed.
+
+**New verdict: READY WITH SHOULDS.** The Must (F1) is fixed. No remaining route to a silently wrong "arrived" number was found. Two Shoulds remain, both about the case where Chrome's audio engine gets 2 channels while the track carries more (R1, R2).
+
+### Test run
+
+`python3 tests/probe_test.py` → **17/17 passed** (Chrome 158.0.8127.107, headless, fake devices, now served with the live COOP/COEP/CORP headers). RESULTS.md restored afterwards.
+
+### My own streams against the new code (same script as before, real Chrome, no fake source patch)
+
+| Stream | Report now prints | Page now says |
+|---|---|---|
+| Never delivers a sample, browser claims 18 | `Asked for every channel: no audio arrived (2 channels of pure digital silence, which may be the browser's stand-in and is not counted) · browser says 18 · read straight from the track: not reported`. Listening: `2 channels arriving · browser says 18 · … every sample was exactly zero, so this count may be a stand-in and not the device` | "no audio arrived · the browser says 18, unconfirmed"; Listen: "no audio has arrived yet" |
+| 1 channel, with signal | `Asked for every channel: 2 channels arrived · browser says 1 · read straight from the track: 1`. Listening shows the same level on channels 1 and 2 | "2 channels delivered · the track itself carries 1" |
+| 8 channels, with signal | `2 channels arrived · browser says 8 · read straight from the track: 8` | "2 channels delivered · the track itself carries 8"; Listen note: "If your microphone's input isn't one of these, this browser isn't passing that input on." |
+| Counter blocked | `arriving channels could not be counted (no audio-thread counter in this browser) · browser says 2 · read straight from the track: not possible in this browser` | "not counted · the browser says 2, unconfirmed" |
+
+### By finding
+
+| id | Result | Evidence |
+|---|---|---|
+| F1 | **Fixed** | `attach()` now needs a non-zero sample and then 400 ms of unchanged count; the worklet reports the latest count, not the largest; 3 s limit gives "no audio arrived" or "(the count was still changing)". Never-delivering stream no longer called arrived or delivered anywhere (table above; p13 uses the real source node, so it is a genuine test). p14 passes |
+| F2 | **Partly** | The third number is there and works with Chrome's real track reader (table above: 1 and 8 read correctly; p2). What it does not yet do is in R1 and R2 |
+| F3 | **Fixed** | `got()` is the counted number only; page says "not counted" / "no audio arrived" with "the browser says N, unconfirmed" |
+| F4 | **Fixed** | `resumeEngine()` gives up after 1.5 s at all three places; an engine that isn't running is written under Problems. Not exercised by a test, and not run on an iPhone |
+| F5 | **Fixed** | `Note:` (report line and test). The checklist line about device names was not looked at (docs are outside this re-check) |
+| F6 | **Fixed for Chrome** | Test server sends the three live headers; p2 asserts `isolated page yes` and the audio-thread counter, so the blob-address counter is proven under those headers in Chrome. Firefox and Safari still unrun |
+| F7 | **Fixed** | Doubles named, not opened (p17: 3 opens). No pause was added between requests; with the new 400 ms rule that no longer risks a wrong count |
+
+### Is the new rule sound?
+
+Yes, as far as I can test and reason. A non-zero sample shows real audio is flowing; the stand-in I could produce in Chrome is exact zeros (peak 0 on both channels for the whole run), so it cannot set "heard". The count must then hold for 400 ms from whichever came later, the first non-zero sample or the last change of count. Remaining edges, none silent:
+
+- A device that truly sends only digital zeros (a muted or virtual input, or the Mac withholding the microphone from the browser) is reported as "no audio arrived … not counted", with the browser's claim and the track's number beside it. Honest.
+- "Heard" is one non-zero sample on any channel, latched for the life of the connection. If a browser changed the channel count more than 400 ms after real audio began, the sweep line would keep the earlier count. I know of no browser that does this on its own; the Listen section follows changes live and resets its peaks, so it would show the new count. Could.
+- Whether Safari's stand-in is also exact zeros is from memory, not tested.
+
+### New findings
+
+| id | Finding, with evidence | Priority | Suggested change |
+|---|---|---|---|
+| R1 | **When the engine gets 2 and the track carries more, the page still leads with "2 channels delivered" and the Listen note says "this browser isn't passing that input on".** Shown with the real 8-channel stream above. In that case the browser is passing the input on; it just isn't reaching these meters. The report itself has all three numbers, so the engineer is not misled, but the reader of the page is told the wrong conclusion. Same for 1 channel: "2 channels delivered" with the one signal doubled on both meters. | Should | When the track's count differs from the engine's, say so in the headline and the note: "The audio engine receives 2; the track carries 8. Channels above 2 exist but can't be shown on these meters." For the doubled case: "the track carries 1; the browser has copied it to both channels." |
+| R2 | **In that same case the probe cannot answer its main question.** If Chrome folds the Apollo to 2 on the engine route, the report will say the track carries 18 but not which of the 18 has the microphone, and a second round with the rig would be needed. | Should | When the track carries more channels than the engine receives, read a second or two of blocks from the track reader and report loudest peak per channel from there ("levels read straight from the track"). |
+| R3 | p15's name overclaims. It passes because the fake replaces the source node; a real 1-channel stream in Chrome reads as 2 (table above). It proves the counter, not the browser. | Could | Rename to say "counter reports 1 when given 1", or assert the real behaviour and the track's 1 beside it. |
+| R4 | Wording: with the counter unavailable, the Listening report line says "no channels arriving … every sample was exactly zero, so this count may be a stand-in", though nothing was sampled. And the track number prints "not reported" when no block came within 2 s, which reads like a missing field. | Could | "not counted (no audio-thread counter)" for the first; "no block arrived in 2 s" for the second. |
+| R5 | Today's 2-channel request is now skipped when 2 or fewer were seen, so the report has no "today" line in that case and does not say why. Spec row S5 should match what the page now does. | Could | One report line ("today's request not repeated: 2 or fewer channels seen") and the same in the spec. |
+
+### Not checked in this re-check
+
+The whole page again (by instruction), the four new screenshots, the spec and checklist text, the uncommitted changes to REVIEWS.md, LOG.md and framework-v1.md in the working tree, Firefox, Safari, iPhone, real hardware. The earlier Could findings (F8–F11) were not re-examined.

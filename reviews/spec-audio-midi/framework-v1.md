@@ -1,7 +1,8 @@
 # Audio & MIDI integration — framework v1 (Release A: audit and plan)
 
 16 Dec 2026. Written from the commission brief (COMMISSION-BRIEF.md, as pasted by Justin). Audit of `main` at b678bf7 (EXP 0.3.41.1 Bar tidy).
-Nothing built. No app file changed. Waiting for Justin's answers to A1–A7.
+Nothing built at the time of writing. **Update, 16 Dec 2026 (later the same day):** Justin answered A1–A7, all yes with every recommendation (LOG D1),
+and Release A1, the probe, is built as a separate test page (release-a1-probe.md). No app file changed.
 
 Who did what: one Claude session (claude-fable-5-2) read the code and the public documentation. No subagents, no test run, no hardware.
 Every code finding below is a **self-check by reading**; nothing here has been tested on an Apollo, an iPhone, Safari or Firefox.
@@ -69,7 +70,7 @@ UI: one **Audio & MIDI** panel opened from the existing Input bar and MIDI butto
 
 | Release | What | Size |
 |---|---|---|
-| A1 | **Probe**: a "Copy audio report" button in the Input bar's fold (or a separate test page, see A2) that lists what this browser actually grants on this machine. Justin runs it in Chrome, Firefox and Safari with the Apollo and pastes the three reports. Decides everything in B. | S |
+| A1 | **Probe** (BUILT 16 Dec, as a separate test page at `probe/`, see release-a1-probe.md): lists what this browser actually grants on this machine. Justin runs it in Chrome, Firefox and Safari with the Apollo and pastes the three reports. Decides everything in B. | S |
 | B | Ask for all channels; show granted settings; per-channel meters; track-ended recovery and device restore; Apollo Input 4 by whichever route A1 proves | M |
 | C | Record-dry switch, stereo pair, 24-bit and 32-bit float WAV, no 10-minute cap with memory guard, tails kept, file naming; WAV for pad/sampler recording; output device choice where the browser has it | L |
 | D | MIDI devices, channels, activity, panic, stuck-note guard, saved assignments | M |
@@ -88,7 +89,7 @@ Each release: framework → approval → build on `audio-midi` → suite → one
 - This commission overlaps the paused latency meter (branch `latency-meter`) and low-latency engine step 5 (live input) and step 3 (MIDI fast path). Order needs Justin's call (A6).
 - The brief's "merge or deploy only with approval" matches rule 1; nothing changes there.
 
-## 8. Decisions needed
+## 8. Decisions (all answered 16 Dec 2026: "all yes, go with every recommendation")
 
 - A1. Run Release A1 (the probe) first, before any other build? Recommended: yes.
 - A2. Probe as a button inside the live app's Input bar fold, or as a separate small test page on the side branch's preview link that never touches the live app? Recommended: separate test page (fastest, zero risk to students).

@@ -31,6 +31,12 @@ FAKE = r"""
   // and meters read them exactly as they would read a real interface's.
   function rig(n) {
     src = src || new AudioContext();
+    if (cfg.realStream) {      // a genuine page-made multichannel stream, left to Chrome's own hand-over (no stand-in source)
+      const merger = src.createChannelMerger(n), dest = new MediaStreamAudioDestinationNode(src, { channelCount: n, channelCountMode: "explicit", channelInterpretation: "discrete" });
+      const o = src.createOscillator(), g = src.createGain(); g.gain.value = 0.25; o.connect(g); g.connect(merger, 0, cfg.tone - 1); o.start();
+      const fl = src.createConstantSource(); fl.offset.value = 0.00001; fl.start(); for (let c = 0; c < n; c++) fl.connect(merger, 0, c);
+      merger.connect(dest); src.resume(); return dest.stream;
+    }
     const dest = src.createMediaStreamDestination(); src.resume();
     dest.stream.__n = n; return dest.stream;
   }
@@ -53,8 +59,12 @@ FAKE = r"""
   };
   const err = (name, constraint) => { const e = new DOMException("fake", name); if (constraint) e.constraint = constraint; return e; };
   window.__fakeCalls = []; window.__fakeTracks = [];
-  if (cfg.trackSays) window.MediaStreamTrackProcessor = function () { this.readable = { getReader: () => ({ read: async () => ({ value: { numberOfChannels: cfg.trackSays, close() {} } }), cancel() {} }) }; };
-  else window.MediaStreamTrackProcessor = undefined;
+  if (cfg.trackSays) window.MediaStreamTrackProcessor = function () {      // a track reader that carries cfg.trackSays channels, tone on cfg.trackTone
+    const frame = () => ({ numberOfChannels: cfg.trackSays, numberOfFrames: 480, format: "f32-planar", close() {},
+      copyTo(dest, o) { dest.fill(o.planeIndex === (cfg.trackTone || 1) - 1 ? 0.25 : 0.00001); } });
+    this.readable = { getReader: () => ({ read: () => new Promise(r => setTimeout(() => r({ value: frame(), done: false }), 10)), cancel() {} }) };
+  };
+  else if (!cfg.realStream) window.MediaStreamTrackProcessor = undefined;
   navigator.mediaDevices.getUserMedia = async c => {
     const cc = c && c.audio && c.audio.channelCount; window.__fakeCalls.push(JSON.parse(JSON.stringify(c)));
     if (cfg.refuse) throw err(cfg.refuse);
@@ -183,8 +193,8 @@ def p3(br, srv):
         check(l["channels"] == 8, f"listening on {l['channels']} channels, expected 8")
         loud = l["loudest"]; check(loud[3] > 0.1, f"channel 4 tone not seen: {loud}")
         check(all(0 < v < 0.0001 for i, v in enumerate(loud) if i != 3), f"tone leaked into another channel, or the noise floor was lost: {loud}")
-        check("loudest channel: 4" in r, "report does not name channel 4")
-        check(sum("loudest peak -100.0 dB" in ln for ln in r.splitlines() if ln.strip().startswith("channel ")) == 7, "seven channels should read as a quiet live floor near -100 dB")
+        check("loudest engine channel: 4" in r, "report does not name channel 4")
+        check(sum("loudest peak -100.0 dB" in ln for ln in r.splitlines() if ln.strip().startswith("engine channel ")) == 7, "seven channels should read as a quiet live floor near -100 dB")
         top = p.js("[...document.querySelectorAll('#chans .ch')].map(e=>e.classList.contains('top'))")
         check(top == [False, False, False, True, False, False, False, False], f"wrong meter highlighted: {top}")
         asks = p.js("window.__fakeCalls.map(c=>c.audio)")
@@ -206,7 +216,8 @@ def p4(br, srv):
         check("offers 18" in note and "passing on 2" in note, f"plain warning missing: {note!r}")
         found = p.js("document.querySelector('#found .more').textContent")
         check("the device offers 18" in found and "echoCancellation" in found, f"found line incomplete: {found!r}")
-        check("Asked the way the Shmung Machine asks today" not in r, "with 2 or fewer channels today's request need not be repeated")
+        check("Asked the way the Shmung Machine asks today" not in r and "Today's 2-channel request not repeated" in r, "with 2 or fewer channels today's request is not repeated, and the report says so")
+        check("every engine channel stayed silent" not in r and "engine channel 1: loudest peak -100.0 dB" in r, "channels 1-2 should show a quiet live floor")
         return "2-of-18 fake: says 2 arrive, the device offers 18, the exact-18 request was refused, processing still on, and warns plainly on the page"
     finally: p.close()
 
@@ -334,13 +345,13 @@ def p14(br, srv):
     finally: p.close()
 
 
-@test("p15.mono_input_is_one_channel")
+@test("p15.counter_reports_one_when_given_one")
 def p15(br, srv):
     p = Probe(br, srv.url, fake={"delivers": 1, "offers": 1, "tone": 1})
     try:
         p.start(); p.clean(); r = p.report()
         check("Asked for every channel: 1 channel arrived" in r, "a 1-channel input must not be counted as 2")
-        return "1-channel input reported as 1"
+        return "the counter reports 1 when the engine is handed 1 (a real 1-channel stream in Chrome is copied to 2: see p19 for the real hand-over)"
     finally: p.close()
 
 
@@ -350,9 +361,41 @@ def p16(br, srv):
     try:
         p.start(); p.clean(); r = p.report()
         check("2 channels arrived · browser says 2 · read straight from the track: 18" in r, "the track's own count is not reported beside the engine's:\n" + r[r.find("Inputs"):][:400])
-        check("the track itself carries 18" in p.js("document.querySelector('#found .more').textContent"), "page should show the disagreement")
+        check("track carries 18; engine receives 2" in p.js("document.querySelector('#found .got').textContent"), "page headline should show the disagreement")
         check("Asked the way the Shmung Machine asks today" in r, "with more than 2 on the track, today's request should be tried too")
         return "when the track carries 18 but the engine receives 2, both numbers are reported side by side"
+    finally: p.close()
+
+
+@test("p18.track_carries_more_than_the_engine_gets")
+def p18(br, srv):
+    p = Probe(br, srv.url, fake={"delivers": 2, "offers": 18, "tone": 1, "trackSays": 18, "trackTone": 4})
+    try:
+        p.start(); p.page.wait_for_timeout(1200); p.clean(); r = p.report()
+        check(p.js("document.querySelectorAll('#chans .ch').length") == 18, "meters should show the track's 18 channels")
+        top = p.js("[...document.querySelectorAll('#chans .ch')].findIndex(e=>e.classList.contains('top'))"); check(top == 3, f"meter 4 should be the loud one, got {top + 1}")
+        line = p.js("document.getElementById('listenLine').textContent + ' / ' + document.getElementById('listenNote').textContent")
+        check("the track carries 18 channels; the audio engine receives 2" in line and "isn't passing that input on" not in line and "first 2" in line, f"page wording: {line!r}")
+        check("read straight from the track: 18 channels" in r and "loudest track channel: 4" in r and "track channel 4: loudest peak -12.0 dB" in r, "report lacks the track's per-channel levels:\n" + r[r.find("Listening"):][:700])
+        check("audio engine: 2 channels arriving" in r and "loudest engine channel: 1" in r, "engine's own numbers should still be reported")
+        return "track carries 18, engine gets 2: the meters and the report show all 18 from the track and name channel 4; the page no longer says the input isn't passed on"
+    finally: p.close()
+
+
+@test("p19.chromes_real_hand_over_of_an_8_channel_stream")
+def p19(br, srv):
+    p = Probe(br, srv.url, fake={"delivers": 8, "offers": 8, "tone": 4, "realStream": True})
+    try:
+        p.start(); p.page.wait_for_timeout(1500); p.clean(); r = p.report()
+        m = re.search(r"Asked for every channel: (\d+) channels? arrived · browser says 8 · read straight from the track: (\d+)", r)
+        check(m, "no counted line:\n" + r[r.find("Inputs"):][:500])
+        eng, trk = int(m.group(1)), int(m.group(2))
+        check(trk == 8, f"Chrome's own track reader should see all 8 channels, saw {trk}")
+        if eng < 8:
+            check("loudest track channel: 4" in r, "with the engine folded down, the track's levels must still find channel 4:\n" + r[r.find("Listening"):][:900])
+            check(p.js("document.querySelectorAll('#chans .ch').length") == 8, "meters should show the track's 8")
+        else: check("loudest engine channel: 4" in r, "channel 4 not found")
+        return f"no stand-ins: a real 8-channel stream in Chrome {br.version.split('.')[0]} reaches the engine as {eng} and the track reader as {trk}; channel 4 is found either way"
     finally: p.close()
 
 

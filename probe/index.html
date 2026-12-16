@@ -273,6 +273,43 @@ async function trackChannels(track) {
   } catch (_) { return null; }
   finally { try { reader?.cancel(); } catch (_) {} try { copy?.stop(); } catch (_) {} }
 }
+/* Keep reading the track itself while listening, so every channel it carries can be metered even when the
+   audio engine is handed fewer. Returns a stop function. */
+function followTrack(track, me) {
+  if (typeof window.MediaStreamTrackProcessor !== "function" || !track) return () => {};
+  let copy = null, reader = null, stopped = false, buf = new Float32Array(0);
+  try { copy = track.clone(); reader = new MediaStreamTrackProcessor({ track: copy }).readable.getReader(); }
+  catch (_) { try { copy?.stop(); } catch (_) {} return () => {}; }
+  (async () => {
+    try {
+      while (!stopped) {
+        const { value: f, done } = await reader.read();
+        if (done || !f) break;
+        try {
+          const n = f.numberOfChannels, frames = f.numberOfFrames;
+          if (!me.t || me.t.n !== n) me.t = { n, hold: [], last: [], heard: false, failed: false };
+          if (buf.length < frames) buf = new Float32Array(frames);
+          const view = buf.subarray(0, frames), last = [];
+          for (let c = 0; c < n; c++) {
+            f.copyTo(view, { planeIndex: c, format: "f32-planar" });
+            let p = 0; for (let i = 0; i < frames; i++) { const a = view[i] < 0 ? -view[i] : view[i]; if (a > p) p = a; }
+            last.push(p); if (!(me.t.hold[c] >= p)) me.t.hold[c] = p; if (p > 0) me.t.heard = true;
+          }
+          me.t.last = last;
+        } catch (e) { if (me.t && !me.t.failed) { me.t.failed = true; S.errors.push(`Levels could not be read from the track: ${errText(e)}`); } }
+        finally { try { f.close(); } catch (_) {} }
+      }
+    } catch (_) {}
+  })();
+  return () => { stopped = true; try { reader.cancel(); } catch (_) {} try { copy.stop(); } catch (_) {} };
+}
+/* Which set of channels the meters show: the track's own, when it carries a different number from the engine's. */
+function view(me) {
+  const t = me.t;
+  if (t && t.n > 0 && !t.failed && t.heard && t.n !== me.n) return { kind: "track", n: t.n, hold: t.hold, last: t.last };
+  return { kind: "engine", n: me.n, hold: me.hold, last: me.last };
+}
+
 function applyCount(r, c) {
   if (c.heard) { r.measured = c.count; if (!c.steady) r.unsteady = true; }
   else { r.measured = null; if (c.noCounter) r.noCounter = true; else r.onlyZeros = c.count; }
@@ -391,13 +428,15 @@ function renderFound() {
     const li = document.createElement("li"), all = e.asks[0], n = got(all), max = capMax(all);
     const what = document.createElement("span"); what.className = "what"; what.textContent = e.label;
     const gotEl = document.createElement("span"); gotEl.className = "got";
-    gotEl.textContent = all.error ? "could not be opened" : n != null ? `${plural(n)} delivered` : all.onlyZeros ? "no audio arrived" : "not counted";
+    const tc = all.trackChannels;
+    gotEl.textContent = all.error ? "could not be opened" : n != null ? (tc != null && tc > n ? `track carries ${tc}; engine receives ${n}` : `${plural(n)} delivered`) : all.onlyZeros ? "no audio arrived" : "not counted";
     const more = document.createElement("span"); more.className = "more";
     const bits = [];
     if (all.error) bits.push(all.error);
     else {
       if (n == null && all.settings?.channelCount != null) bits.push(`the browser says ${all.settings.channelCount}, unconfirmed`);
-      if (all.trackChannels != null && all.trackChannels !== n) bits.push(`the track itself carries ${all.trackChannels}`);
+      if (tc != null && n != null && tc < n) bits.push(`the track itself carries ${tc}; the browser copies it across`);
+      else if (tc != null && tc !== n) bits.push(`the track itself carries ${tc}`);
       if (max && n != null && max > n) { bits.push(`the device offers ${max}`); more.classList.add("short"); }
       else if (max) bits.push(`the device offers ${max}`);
       if (all.settings?.sampleRate) bits.push(`${all.settings.sampleRate} Hz`);
@@ -424,13 +463,14 @@ function fillDeviceSelect() {
 function stopListening() {
   if (!live) return;
   saveListen();
+  try { live.stopTrack?.(); } catch (_) {}
   detach(live.attached, live.stream);
   live = null;
 }
 function saveListen() {
   if (!live) return;
   S.listen = { label: live.label, ask: live.ask, settingsChannels: live.settingsChannels, channels: live.n, seconds: +((Date.now() - live.startedAt) / 1000).toFixed(1),
-    heard: live.heard, loudest: live.hold.slice(0, live.n), loudestRms: live.holdRms.slice(0, live.n), ended: live.ended || false };
+    heard: live.heard, track: live.t && !live.t.failed ? { channels: live.t.n, heard: live.t.heard, loudest: live.t.hold.slice(0, live.t.n) } : null, loudest: live.hold.slice(0, live.n), loudestRms: live.holdRms.slice(0, live.n), ended: live.ended || false };
 }
 
 async function listenTo(deviceId) {
@@ -448,19 +488,20 @@ async function listenTo(deviceId) {
   track?.addEventListener("ended", () => { me.ended = true; logEvent(`The input "${label}" stopped on its own (the browser reported it ended).`); if (live === me) { $("listenLine").textContent = `${label} has stopped. The interface may have disconnected. Press Look again when it is back.`; } });
   track?.addEventListener("mute", () => logEvent(`The input "${label}" was muted by the browser or system.`));
   track?.addEventListener("unmute", () => logEvent(`The input "${label}" was unmuted.`));
+  me.stopTrack = followTrack(track, me);
   try {
     await resumeEngine();
     me.attached = attach(stream, m => {
       if (live !== me || !m.n) return;
       const any = m.peak.some(v => v > 0);
-      if (m.n !== me.n || (any && !me.heard)) { const grew = m.n !== me.n; me.n = m.n; if (any) me.heard = true; if (grew) { me.hold = []; me.holdRms = []; buildRows(m.n); } describeListen(); }
+      if (m.n !== me.n || (any && !me.heard)) { const grew = m.n !== me.n; me.n = m.n; if (any) me.heard = true; if (grew) { me.hold = []; me.holdRms = []; } describeListen(); }
       for (let c = 0; c < m.n; c++) { if (!(me.hold[c] >= m.peak[c])) me.hold[c] = m.peak[c]; if (!(me.holdRms[c] >= m.rms[c])) me.holdRms[c] = m.rms[c]; }
       me.last = m.peak;
     });
     const c = await me.attached.counted;
     if (live !== me) return;
     if (c.noCounter || (c.count == null)) {
-      me.n = 0; buildRows(0);
+      me.n = 0;
       $("listenLine").textContent = `${label}: this browser can't show live levels on this page.`;
       $("listenNote").textContent = me.settingsChannels != null ? `The browser says it is delivering ${me.settingsChannels} ${me.settingsChannels === 1 ? "channel" : "channels"}.` : "";
     }
@@ -472,7 +513,17 @@ async function listenTo(deviceId) {
 
 function describeListen() {
   if (!live) return;
-  const entry = S.sweep.find(e => e.deviceId === live.deviceId), max = capMax(entry?.asks[0]);
+  const entry = S.sweep.find(e => e.deviceId === live.deviceId), max = capMax(entry?.asks[0]), v = view(live);
+  if (v.kind === "track") {
+    if (v.n > live.n) {
+      $("listenLine").textContent = `${live.label} · the track carries ${plural(v.n)}; the audio engine receives ${live.n || "none"}`;
+      $("listenNote").textContent = `These meters read the track itself, so all ${v.n} are shown. The Shmung Machine's present audio route would only be given the first ${live.n || 0}.`;
+    } else {
+      $("listenLine").textContent = `${live.label} · the track carries ${plural(v.n)}`;
+      $("listenNote").textContent = `The browser copies it to ${plural(live.n)} for the audio engine, so those would all show the same signal.`;
+    }
+    return;
+  }
   if (!live.heard) {
     $("listenLine").textContent = `${live.label} · no audio has arrived yet`;
     $("listenNote").textContent = `The ${plural(live.n)} shown may be a stand-in from the browser, not the device. If this doesn't change in a few seconds, press Look again.`;
@@ -500,14 +551,18 @@ function buildRows(n) {
 }
 const frac = x => x > 0 ? Math.max(0, Math.min(1, (db(x) - FLOOR_DB) / -FLOOR_DB)) : 0;
 let lastText = 0;
+let shownKey = "";
 function draw(t) {
   requestAnimationFrame(draw);
-  if (!live || !rows.length) return;
+  if (!live) return;
+  const v = view(live), key = `${v.kind}:${v.n}`;
+  if (key !== shownKey || rows.length !== Math.min(v.n, MAX_ROWS)) { shownKey = key; buildRows(v.n); describeListen(); }
+  if (!rows.length) return;
   const text = t - lastText > 200; if (text) lastText = t;
   let top = -1, topV = 0;
-  for (let c = 0; c < rows.length; c++) { const h = live.hold[c] || 0; if (h > topV) { topV = h; top = c; } }
+  for (let c = 0; c < rows.length; c++) { const h = v.hold[c] || 0; if (h > topV) { topV = h; top = c; } }
   for (let c = 0; c < rows.length; c++) {
-    const r = rows[c], now = live.last[c] || 0, h = live.hold[c] || 0;
+    const r = rows[c], now = v.last[c] || 0, h = v.hold[c] || 0;
     r.fill.style.transform = `scaleX(${frac(now).toFixed(3)})`;
     r.hold.style.opacity = h > 0 ? ".7" : "0"; r.hold.style.left = `calc(${(frac(h) * 100).toFixed(1)}% - 2px)`;
     if (text) {
@@ -585,7 +640,7 @@ function askLines(r) {
   const counted = r.measured != null ? `${plural(r.measured)} arrived${r.unsteady ? " (the count was still changing)" : ""}`
     : r.onlyZeros ? `no audio arrived (${plural(r.onlyZeros)} of pure digital silence, which may be the browser's stand-in and is not counted)`
     : `arriving channels could not be counted${r.measureError ? ` (${r.measureError})` : r.noCounter ? " (no audio-thread counter in this browser)" : ""}`;
-  out.push(`   ${title}: ${counted} · browser says ${val(s.channelCount)} · read straight from the track: ${r.trackChannels === undefined ? "not possible in this browser" : val(r.trackChannels)}`);
+  out.push(`   ${title}: ${counted} · browser says ${val(s.channelCount)} · read straight from the track: ${r.trackChannels === undefined ? "not possible in this browser" : r.trackChannels == null ? "no block arrived in 2 s" : r.trackChannels}`);
   if (r.ask === "all") {
     out.push(`      sample rate ${val(s.sampleRate, " Hz")} · sample size ${val(s.sampleSize, " bit")} · input latency ${s.latency != null ? (s.latency * 1000).toFixed(1) + " ms" : "not reported"}`);
     out.push(`      echo cancellation ${onOff(s.echoCancellation)} · noise suppression ${onOff(s.noiseSuppression)} · auto gain ${onOff(s.autoGainControl)}${s.voiceIsolation !== undefined ? ` · voice isolation ${onOff(s.voiceIsolation)}` : ""}`);
@@ -616,7 +671,7 @@ function buildReport() {
   if (S.permissionError) { L.push(`Microphone not opened: ${S.permissionError}`); L.push(""); }
   L.push(`Inputs (${S.sweep.length})`);
   if (!S.sweep.length) L.push("   none looked at");
-  S.sweep.forEach((d, i) => { L.push(`${i + 1}. ${d.label}`); d.asks.forEach(r => L.push(...askLines(r))); });
+  S.sweep.forEach((d, i) => { L.push(`${i + 1}. ${d.label}`); d.asks.forEach(r => L.push(...askLines(r))); if (!d.asks[0].error && !d.asks.some(r => r.ask === "today")) L.push("   Today's 2-channel request not repeated: 2 or fewer channels were seen, so it would get the same."); });
   if (S.skipped?.length) L.push(`   not opened separately (the browser's second name for a device above): ${S.skipped.join("; ")}`);
   L.push("");
   L.push(`Outputs (${S.outputs.length})`);
@@ -626,10 +681,12 @@ function buildReport() {
   L.push("Listening");
   if (!S.listen) L.push("   not run");
   else {
-    const l = S.listen;
-    L.push(`   ${l.label} · ${l.channels || "no"} ${l.channels === 1 ? "channel" : "channels"} arriving · browser says ${val(l.settingsChannels)} · listened for ${l.seconds} s${l.heard ? "" : " · every sample was exactly zero, so this count may be a stand-in and not the device"}${l.ended ? " · the input stopped on its own" : ""}`);
-    for (let c = 0; c < l.channels; c++) L.push(`   channel ${c + 1}: loudest peak ${dbText(l.loudest[c] || 0)} · loudest average ${dbText(l.loudestRms[c] || 0)}`);
-    if (l.channels) { let top = 0; for (let c = 1; c < l.channels; c++) if ((l.loudest[c] || 0) > (l.loudest[top] || 0)) top = c; L.push((l.loudest[top] || 0) > 0 ? `   loudest channel: ${top + 1}` : "   every channel stayed silent"); }
+    const l = S.listen, peaks = (arr, n, word) => { for (let c = 0; c < n; c++) L.push(`   ${word} ${c + 1}: loudest peak ${dbText(arr[c] || 0)}`); let top = 0; for (let c = 1; c < n; c++) if ((arr[c] || 0) > (arr[top] || 0)) top = c; L.push((arr[top] || 0) > 0 ? `   loudest ${word}: ${top + 1}` : `   every ${word} stayed silent`); };
+    L.push(`   ${l.label} · listened for ${l.seconds} s${l.ended ? " · the input stopped on its own" : ""}`);
+    if (!l.channels) L.push("   audio engine: channels not counted (no audio-thread counter, or nothing arrived)");
+    else { L.push(`   audio engine: ${plural(l.channels)} arriving · browser says ${val(l.settingsChannels)}${l.heard ? "" : " · every sample was exactly zero, so this count may be a stand-in and not the device"}`); peaks(l.loudest, l.channels, "engine channel"); }
+    if (l.track) { L.push(`   read straight from the track: ${plural(l.track.channels)}${l.track.heard ? "" : " · every sample exactly zero"}`); if (l.track.channels !== l.channels) peaks(l.track.loudest, l.track.channels, "track channel"); else L.push("   (same channels as the engine's, so not listed twice)"); }
+    else L.push(`   read straight from the track: ${typeof window.MediaStreamTrackProcessor === "function" ? "no block arrived" : "not possible in this browser"}`);
   }
   L.push("");
   L.push("MIDI");
@@ -675,7 +732,7 @@ function saveReport() {
 $("startBtn").addEventListener("click", start);
 $("againBtn").addEventListener("click", start);
 $("deviceSel").addEventListener("change", ev => { if (!sweeping) listenTo(ev.target.value); });
-$("resetBtn").addEventListener("click", () => { if (live) { live.hold = []; live.holdRms = []; live.startedAt = Date.now(); } queueReport(); });
+$("resetBtn").addEventListener("click", () => { if (live) { live.hold = []; live.holdRms = []; if (live.t) live.t.hold = []; live.startedAt = Date.now(); } queueReport(); });
 $("noteInput").addEventListener("input", ev => { S.note = ev.target.value.trim(); queueReport(); });
 $("midiBtn").addEventListener("click", checkMidi);
 $("copyBtn").addEventListener("click", copyReport);

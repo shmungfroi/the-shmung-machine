@@ -5,20 +5,32 @@ Newest at the bottom. Justin's words quoted exactly. Open questions stay open un
 | id | date | decision | Justin's words |
 |---|---|---|---|
 | S1 | 16 Dec 2026 | Commission brief received as a pasted file (saved as COMMISSION-BRIEF.md, with ChatGPT's covering lines). Release A audit done by reading `main` at b678bf7 and public documentation; framework v1 written. Nothing built, no app file changed. One Claude session (claude-fable-5-2), self-check by reading; no subagents, no tests, no hardware. | (brief pasted without comment) |
+| D1 | 16 Dec 2026 | A1–A7 answered, all with the recommendation: A1 probe first; A2 probe as a separate test page, not in the live app; A3 a separate "Record dry input" switch; A4 Release B is EXP 0.3.42 Input (the paused meter takes the next free number when it resumes); A5 the Console I/O preset counts as a pass if that is what the probe shows; A6 this commission before the paused latency meter; A7 Opus builds engines, Fable does the look and the independent check, ChatGPT review through REVIEWS.md after each release. | "My answers to A1–A7: all yes, go with every recommendation. Then build Release A1, the probe." |
+| D2 | 16 Dec 2026 | Release A1 built: Audio probe 1 at `probe/` on `audio-midi` (spec, results and Justin's checklist in release-a1-probe.md). No app file changed; nothing on `main`. Built in the main chat on Fable (claude-fable-5-2), not by an Opus agent: the probe is a small test page with no engine in it. Named here because A7 routes engines to Opus. Independent check by a separate Fable agent: first verdict NOT READY (F1: a browser's silent stereo stand-in could be reported as "2 channels arrived"); F1–F7 fixed; re-check verdict in release-a1-probe.md section 6. | (covered by D1) |
 
 ## Open questions
 
 | id | raised | question | status |
 |---|---|---|---|
-| A1 | 16 Dec 2026 | Run the probe (what each browser really grants from the Apollo) before any other build? | OPEN |
-| A2 | 16 Dec 2026 | Probe as a separate test page (recommended) or a button inside the live app? | OPEN |
-| A3 | 16 Dec 2026 | Separate "Record dry input" switch (recommended) or dry input always in the master recording? | OPEN |
-| A4 | 16 Dec 2026 | Version name for Release B (EXP 0.3.42 Input?) | OPEN |
-| A5 | 16 Dec 2026 | Is the Console I/O preset route an acceptable pass if Chrome gives only 2 channels? | OPEN |
-| A6 | 16 Dec 2026 | This commission before the paused latency meter? | OPEN |
-| A7 | 16 Dec 2026 | Routing: Opus engines, Fable look and independent check, ChatGPT review after each release? | OPEN |
+| A1 | 16 Dec 2026 | Run the probe (what each browser really grants from the Apollo) before any other build? | ANSWERED 16 Dec (D1): yes, as recommended |
+| A2 | 16 Dec 2026 | Probe as a separate test page (recommended) or a button inside the live app? | ANSWERED 16 Dec (D1): yes, as recommended |
+| A3 | 16 Dec 2026 | Separate "Record dry input" switch (recommended) or dry input always in the master recording? | ANSWERED 16 Dec (D1): yes, as recommended |
+| A4 | 16 Dec 2026 | Version name for Release B (EXP 0.3.42 Input?) | ANSWERED 16 Dec (D1): yes, as recommended |
+| A5 | 16 Dec 2026 | Is the Console I/O preset route an acceptable pass if Chrome gives only 2 channels? | ANSWERED 16 Dec (D1): yes, as recommended |
+| A6 | 16 Dec 2026 | This commission before the paused latency meter? | ANSWERED 16 Dec (D1): yes, as recommended |
+| A7 | 16 Dec 2026 | Routing: Opus engines, Fable look and independent check, ChatGPT review after each release? | ANSWERED 16 Dec (D1): yes, as recommended |
 
-## Handover (16 Dec 2026, end of the audit chat)
+| P1 | 16 Dec 2026 | Probe reports from Justin's Mac: Chrome, Firefox and Safari with the Apollo and the C414 on input 4 (iPhone Safari if he has time). Release B's framework waits for these. | OPEN |
+| P2 | 16 Dec 2026 | Does the side-branch link open (audio-midi--the-shmung-machine.netlify.app/probe/)? Not confirmed from the build session, which could not reach that address. If it says "Page not found", Netlify's branch deploys need switching on for `audio-midi`. | OPEN |
+
+## Handover (16 Dec 2026, end of the probe chat)
+
+- State: Audio probe 1 is on `audio-midi` at `probe/`. `main` and the live app are untouched. A1–A7 answered (D1).
+- Waiting on Justin: P1 (three probe reports) and P2 (does the link open).
+- Next step: read the reports, then write Release B's framework (EXP 0.3.42 Input, size M) around what they show, and send it for approval. Opus builds the engine, Fable the look and the independent check, then the ChatGPT review.
+- First message for the fresh chat: "Shmung Machine: read CLAUDE.md, REVIEWS.md, USAGE.md and reviews/spec-audio-midi/ (framework-v1.md, release-a1-probe.md and LOG.md) on branch audio-midi. Here are my probe reports: <paste>. Then write the Release B framework."
+
+## Earlier handover (16 Dec 2026, end of the audit chat)
 
 - State: Release A audit and framework v1 are on `audio-midi`. Nothing built; `main` untouched. A1–A7 still OPEN until Justin answers them in his own words.
 - Tonight's workaround, working on his rig: C414 moved to Apollo input 2, Chrome, Input bar → Apollo → Channel 2 (dry voice reaches the WAV only with Monitor on).
