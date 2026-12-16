@@ -1,5 +1,7 @@
 # Mixer returns — framework v1
 
+**Status, 17 Dec 2026: LIVE as EXP 0.3.42 Returns** (pushed on Justin's "Push"). Open follow-ups are in LOG.md.
+
 16 Dec 2026. Asked for by Justin: "I think there should be mixer channels for each effect so when they are used as send they can be controlled
 with master aux outputs" and then "let's do the mixer ... each effect to have its own buss ... yes it's a mixer job not external".
 Audit of `main` at b678bf7 (EXP 0.3.41.1 Bar tidy) by one Claude session (claude-fable-5-2), **self-check by reading**; nothing tested, nothing built.

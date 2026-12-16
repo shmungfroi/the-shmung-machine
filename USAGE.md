@@ -19,6 +19,7 @@ total. Agent tokens come from completion notices; "not recorded" means none was 
 
 | Date | Version / batch | What | Size | Chat steps | Test runs | Independent checks (agent tokens) | Models | Outcome | Lesson |
 |---|---|---|---|---|---|---|---|---|---|
+| 17 Dec 2026 | 0.3.42 Returns | a return strip in the mixer for each of the seven effects (fader, balance, mute, solo, meter), a Returns group that folds, a solo notice, the Guide; 10 new tests incl. a 12-variation same-sound test pinned to the last release | L | ~40 in a long shared chat (delegating and reporting only) | 4 full runs (61, 61, 64, 64) plus targeted r-test runs | 1 independent check ~321k + re-check of fixes (~406k running total), same Fable agent | Opus build (~270k), Fable finish (~245k, then ~356k running total for the fixes), Fable check; small fixes in the main chat on Fable | pushed to main 17 Dec on Justin's "Push" | the builder's own test had been written to expect the one behaviour that broke "same sound": have the checker write the same-sound probe, not the builder |
 | 7 Dec 2026 | 0.3.36 Daybreak | merge batch 2a onto the phone fix, renumber | S | ~25 | 1 full + ~10 targeted | none new (batch 2a's earlier check) | Opus | pushed | builds started from different bases need renumbering on merge |
 | 7 Dec 2026 | 0.3.37 Daybreak | tempo-change flam fix | S | ~25 | 1 full + 8 targeted | Fable ~152k | Opus, Fable | pushed | |
 | 7 Dec 2026 | 0.3.38 Daybreak | metronome double-click fix + new test | S | ~30 | 1 full + 11 targeted | Fable ~130k | Opus, Fable | pushed | |
