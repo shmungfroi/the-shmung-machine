@@ -2573,6 +2573,7 @@ def open_project_file(a, f):
 def main_copy(tmp):
     """`main` as it is published, unpacked from git (so the comparison is with the live app, not a hand-made bypass)."""
     ref = "origin/main" if subprocess.run(["git", "rev-parse", "--verify", "-q", "origin/main"], cwd=ROOT, capture_output=True).returncode == 0 else "main"
+    ref = os.environ.get("SAME_SOUND_REF") or ref      # pin the baseline to a commit or tag: SAME_SOUND_REF=<commit> python3 tests/run.py r1 r10
     d = tmp / "main"; d.mkdir()
     subprocess.run(f"git archive {ref} | tar -x -C '{d}'", shell=True, cwd=ROOT, check=True)
     sha = subprocess.run(["git", "rev-parse", "--short", ref], cwd=ROOT, capture_output=True, text=True).stdout.strip()
@@ -3020,6 +3021,115 @@ def t_r9(br, srv):
         return "Mixer entry names the four effects with a Mix and Auto Filter's Return (checked against the words on the Effects page), says Filter and Compression have none, and covers the solo notice and the fold"
     finally:
         a.close()
+
+
+
+# ------------------------------------------------------------------ r10: the independent checker's same-sound probe, kept in the suite (S-5)
+# From tests/reports/mixer-returns/check/probe_same_sound.py (left in place). A project is made by driving `main` itself and saved
+# there, so its file holds only what `main` writes. Twelve variants of that file are opened in `main` and in this build, exported
+# with each app's own Export button and compared sample by sample.
+# THE BASELINE IS WHATEVER origin/main IS WHEN THE TEST RUNS. After a release that changes the sound on purpose, origin/main is
+# no longer "the sound to keep": pin the baseline to the last release that should sound the same, with
+#   SAME_SOUND_REF=<commit or tag> python3 tests/run.py r1 r10
+# (the same variable pins r1), or retire the variants the new release changes.
+def ss_build_on_main(br, url, tmp):
+    a = App(br, url, cfg=R_CFG).open()
+    try:
+        a.start_audio(); a.tab("sequencer")
+        for pad, steps in ((0, (0, 8)), (2, (4, 12)), (4, (2, 6, 10, 14)), (6, (3, 11))):
+            for st in steps: a.click_step(pad, st)
+        a.page.select_option("#sequenceTarget", "synth"); a.page.wait_for_timeout(200)      # a synth line too
+        a.js("""()=>{const rows=[...document.querySelectorAll('#sequencerGrid .seq-row')];
+            const pick=(r,s)=>rows[r]&&rows[r].querySelectorAll('button')[s]&&rows[r].querySelectorAll('button')[s].click();
+            pick(11,0);pick(8,4);pick(4,8);pick(6,12);}""")
+        a.page.select_option("#sequenceTarget", "drums"); a.page.wait_for_timeout(200)
+        for k, v in (("distDrive", 55), ("distMix", 35), ("chorusMix", 80), ("delayMix", 25), ("reverbMix", 60), ("autoFilterMix", 70)):
+            set_range(a, "#" + k, v)
+        set_range(a, "#masterGain", -9)
+        a.tab("mixer")
+        for ch, v in (("pad-0", -60), ("pad-2", 80), ("pad-6", -100), ("drumBus", -30), ("synth", 45)):
+            set_range(a, strip(ch) + " .mix-pan", v)
+        set_range(a, strip("drumBus") + " .mix-level", -4); set_range(a, strip("pad-4") + " .mix-level", -7.5)
+        for sel, v in (("pad-0-reverb", 60), ("pad-0-filter", 35), ("pad-2-delay", 50), ("pad-2-compression", 45), ("pad-4-chorus", 70),
+                       ("pad-4-distortion", 40), ("pad-6-autoFilter", 65), ("pad-6-reverb", 30), ("drumBus-filter", 30), ("drumBus-autoFilter", 40),
+                       ("drumBus-compression", 50), ("drumBus-delay", 20), ("synth-reverb", 55), ("synth-chorus", 45), ("synth-distortion", 25),
+                       ("pad-0-daybreak", 70), ("pad-4-daybreak", 50), ("daybreakReturn-reverb", 60), ("daybreakReturn-delay", 35), ("daybreakReturn-distortion", 30)):
+            set_range(a, f"#mix-send-{sel}", v)
+        f = a.download_project(tmp / "base.ovslab")
+        check(not a.errors, f"console errors on main while making the project: {a.errors}")
+        return f
+    finally:
+        a.close()
+
+
+def ss_variants(base):
+    import copy
+    out = []
+    def add(name, change=None, daybreak=False):
+        v = copy.deepcopy(base)
+        if change: change(v)
+        out.append((name, v, daybreak))
+    def pre(v):
+        v["pads"][0]["fxSendModes"]["reverb"] = "pre"; v["pads"][4]["fxSendModes"]["chorus"] = "pre"; v["pads"][6]["fxSendModes"]["autoFilter"] = "pre"
+        v["mixer"]["drumBus"]["fxSendModes"]["compression"] = "pre"; v["mixer"]["drumBus"]["fxSendModes"]["filter"] = "pre"
+        v["mixer"]["synth"]["fxSendModes"]["reverb"] = "pre"; v["pads"][0]["gainDb"] = -60; v["mixer"]["synth"]["levelDb"] = -18
+    add("1 as saved")
+    add("2 pre-fader sends, sources pulled down", pre)
+    add("3 Effects switched off", lambda v: v["effects"].__setitem__("bypass", True))
+    add("4 pad 1 soloed", lambda v: v["pads"][0].__setitem__("solo", True))
+    add("5 Drum Bus soloed", lambda v: v["mixer"]["drumBus"].__setitem__("solo", True))
+    add("6 Synth soloed", lambda v: v["mixer"]["synth"].__setitem__("solo", True))
+    add("7 Drum Bus muted", lambda v: v["mixer"]["drumBus"].__setitem__("muted", True))
+    add("8 Daybreak delay running", None, True)
+    add("9 Daybreak running, Daybreak Return soloed", lambda v: v["mixer"]["daybreakReturn"].__setitem__("solo", True), True)
+    add("10 Daybreak running, Daybreak Return muted", lambda v: v["mixer"]["daybreakReturn"].__setitem__("muted", True), True)
+    add("11 Daybreak running, empty Sampler soloed", lambda v: v["mixer"]["sampler"].__setitem__("solo", True), True)
+    add("12 Mix values at 0 and 100%", lambda v: v["effects"].update({"distMix": 0, "chorusMix": 1, "delayMix": 1, "reverbMix": 1, "autoFilterMix": 0}))
+    return out
+
+
+def ss_export(br, url, f, daybreak, twice):
+    a = App(br, url, cfg=R_CFG).open()
+    try:
+        a.start_audio(kit=False); open_project_file(a, f)
+        if daybreak:
+            a.js("document.getElementById('daybreakDelayBtn').click()"); a.page.wait_for_timeout(400)
+            check(a.js("document.getElementById('daybreakDelayStatus').textContent") == "Delay running", "the Daybreak delay did not start")
+        r = fetch_render(a, render(a)); r2 = fetch_render(a, render(a)) if twice else None
+        return r, r2, list(a.errors)
+    finally:
+        a.close()
+
+
+@test("r10.same_sound_twelve_variants")
+def t_r10(br, srv):
+    """Same sound as `main`, the hard way (the independent check's probe, S-5): a project made and saved on `main` (pans, post and pre
+    sends, Mix values off their defaults, a synth line, Daybreak), then twelve variants of its file (solos, mutes, bypass, Daybreak
+    running) exported by `main` and by this build. Each must differ from `main` by no more than `main` differs from itself."""
+    import numpy as np
+    tmp = Path(tempfile.mkdtemp()); mdir, ref = main_copy(tmp); msrv = Server(mdir)
+    try:
+        base = json.loads(ss_build_on_main(br, msrv.url, tmp).read_text())
+        old_keys = sorted(base["mixer"].keys())
+        rows, bad = [], []
+        for name, v, daybreak in ss_variants(base):
+            vf = tmp / "v.ovslab"; vf.write_text(json.dumps(v))
+            M, M2, me = ss_export(br, msrv.url, vf, daybreak, True)
+            N, _, ne = ss_export(br, srv.url, vf, daybreak, False)
+            if len(M[0]) != len(N[0]):
+                bad.append(f"{name}: lengths differ ({len(M[0])} on main, {len(N[0])} here)"); continue
+            d = max(float(np.abs(M[c] - N[c]).max()) for c in (0, 1))
+            own = max(float(np.abs(M[c] - M2[c]).max()) for c in (0, 1))
+            # main against itself is the yardstick; two exports of one project differ by 0 to about 2.7e-7 from run to run, so the
+            # allowance never drops below EXACT (2e-6, about -114 dB, the same floor r1 uses)
+            allowed = max(own, EXACT)
+            rows.append(f"{name} {d:.2g} (main twice {own:.2g})")
+            if d > allowed: bad.append(f"{name}: differs from main by {d:.3g}; main differs from itself by {own:.3g} (allowed {allowed:.3g})")
+            if me or ne: bad.append(f"{name}: console errors {me + ne}")
+        check(not bad, "NOT THE SAME SOUND AS MAIN: " + " | ".join(bad))
+        return f"against {ref} (its project file has mixer keys {', '.join(old_keys)}): largest sample difference per variant: " + "; ".join(rows)
+    finally:
+        msrv.stop(); shutil.rmtree(tmp, ignore_errors=True)
 
 
 

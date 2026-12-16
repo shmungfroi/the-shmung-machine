@@ -1,12 +1,10 @@
 # Regression results (mixer-returns)
 
-- Commit tested: `f673006` (plus uncommitted app changes)
-- Date: 2026-12-17 04:30 AEDT
-- Browser: Google Chrome for Testing 158.0.8127.107, headless, driven by Playwright (`python3 tests/run.py r6 r8 r9`)
-- Result: **3 of 3 PASS**
+- Commit tested: `37977b8`
+- Date: 2026-12-17 04:36 AEDT
+- Browser: Google Chrome for Testing 158.0.8127.107, headless, driven by Playwright (`python3 tests/run.py r10`)
+- Result: **1 of 1 PASS**
 
 | test | result | what it showed | time |
 |---|---|---|---|
-| r6.mixer_groups_laptop_and_phone | PASS | Main (5) / Returns (Daybreak + 7) / Drums (16), names, send colours, the line about the Mix (and that it matches the Effects page), Returns jump, fold from the marker (remembered on this device; Enter and Space fold without starting playback; reopened by the Returns button), no sideways spill: 1400 px, 390 px | 12s |
-| r8.solo_notice | PASS | notice absent with no solo; 'Solo: Reverb Return', 'Solo: 2 returns', 'Solo: 3 channels', one pad by name; on screen at the top and foot of the page, folded too; folded marker says Solo; name opens the group and shows the strip; Clear is one undo step (undo, redo); 1.4 s pulse, off with reduced motion: 1400 px, 390 px | 14s |
-| r9.guide_returns_wording | PASS | Mixer entry names the four effects with a Mix and Auto Filter's Return (checked against the words on the Effects page), says Filter and Compression have none, and covers the solo notice and the fold | 1s |
+| r10.same_sound_twelve_variants | PASS | against origin/main b678bf7 (its project file has mixer keys daybreakReturn, drumBus, live, master, sampler, synth): largest sample difference per variant: 1 as saved 2.5e-07 (main twice 2.4e-07); 2 pre-fader sends, sources pulled down 2.4e-07 (main twice 2.4e-07); 3 Effects switched off 2.4e-07 (main twice 2.4e-07); 4 pad 1 soloed 2.5e-07 (main twice 2.5e-07); 5 Drum Bus soloed 2.5e-07 (main twice 2.5e-07); 6 Synth soloed 2.5e-07 (main twice 2.5e-07); 7 Drum Bus muted 2.5e-07 (main twice 0); 8 Daybreak delay running 2.5e-07 (main twice 2.5e-07); 9 Daybreak running, Daybreak Return soloed 0 (main twice 0); 10 Daybreak running, Daybreak Return muted 2.5e-07 (main twice 2.5e-07); 11 Daybreak running, empty Sampler soloed 0 (main twice 0); 12 Mix values at 0 and 100% 2.5e-07 (main twice 2.5e-07) | 116s |
