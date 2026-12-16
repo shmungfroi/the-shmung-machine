@@ -38,3 +38,9 @@ Newest at the bottom. Justin's words quoted exactly. Open questions stay open un
 - Seen on his rig: when the Apollo drops off Thunderbolt (its known habit after sleep), the machine only says "Audio paused · tap a pad or Play" and never names the device. Reconnecting the Apollo fixed it. Evidence for G4; Release B should say the interface has gone and recover when it returns.
 - Next step once A1–A7 are answered: Release A1, the probe test page (size S), then Release B (size M). Opus builds, Fable does the look and the independent check.
 - First message for the fresh chat: "Shmung Machine: read CLAUDE.md, REVIEWS.md, USAGE.md and reviews/spec-audio-midi/ (framework-v1.md and LOG.md) on branch audio-midi. My answers to A1–A7: <answers>. Then build Release A1, the probe."
+
+## Probe add-on, 17 Dec 2026 (for Controller auto-map, test T1)
+
+- Added to `probe/` section 3 (MIDI): a **Light test** (sends the bottom-left 4×4 pad lights and the Play light to a chosen output, asks "did they light?", switches them off) and a **Controller map** (13 guided steps for the MPK49 and Push 2; the report lists what each control sent, in played order). Asked for by the Controller auto-map framework (`reviews/spec-controller-automap/` on branch `controllers-and-plugin`), approved by Justin 17 Dec.
+- No app file changed; nothing on `main`. Built in the main chat on Fable. Self-check only: new test p20, probe file 20/20 in headless Chrome with fake controllers. No independent check (test page, not student-facing). Fakes do not show what a real Push 2 does: that is what Justin's run is for.
+- Waiting on Justin: run the Light test and the Controller map in Chrome and paste the report.

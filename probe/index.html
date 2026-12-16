@@ -15,6 +15,8 @@ main{max-width:44rem;margin:0 auto;padding:28px 20px 96px}
 h1{font-size:clamp(34px,7vw,52px);margin:36px 0 14px}
 .lede{font-size:18px;line-height:1.5;color:var(--ink2);margin:0 0 8px;max-width:38rem}
 .quiet{color:var(--mut);font-size:14px;margin:6px 0 0}
+h3.sub{margin:28px 0 8px}
+#mapPrompt{color:var(--ink);font-size:17px}
 section{border-top:1px solid var(--rule);margin-top:40px;padding-top:26px}
 h2{font-size:28px;margin:0 0 12px;display:flex;align-items:baseline;gap:14px}
 h2 .n{color:var(--gold);font-size:30px;flex:none;width:.7em}
@@ -97,6 +99,19 @@ textarea{width:100%;min-height:18rem;padding:14px;border-radius:var(--r-m);borde
     <div class="row"><button id="midiBtn" type="button">Check MIDI</button></div>
     <p id="midiStatus" class="status" role="status" aria-live="polite"></p>
     <ul id="midiList" class="found" hidden></ul>
+    <div id="mapBox" hidden>
+      <h3 class="sub">Light test</h3>
+      <p>For a controller with pad lights, like the Push 2. Close Ableton Live first. Press a button, then look at the bottom-left pads.</p>
+      <div class="row" id="lightRow"></div>
+      <p id="lightStatus" class="status" role="status" aria-live="polite"></p>
+      <div class="row" id="lightAsk" hidden><button id="lightYes" type="button">Yes, pads lit up</button><button id="lightNo" type="button">No, nothing lit</button></div>
+      <h3 class="sub">Controller map</h3>
+      <p>This records which pad, knob and button is which. Press Start the map, do each thing it asks, then press Next. Skip anything you don't have connected.</p>
+      <label class="field"><span>Which preset is the MPK49 on? (the name on its screen)</span><input id="presetInput" type="text" maxlength="80" autocomplete="off" placeholder="1 LiveLite"></label>
+      <div class="row"><button id="mapStart" type="button">Start the map</button><button id="mapNext" type="button" hidden>Next</button><button id="mapSkip" type="button" hidden>Skip this one</button></div>
+      <p id="mapPrompt" class="status" role="status" aria-live="polite"></p>
+      <p id="mapHeard" class="quiet"></p>
+    </div>
   </section>
 
   <section aria-labelledby="h-report" id="reportSection" hidden>
@@ -123,7 +138,7 @@ const MAX_ROWS = 32;         // a web page can carry at most 32 channels in one 
 
 const S = {
   startedAt: null, env: null, engine: null, permissionError: null,
-  inputs: [], outputs: [], sweep: [], listen: null, midi: { state: "not checked" },
+  inputs: [], outputs: [], sweep: [], listen: null, midi: { state: "not checked" }, lights: [], map: { preset: "", steps: [] },
   events: [], errors: [], note: ""
 };
 let ctx = null, workletReady = false, sink = null;
@@ -590,12 +605,99 @@ function readMidi() {
     p.onmidimessage = ev => {
       const m = midiSeen.get(p.id), st = ev.data[0];
       m.count++; m.kinds.add(midiKind(st)); if (st < 0xF0) m.channels.add((st & 0x0F) + 1);
+      mapHear(p.name || "Unnamed input", ev.data);
       queueMidi();
     };
   });
   midiAccess.outputs.forEach(p => outs.push({ name: p.name || "Unnamed output", manufacturer: p.manufacturer || "", state: p.state }));
   S.midi = { state: "allowed", sysex: midiAccess.sysexEnabled === true, inputs: ins, outputs: outs };
+  $("mapBox").hidden = false; renderLights();
   renderMidi(); queueReport();
+}
+
+// ---- light test: can this page light a controller's pads? (Push 2 pad notes and colours from Ableton's published interface)
+const LIGHT_PADS = [[36, 37, 38, 39], [44, 45, 46, 47], [52, 53, 54, 55], [60, 61, 62, 63]];   // bottom-left 4 x 4 of the 8 x 8 grid
+const LIGHT_COLOURS = [127, 126, 125, 122];   // one colour for each row
+let lightPort = null;
+function sendLights(out, on) {
+  LIGHT_PADS.forEach((row, r) => row.forEach(n => out.send([0x90, n, on ? LIGHT_COLOURS[r] : 0])));
+  out.send([0xB0, 85, on ? 127 : 0]);   // the Play button
+}
+function renderLights() {
+  const row = $("lightRow"); row.textContent = "";
+  const outs = []; if (midiAccess) midiAccess.outputs.forEach(o => outs.push(o));
+  for (const o of outs) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = `Light pads through ${o.name || "Unnamed output"}`;
+    b.addEventListener("click", () => {
+      const st = $("lightStatus"); st.classList.remove("bad");
+      try { if (lightPort) { try { sendLights(lightPort, false); } catch (_) {} } sendLights(o, true); lightPort = o; st.textContent = `Sent to ${o.name}. Did the bottom-left pads light up?`; $("lightAsk").hidden = false; }
+      catch (e) { st.textContent = `Couldn't send to ${o.name}: ${errText(e)}`; st.classList.add("bad"); S.lights.push({ port: o.name, result: `could not send (${errText(e)})` }); queueReport(); }
+    });
+    row.append(b);
+  }
+  if (!outs.length) $("lightStatus").textContent = "No controller here can be sent to, so there is nothing to light.";
+}
+function lightAnswer(yes) {
+  if (!lightPort) return;
+  S.lights.push({ port: lightPort.name || "Unnamed output", result: yes ? "pads lit" : "nothing lit" });
+  try { sendLights(lightPort, false); } catch (_) {}
+  $("lightStatus").textContent = `Noted: ${yes ? "pads lit" : "nothing lit"} through ${lightPort.name}. Try the next button if there is one.`;
+  lightPort = null; $("lightAsk").hidden = true; queueReport();
+}
+
+// ---- controller map: which pad, knob and button sends what, in the order they are played
+const MAP_STEPS = [
+  "MPK49: hit pads 1 to 12 in order, once each (pad bank A).",
+  "MPK49: press PAD BANK for bank B, hit pads 1 to 4 in order, then go back to bank A.",
+  "MPK49: turn the 8 knobs one at a time, left to right.",
+  "MPK49: move the 8 faders one at a time, left to right, right up and right down.",
+  "MPK49: press the 8 buttons under the faders, left to right.",
+  "MPK49: press the transport buttons in this order: rewind, fast forward, stop, play, record.",
+  "MPK49: play the lowest key, then the highest key.",
+  "Push 2: hit four pads in this order: bottom-left, bottom-right, top-left, top-right.",
+  "Push 2: turn the 8 encoders above the screen a little to the right, one at a time, left to right.",
+  "Push 2: turn the two small encoders at the top left, left one first, then the Master encoder at the top right.",
+  "Push 2: press Play, Record, Metronome and Tap Tempo, in that order.",
+  "Push 2: slide a finger up the touch strip.",
+  "Push 2: press the User button, hit the bottom-left pad, then press User again."
+];
+let mapAt = -1, mapNow = null;
+function mapHear(port, d) {
+  if (!mapNow) return;
+  const st = d[0]; if (st >= 0xF8) { if (st === 0xFA || st === 0xFB || st === 0xFC) mapAdd(port, midiKind(st), 0, null, null); return; }
+  if (st >= 0xF0) { mapAdd(port, "system message", 0, st, null); return; }
+  const hi = st & 0xF0, ch = (st & 0x0F) + 1;
+  if (hi === 0x80 || (hi === 0x90 && d[2] === 0)) return;                 // releases
+  if (hi === 0x90) mapAdd(port, "note", ch, d[1], d[2]);
+  else if (hi === 0xB0) mapAdd(port, "controller", ch, d[1], d[2]);
+  else if (hi === 0xC0) mapAdd(port, "program change", ch, d[1], null);
+  else if (hi === 0xE0) mapAdd(port, "pitch bend", ch, null, (d[2] << 7) | d[1]);
+  else if (hi === 0xD0) mapAdd(port, "channel pressure", ch, null, d[1]);
+  else if (hi === 0xA0) mapAdd(port, "key pressure", ch, null, d[2]);     // one line for all keys
+}
+function mapAdd(port, kind, ch, num, val) {
+  const key = `${port}|${kind}|${ch}|${num}`; let c = mapNow.byKey.get(key);
+  if (!c) { c = { port, kind, ch, num, first: val, min: val, max: val, count: 0 }; mapNow.byKey.set(key, c); mapNow.heard.push(c); }
+  c.count++; if (val != null) { c.min = Math.min(c.min, val); c.max = Math.max(c.max, val); }
+  $("mapHeard").textContent = `Heard ${mapNow.heard.length} different ${mapNow.heard.length === 1 ? "control" : "controls"} in this step.`;
+}
+function mapText(c) {
+  const what = c.kind + (c.num != null ? ` ${c.num}` : "") + (c.ch ? ` ch ${c.ch}` : "");
+  const vals = c.first == null ? "" : c.kind === "note" ? ` (hit at ${c.first})` : ` (first ${c.first}, range ${c.min} to ${c.max}, ${c.count}x)`;
+  return `${what}${vals} · ${c.port}`;
+}
+function mapClose(skipped) {
+  if (!mapNow) return;
+  S.map.steps.push({ ask: MAP_STEPS[mapAt], skipped: !!skipped, heard: mapNow.heard.map(mapText) });
+  mapNow = null;
+}
+function mapStep(skipped) {
+  mapClose(skipped); mapAt++;
+  const done = mapAt >= MAP_STEPS.length;
+  $("mapStart").hidden = !done; $("mapNext").hidden = done; $("mapSkip").hidden = done; $("mapHeard").textContent = "";
+  if (done) { mapAt = -1; $("mapStart").textContent = "Start the map again"; $("mapPrompt").textContent = "Map finished. It is in the report below: copy the report and paste it to Claude."; }
+  else { mapNow = { heard: [], byKey: new Map() }; $("mapPrompt").textContent = `${mapAt + 1} of ${MAP_STEPS.length}. ${MAP_STEPS[mapAt]}`; }
+  queueReport();
 }
 let midiTimer = 0;
 function queueMidi() { if (midiTimer) return; midiTimer = setTimeout(() => { midiTimer = 0; renderMidi(); queueReport(); }, 150); }
@@ -698,6 +800,11 @@ function buildReport() {
     L.push(`   outputs (${m.outputs.length})${m.outputs.length ? "" : ": none"}`);
     m.outputs.forEach(p => L.push(`   - ${p.name}${p.manufacturer ? ` (${p.manufacturer})` : ""} · ${p.state}`));
   }
+  if (S.lights.length) { L.push(""); L.push("Light test"); S.lights.forEach(x => L.push(`   - ${x.port}: ${x.result}`)); }
+  if (S.map.steps.length || S.map.preset) {
+    L.push(""); L.push("Controller map"); if (S.map.preset) L.push(`   MPK49 preset: ${S.map.preset}`);
+    S.map.steps.forEach((x, i) => { L.push(`   ${i + 1}. ${x.ask}${x.skipped ? " (skipped)" : ""}`); if (!x.skipped && !x.heard.length) L.push("      nothing heard"); x.heard.forEach((h, k) => L.push(`      ${k + 1}) ${h}`)); });
+  }
   if (S.events.length) { L.push(""); L.push("Things that happened while the page was open"); S.events.slice(-40).forEach(x => L.push(`   ${x}`)); }
   if (S.errors.length) { L.push(""); L.push("Problems"); [...new Set(S.errors)].forEach(x => L.push(`   ${x}`)); }
   L.push("");
@@ -735,6 +842,12 @@ $("deviceSel").addEventListener("change", ev => { if (!sweeping) listenTo(ev.tar
 $("resetBtn").addEventListener("click", () => { if (live) { live.hold = []; live.holdRms = []; if (live.t) live.t.hold = []; live.startedAt = Date.now(); } queueReport(); });
 $("noteInput").addEventListener("input", ev => { S.note = ev.target.value.trim(); queueReport(); });
 $("midiBtn").addEventListener("click", checkMidi);
+$("lightYes").addEventListener("click", () => lightAnswer(true));
+$("lightNo").addEventListener("click", () => lightAnswer(false));
+$("mapStart").addEventListener("click", () => { S.map.steps = []; mapAt = -1; mapStep(false); });
+$("mapNext").addEventListener("click", () => mapStep(false));
+$("mapSkip").addEventListener("click", () => mapStep(true));
+$("presetInput").addEventListener("input", ev => { S.map.preset = ev.target.value.trim(); queueReport(); });
 $("copyBtn").addEventListener("click", copyReport);
 $("saveBtn").addEventListener("click", saveReport);
 navigator.mediaDevices?.addEventListener?.("devicechange", async () => {

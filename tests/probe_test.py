@@ -261,6 +261,32 @@ def p7(br, srv):
     finally: p.close()
 
 
+@test("p20.light_test_and_controller_map")
+def p20(br, srv):
+    p = Probe(br, srv.url, fake={"delivers": 2, "midi": "two"})
+    try:
+        p.start(); p.page.click("#midiBtn"); p.page.wait_for_selector("#lightRow button")
+        p.js("window.__sent=[];window.__fakeMidi.outputs.forEach(o=>{o.send=d=>window.__sent.push([o.name,[...d]])})")
+        p.page.click("#lightRow button"); sent = p.js("window.__sent")
+        check(len(sent) == 17 and sent[0][1] == [0x90, 36, 127] and sent[15][1] == [0x90, 63, 122] and sent[16][1] == [0xB0, 85, 127], f"light messages wrong: {sent[:3]} ... {len(sent)}")
+        p.page.click("#lightYes"); sent = p.js("window.__sent")
+        check(len(sent) == 34 and all(m[1][2] == 0 for m in sent[17:]), "lights were not switched off after the answer")
+        p.js("window.__fakeMidi.inputs.get('a').onmidimessage({data:new Uint8Array([0x90,36,90])})")
+        p.page.fill("#presetInput", "1 LiveLite"); p.page.click("#mapStart")
+        p.js("(()=>{const i=window.__fakeMidi.inputs.get('a'),s=a=>i.onmidimessage({data:new Uint8Array(a)});s([0x99,36,100]);s([0x89,36,0]);s([0x99,38,80]);s([0x99,36,60]);s([0xFE]);s([0xF8]);})()")
+        p.page.click("#mapNext"); p.page.click("#mapSkip")
+        p.js("(()=>{const i=window.__fakeMidi.inputs.get('a'),s=a=>i.onmidimessage({data:new Uint8Array(a)});s([0xB0,71,1]);s([0xB0,71,127]);s([0xB0,72,64]);s([0xFA]);})()")
+        for _ in range(11): p.page.click("#mapNext")
+        p.clean(); r = p.report(); part = r[r.find("Light test"):r.find("Detail for Claude")]
+        for want in ["(fake): pads lit", "MPK49 preset: 1 LiveLite", "1) note 36 ch 10 (hit at 100) · MPK49 (fake)", "2) note 38 ch 10 (hit at 80)",
+                     "for bank B, hit pads 1 to 4 in order, then go back to bank A. (skipped)", "1) controller 71 ch 1 (first 1, range 1 to 127, 2x)", "2) controller 72 ch 1", "3) start ·", "nothing heard"]:
+            check(want in part, f"report lacks: {want}\n{part[:1500]}")
+        check("note 36 ch 1 " not in part and "active sensing" not in part and "clock" not in part, "the map kept a note played before it started, or clock / active sensing")
+        check("Map finished" in p.js("document.getElementById('mapPrompt').textContent") and not p.js("document.getElementById('mapStart').hidden"), "the map did not finish cleanly")
+        return "lights: 16 pads and Play sent to the chosen output, switched off after the answer; map: controls listed in played order per step, releases, clock and active sensing left out, skip and preset recorded"
+    finally: p.close()
+
+
 @test("p8.midi_not_offered")
 def p8(br, srv):
     p = Probe(br, srv.url, fake={"delivers": 2, "midi": "none"})

@@ -1,6 +1,6 @@
 # Audio probe 1: test results
 
-2026-12-16 22:06 · Chrome 158.0.8127.107 (headless, fake devices) · **19/19 passed**
+2026-12-17 07:41 · Chrome 158.0.8127.107 (headless, fake devices) · **20/20 passed**
 
 Fakes stand in for the interface, the browser's channel limit and MIDI hardware. A pass here does not prove what a real Apollo, Firefox or Safari will do.
 
@@ -13,8 +13,9 @@ Fakes stand in for the interface, the browser's channel limit and MIDI hardware.
 | p5.microphone_refused | PASS | refusal: plain message with the next step, no pop-up, report still written |
 | p6.no_microphone_found | PASS | no input: says so and how to retry |
 | p7.midi_two_controllers | PASS | MIDI fake: two inputs and one output listed; messages counted by kind and MIDI channel per controller |
+| p20.light_test_and_controller_map | PASS | lights: 16 pads and Play sent to the chosen output, switched off after the answer; map: controls listed in played order per step, releases, clock and active sensing left out, skip and preset recorded |
 | p8.midi_not_offered | PASS | no MIDI (as in Safari): said plainly on the page and in the report |
-| p9.copy_and_download | PASS | Copy puts the whole report (with the note) on the clipboard; Download saves shmung-audio-probe-chrome-20261216-2206.txt; no device identifiers in it |
+| p9.copy_and_download | PASS | Copy puts the whole report (with the note) on the clipboard; Download saves shmung-audio-probe-chrome-20261217-0740.txt; no device identifiers in it |
 | p10.input_stops_on_its_own | PASS | input ending (interface dropping out): shown on the page and recorded in the report with its time |
 | p11.look_again_and_makes_no_sound | PASS | Look again re-runs cleanly; the only path to the speakers is at zero volume; earlier inputs are closed |
 | p13.stream_that_never_delivers | PASS | a stream that never delivers: nowhere called 'arrived' or 'delivered'; says no audio arrived and that the browser's 18 is unconfirmed |
