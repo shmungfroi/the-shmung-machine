@@ -1,0 +1,25 @@
+{
+ "file": "renders/fix_char080_noextras.npy",
+ "sr": 48000,
+ "channels": [
+  {
+   "name": "L",
+   "clicks": [
+    [
+     2.31733,
+     0.00451
+    ]
+   ],
+   "intervals_ms": [],
+   "attribution": {
+    "no fragment edge (-1.5..+4.5 ms)": 1
+   }
+  },
+  {
+   "name": "R",
+   "clicks": [],
+   "intervals_ms": [],
+   "attribution": {}
+  }
+ ]
+}

@@ -1,0 +1,146 @@
+app_char015 fragments: 2 peak: 0.018202364444732666
+app_char015_noextras fragments: 2 peak: 0.018202364444732666
+app_char035 fragments: 5 peak: 0.0694204792380333
+app_char035_noextras fragments: 5 peak: 0.06942168623209
+app_char055 fragments: 20 peak: 0.2197410613298416
+app_char055_noextras fragments: 20 peak: 0.2657422125339508
+app_char080 fragments: 64 peak: 0.6283823847770691
+app_char080_noextras fragments: 64 peak: 0.7484335899353027
+app_char100 fragments: 132 peak: 1.3075344562530518
+app_char100_noextras fragments: 132 peak: 1.4966970682144165
+fix_char015 fragments: 2 peak: 0.018202364444732666
+fix_char015_noextras fragments: 2 peak: 0.018202364444732666
+fix_char035 fragments: 5 peak: 0.051201850175857544
+fix_char035_noextras fragments: 5 peak: 0.05119713768362999
+fix_char055 fragments: 20 peak: 0.21660134196281433
+fix_char055_noextras fragments: 20 peak: 0.21793298423290253
+fix_char080 fragments: 64 peak: 0.6179331541061401
+fix_char080_noextras fragments: 64 peak: 0.6352821588516235
+fix_char100 fragments: 132 peak: 1.074253797531128
+fix_char100_noextras fragments: 132 peak: 1.5600730180740356
+apprec_char000.wav {'sr': None, 'status': 'Delay running', 'stage': 'Total Dawn', 'input': 'Input active'} []
+apprec_char055.wav {'sr': None, 'status': 'Delay running', 'stage': 'Fracture', 'input': 'Input active'} []
+apprec_char000_fb95.wav {'sr': None, 'status': 'Delay running', 'stage': 'Total Dawn', 'input': 'Input active'} []
+{'44100_none': 0, '44100_2x': 128, '44100_4x': 192, '48000_none': 0, '48000_2x': 128, '48000_4x': 192}
+app_char015.npy [L] clicks: 0  per second: 0.00
+app_char015.npy [R] clicks: 0  per second: 0.00
+app_char015_noextras.npy [L] clicks: 0  per second: 0.00
+app_char015_noextras.npy [R] clicks: 0  per second: 0.00
+app_char035.npy [L] clicks: 9  per second: 0.45
+   largest |d2|: 0.0471   median |d2| of clicks: 0.0053
+   commonest intervals (ms, count): [(np.float64(64.0), 5), (np.float64(133.6), 2), (np.float64(6379.4), 1)]
+   attribution: {'stutter loop seam': 9}
+app_char035.npy [R] clicks: 9  per second: 0.45
+   largest |d2|: 0.0484   median |d2| of clicks: 0.0047
+   commonest intervals (ms, count): [(np.float64(64.0), 5), (np.float64(133.6), 2), (np.float64(6379.4), 1)]
+   attribution: {'stutter loop seam': 9}
+app_char035_noextras.npy [L] clicks: 9  per second: 0.45
+   largest |d2|: 0.0472   median |d2| of clicks: 0.0054
+   commonest intervals (ms, count): [(np.float64(64.0), 5), (np.float64(133.6), 2), (np.float64(6379.4), 1)]
+   attribution: {'stutter loop seam': 9}
+app_char035_noextras.npy [R] clicks: 9  per second: 0.45
+   largest |d2|: 0.0485   median |d2| of clicks: 0.0047
+   commonest intervals (ms, count): [(np.float64(64.0), 5), (np.float64(133.6), 2), (np.float64(6379.4), 1)]
+   attribution: {'stutter loop seam': 9}
+app_char055.npy [L] clicks: 73  per second: 3.65
+   largest |d2|: 0.0796   median |d2| of clicks: 0.0436
+   commonest intervals (ms, count): [(np.float64(41.5), 12), (np.float64(55.3), 9), (np.float64(63.8), 8), (np.float64(66.0), 7), (np.float64(71.8), 6), (np.float64(93.0), 5), (np.float64(74.4), 3), (np.float64(152.8), 2)]
+   attribution: {'stutter loop seam': 73}
+app_char055.npy [R] clicks: 73  per second: 3.65
+   largest |d2|: 0.0988   median |d2| of clicks: 0.0369
+   commonest intervals (ms, count): [(np.float64(41.5), 12), (np.float64(55.3), 9), (np.float64(63.8), 8), (np.float64(66.0), 7), (np.float64(71.8), 6), (np.float64(93.0), 5), (np.float64(74.4), 3), (np.float64(128.0), 3)]
+   attribution: {'stutter loop seam': 73}
+app_char055_noextras.npy [L] clicks: 65  per second: 3.25
+   largest |d2|: 0.1202   median |d2| of clicks: 0.0354
+   commonest intervals (ms, count): [(np.float64(41.5), 12), (np.float64(63.8), 8), (np.float64(62.1), 8), (np.float64(71.8), 6), (np.float64(72.0), 6), (np.float64(57.9), 1), (np.float64(16.6), 1), (np.float64(56.1), 1)]
+   attribution: {'stutter loop seam': 65}
+app_char055_noextras.npy [R] clicks: 65  per second: 3.25
+   largest |d2|: 0.0827   median |d2| of clicks: 0.0469
+   commonest intervals (ms, count): [(np.float64(41.5), 12), (np.float64(63.8), 8), (np.float64(62.1), 8), (np.float64(72.0), 7), (np.float64(71.8), 6), (np.float64(57.9), 1), (np.float64(16.6), 1), (np.float64(56.1), 1)]
+   attribution: {'stutter loop seam': 65}
+app_char080.npy [L] clicks: 1181  per second: 59.05
+   largest |d2|: 0.1597   median |d2| of clicks: 0.0103
+   commonest intervals (ms, count): [(np.float64(4.5), 236), (np.float64(4.6), 84), (np.float64(4.3), 36), (np.float64(5.1), 36), (np.float64(4.8), 33), (np.float64(4.7), 30), (np.float64(4.9), 24), (np.float64(4.2), 23)]
+   attribution: {'no fragment edge (-1.5..+4.5 ms)': 467, 'fragment start': 27, 'stutter loop seam': 673, 'buffer end': 2, 'stutter stop': 12}
+app_char080.npy [R] clicks: 1248  per second: 62.40
+   largest |d2|: 0.1305   median |d2| of clicks: 0.0109
+   commonest intervals (ms, count): [(np.float64(4.5), 298), (np.float64(4.6), 82), (np.float64(4.4), 48), (np.float64(4.3), 40), (np.float64(4.8), 38), (np.float64(3.8), 29), (np.float64(9.1), 25), (np.float64(4.7), 23)]
+   attribution: {'no fragment edge (-1.5..+4.5 ms)': 535, 'fragment start': 34, 'stutter loop seam': 665, 'buffer end': 4, 'stutter stop': 10}
+app_char080_noextras.npy [L] clicks: 592  per second: 29.60
+   largest |d2|: 0.1723   median |d2| of clicks: 0.0273
+   commonest intervals (ms, count): [(np.float64(16.1), 29), (np.float64(33.1), 22), (np.float64(26.0), 11), (np.float64(47.3), 11), (np.float64(67.0), 10), (np.float64(3.0), 9), (np.float64(4.7), 7), (np.float64(36.8), 7)]
+   attribution: {'stutter loop seam': 591, 'no fragment edge (-1.5..+4.5 ms)': 1}
+app_char080_noextras.npy [R] clicks: 597  per second: 29.85
+   largest |d2|: 0.1499   median |d2| of clicks: 0.0262
+   commonest intervals (ms, count): [(np.float64(16.1), 24), (np.float64(33.1), 22), (np.float64(47.3), 13), (np.float64(26.0), 11), (np.float64(67.0), 10), (np.float64(32.8), 10), (np.float64(3.0), 8), (np.float64(4.7), 7)]
+   attribution: {'stutter loop seam': 597}
+app_char100.npy [L] clicks: 4707  per second: 235.35
+   largest |d2|: 0.5574   median |d2| of clicks: 0.1680
+   commonest intervals (ms, count): [(np.float64(3.1), 658), (np.float64(3.0), 603), (np.float64(3.2), 454), (np.float64(3.4), 390), (np.float64(3.3), 333), (np.float64(3.9), 273), (np.float64(3.5), 246), (np.float64(3.8), 213)]
+   attribution: {'fragment start': 57, 'no fragment edge (-1.5..+4.5 ms)': 325, 'stutter loop seam': 4272, 'stutter stop': 50, 'buffer end': 3}
+app_char100.npy [R] clicks: 4585  per second: 229.25
+   largest |d2|: 0.5362   median |d2| of clicks: 0.1832
+   commonest intervals (ms, count): [(np.float64(3.0), 610), (np.float64(3.1), 595), (np.float64(3.2), 458), (np.float64(3.3), 324), (np.float64(3.4), 286), (np.float64(3.5), 237), (np.float64(3.8), 230), (np.float64(3.6), 220)]
+   attribution: {'fragment start': 49, 'no fragment edge (-1.5..+4.5 ms)': 304, 'stutter loop seam': 4180, 'stutter stop': 49, 'buffer end': 3}
+app_char100_noextras.npy [L] clicks: 2511  per second: 125.55
+   largest |d2|: 0.2100   median |d2| of clicks: 0.0292
+   commonest intervals (ms, count): [(np.float64(3.9), 244), (np.float64(5.5), 156), (np.float64(3.0), 144), (np.float64(4.5), 109), (np.float64(8.2), 99), (np.float64(10.5), 95), (np.float64(6.4), 91), (np.float64(4.8), 71)]
+   attribution: {'stutter loop seam': 2507, 'fragment start': 2, 'stutter stop': 1, 'buffer end': 1}
+app_char100_noextras.npy [R] clicks: 2749  per second: 137.45
+   largest |d2|: 0.2617   median |d2| of clicks: 0.0351
+   commonest intervals (ms, count): [(np.float64(3.0), 409), (np.float64(3.9), 219), (np.float64(4.5), 141), (np.float64(7.3), 114), (np.float64(5.3), 105), (np.float64(5.5), 98), (np.float64(6.4), 86), (np.float64(10.5), 77)]
+   attribution: {'stutter loop seam': 2746, 'no fragment edge (-1.5..+4.5 ms)': 1, 'fragment start': 1, 'stutter stop': 1}
+fix_char015.npy [L] clicks: 0  per second: 0.00
+fix_char015.npy [R] clicks: 0  per second: 0.00
+fix_char015_noextras.npy [L] clicks: 0  per second: 0.00
+fix_char015_noextras.npy [R] clicks: 0  per second: 0.00
+fix_char035.npy [L] clicks: 0  per second: 0.00
+fix_char035.npy [R] clicks: 0  per second: 0.00
+fix_char035_noextras.npy [L] clicks: 0  per second: 0.00
+fix_char035_noextras.npy [R] clicks: 0  per second: 0.00
+fix_char055.npy [L] clicks: 0  per second: 0.00
+fix_char055.npy [R] clicks: 0  per second: 0.00
+fix_char055_noextras.npy [L] clicks: 0  per second: 0.00
+fix_char055_noextras.npy [R] clicks: 0  per second: 0.00
+fix_char080.npy [L] clicks: 978  per second: 48.90
+   largest |d2|: 0.0264   median |d2| of clicks: 0.0090
+   commonest intervals (ms, count): [(np.float64(4.5), 223), (np.float64(4.6), 87), (np.float64(4.3), 65), (np.float64(4.8), 38), (np.float64(4.7), 38), (np.float64(5.1), 38), (np.float64(4.2), 28), (np.float64(4.4), 26)]
+   attribution: {'no fragment edge (-1.5..+4.5 ms)': 552, 'fragment start': 23, 'stutter loop seam': 389, 'buffer end': 3, 'stutter stop': 11}
+fix_char080.npy [R] clicks: 988  per second: 49.40
+   largest |d2|: 0.0261   median |d2| of clicks: 0.0090
+   commonest intervals (ms, count): [(np.float64(4.5), 277), (np.float64(4.6), 73), (np.float64(4.3), 62), (np.float64(4.7), 36), (np.float64(4.8), 34), (np.float64(4.4), 31), (np.float64(9.1), 20), (np.float64(5.1), 20)]
+   attribution: {'no fragment edge (-1.5..+4.5 ms)': 568, 'fragment start': 29, 'stutter loop seam': 377, 'buffer end': 4, 'stutter stop': 10}
+fix_char080_noextras.npy [L] clicks: 1  per second: 0.05
+   largest |d2|: 0.0045   median |d2| of clicks: 0.0045
+   attribution: {'no fragment edge (-1.5..+4.5 ms)': 1}
+fix_char080_noextras.npy [R] clicks: 0  per second: 0.00
+fix_char100.npy [L] clicks: 5046  per second: 252.30
+   largest |d2|: 0.4777   median |d2| of clicks: 0.1611
+   commonest intervals (ms, count): [(np.float64(3.0), 858), (np.float64(3.1), 850), (np.float64(3.2), 581), (np.float64(3.3), 419), (np.float64(3.4), 402), (np.float64(3.5), 231), (np.float64(3.8), 225), (np.float64(3.9), 208)]
+   attribution: {'fragment start': 55, 'no fragment edge (-1.5..+4.5 ms)': 327, 'stutter loop seam': 4599, 'stutter stop': 60, 'buffer end': 5}
+fix_char100.npy [R] clicks: 5027  per second: 251.35
+   largest |d2|: 0.4807   median |d2| of clicks: 0.1745
+   commonest intervals (ms, count): [(np.float64(3.1), 818), (np.float64(3.0), 807), (np.float64(3.2), 566), (np.float64(3.3), 393), (np.float64(3.4), 348), (np.float64(3.5), 273), (np.float64(3.8), 244), (np.float64(3.6), 224)]
+   attribution: {'fragment start': 58, 'no fragment edge (-1.5..+4.5 ms)': 340, 'stutter loop seam': 4570, 'stutter stop': 55, 'buffer end': 4}
+fix_char100_noextras.npy [L] clicks: 5  per second: 0.25
+   largest |d2|: 0.0057   median |d2| of clicks: 0.0047
+   commonest intervals (ms, count): [(np.float64(4561.7), 1), (np.float64(2745.3), 1), (np.float64(2018.5), 1), (np.float64(1859.2), 1)]
+   attribution: {'fragment start': 2, 'stutter loop seam': 3}
+fix_char100_noextras.npy [R] clicks: 8  per second: 0.40
+   largest |d2|: 0.0074   median |d2| of clicks: 0.0055
+   commonest intervals (ms, count): [(np.float64(652.4), 1), (np.float64(2333.0), 1), (np.float64(4771.0), 1), (np.float64(1062.1), 1), (np.float64(1940.6), 1), (np.float64(4621.5), 1), (np.float64(778.0), 1)]
+   attribution: {'no fragment edge (-1.5..+4.5 ms)': 1, 'stutter loop seam': 7}
+apprec_char000.wav [L] clicks: 0  per second: 0.00
+apprec_char000.wav [R] clicks: 0  per second: 0.00
+apprec_char000_fb95.wav [L] clicks: 6  per second: 0.40
+   largest |d2|: 0.0137   median |d2| of clicks: 0.0071
+   commonest intervals (ms, count): [(np.float64(10.0), 2), (np.float64(597.3), 1), (np.float64(597.4), 1), (np.float64(9.9), 1)]
+apprec_char000_fb95.wav [R] clicks: 6  per second: 0.40
+   largest |d2|: 0.0137   median |d2| of clicks: 0.0071
+   commonest intervals (ms, count): [(np.float64(10.0), 2), (np.float64(597.3), 1), (np.float64(597.4), 1), (np.float64(9.9), 1)]
+apprec_char055.wav [L] clicks: 16  per second: 1.33
+   largest |d2|: 0.0303   median |d2| of clicks: 0.0287
+   commonest intervals (ms, count): [(np.float64(59.9), 8), (np.float64(100.7), 4), (np.float64(110.5), 1), (np.float64(1790.5), 1), (np.float64(2493.7), 1)]
+apprec_char055.wav [R] clicks: 18  per second: 1.50
+   largest |d2|: 0.0334   median |d2| of clicks: 0.0257
+   commonest intervals (ms, count): [(np.float64(59.9), 8), (np.float64(100.7), 3), (np.float64(110.5), 1), (np.float64(1790.5), 1), (np.float64(2493.7), 1), (np.float64(38.2), 1), (np.float64(62.5), 1), (np.float64(56.7), 1)]

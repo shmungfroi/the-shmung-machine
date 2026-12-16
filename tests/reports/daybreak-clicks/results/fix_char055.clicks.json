@@ -1,0 +1,18 @@
+{
+ "file": "renders/fix_char055.npy",
+ "sr": 48000,
+ "channels": [
+  {
+   "name": "L",
+   "clicks": [],
+   "intervals_ms": [],
+   "attribution": {}
+  },
+  {
+   "name": "R",
+   "clicks": [],
+   "intervals_ms": [],
+   "attribution": {}
+  }
+ ]
+}

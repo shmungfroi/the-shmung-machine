@@ -1,0 +1,46 @@
+{
+ "events": [
+  {
+   "when": 10.051060854041065,
+   "rate": 1,
+   "loop": false,
+   "loopEnd": 0,
+   "bufDur": 1.1930208333333334,
+   "stop": 11.324081687374399
+  },
+  {
+   "when": 16.538410602381823,
+   "rate": 1,
+   "loop": false,
+   "loopEnd": 0,
+   "bufDur": 0.8466875,
+   "stop": 17.465098102381823
+  }
+ ],
+ "params": {
+  "fragmentLayer": true,
+  "transformMix": 0.2386676938069122,
+  "fragmentMs": 1014,
+  "density": 8,
+  "scatter": 0.17800000000000002,
+  "pitchVariation": 3,
+  "stereo": 0.23500000000000001,
+  "colour": 0.22449999999999998,
+  "allowReverse": false,
+  "shred": 0.038462122752510916,
+  "crush": 0,
+  "ringMod": 0,
+  "burstCount": 1,
+  "character": 0.15,
+  "repeatable": true,
+  "delayEnabled": true,
+  "fragmentLock": false,
+  "ring": null,
+  "transformGain": null,
+  "outputBus": null,
+  "repeatTimeRandom": null,
+  "fragmentSlot": 0,
+  "writeIndex": 212833
+ },
+ "transformGain": 0.1933419406414032
+}

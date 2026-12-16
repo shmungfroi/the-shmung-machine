@@ -1,0 +1,18 @@
+{
+ "file": "renders/apprec_char000.wav",
+ "sr": 44100,
+ "channels": [
+  {
+   "name": "L",
+   "clicks": [],
+   "intervals_ms": [],
+   "attribution": {}
+  },
+  {
+   "name": "R",
+   "clicks": [],
+   "intervals_ms": [],
+   "attribution": {}
+  }
+ ]
+}
