@@ -70,7 +70,7 @@ def main():
                 pg.evaluate("document.querySelector(`.mixer-strip[data-mixer-channel='chorusReturn'] .mixer-channel-head`)?.click()")
                 pg.wait_for_timeout(200)
                 hscroll(pg, "mixerReturnsMarker"); pg.screenshot(path=str(out / f"{pre}-{n}-1400-states.png"))
-                if pg.evaluate("document.getElementById('mixerReturnsMarker').getAttribute('role')==='button'"):
+                if pg.evaluate("document.getElementById('mixerReturnsMarker').hasAttribute('aria-expanded')"):
                     hscroll(pg, "start"); pg.evaluate("document.getElementById('mixerReturnsMarker').click()"); pg.wait_for_timeout(250)
                     pg.screenshot(path=str(out / f"{pre}-{n}-1400-folded.png"))
                     pg.evaluate("document.getElementById('mixerReturnsMarker').click()"); pg.wait_for_timeout(150)
@@ -87,7 +87,7 @@ def main():
                 hscroll(pg, "mixerReturnsMarker"); pg.screenshot(path=str(out / f"{pre}-{n}-390-returns.png"))
                 pg.evaluate("""()=>{const v=document.getElementById('mixerConsoleViewport');v.scrollLeft+=260}"""); pg.wait_for_timeout(200)
                 pg.screenshot(path=str(out / f"{pre}-{n}-390-returns-2.png"))
-                if pg.evaluate("document.getElementById('mixerReturnsMarker').getAttribute('role')==='button'"):
+                if pg.evaluate("document.getElementById('mixerReturnsMarker').hasAttribute('aria-expanded')"):
                     hscroll(pg, "mixerReturnsMarker"); pg.evaluate("document.getElementById('mixerReturnsMarker').click()"); pg.wait_for_timeout(250)
                     pg.screenshot(path=str(out / f"{pre}-{n}-390-folded.png"))
                 ctx.close()

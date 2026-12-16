@@ -2880,9 +2880,20 @@ def t_r6(br, srv):
             check(mk[0] == "false" and mk[1] == "muted" and "1 muted" in mk[2] and mk[3] == "Returns" and mk[4] == "1", f"{w} px: folded marker says {mk}")
             a.page.close(); a.open(); a.full_machine(); a.tab("mixer"); a.page.wait_for_timeout(250)   # a fresh page on the same device
             check(a.js(shown) == [x for x in allstrips if x not in rets], f"{w} px: the fold was not remembered on this device after a reload")
-            a.page.focus("#mixerReturnsMarker"); a.page.keyboard.press("Enter"); a.page.wait_for_timeout(150)
-            check(a.js(shown) == allstrips, f"{w} px: Enter on the marker did not open the group")
-            a.page.keyboard.press("Enter"); a.page.wait_for_timeout(150)
+            # keyboard (S-1): Enter and Space on the marker fold and unfold, and neither starts playback
+            check(a.js("document.getElementById('mixerReturnsMarker').tagName") == "BUTTON", f"{w} px: the Returns marker is not a real button")
+            exp = "document.getElementById('mixerReturnsMarker').getAttribute('aria-expanded')"
+            a.page.focus("#mixerReturnsMarker"); a.page.keyboard.press("Enter"); a.page.wait_for_timeout(200)
+            check(a.js(shown) == allstrips and a.js(exp) == "true" and not a.running(), f"{w} px: Enter on the marker: strips {len(a.js(shown))}, expanded {a.js(exp)}, playing {a.running()}")
+            a.page.keyboard.press("Space"); a.page.wait_for_timeout(300)
+            check(a.js(shown) == [x for x in allstrips if x not in rets] and a.js(exp) == "false", f"{w} px: Space on the marker did not fold the group")
+            check(not a.running(), f"{w} px: Space on the marker started playback")
+            a.page.keyboard.press("Space"); a.page.wait_for_timeout(300)
+            check(a.js(shown) == allstrips and a.js(exp) == "true" and not a.running(), f"{w} px: second Space on the marker: expanded {a.js(exp)}, playing {a.running()}")
+            check(a.js("document.activeElement&&document.activeElement.id") == "mixerReturnsMarker", f"{w} px: focus left the marker")
+            a.page.keyboard.press("Enter"); a.page.wait_for_timeout(200)
+            a.js("document.activeElement.blur()"); a.page.keyboard.press("Space"); a.page.wait_for_function("document.getElementById('globalTransportState').textContent.trim()==='Running'", timeout=5000)
+            a.page.keyboard.press("Space"); a.page.wait_for_function("document.getElementById('globalTransportState').textContent.trim()==='Stopped'", timeout=5000)   # Space still plays and stops everywhere else
             a.page.click("[data-mixer-jump='returns']"); a.page.wait_for_timeout(700)
             check(a.js(shown) == allstrips and a.js("localStorage.getItem('shmungMixerReturnsFolded')") is None, f"{w} px: the Returns button did not open the folded group")
             check(a.js(vis_js), f"{w} px: the Returns button did not bring the reopened group into view")
@@ -2891,7 +2902,7 @@ def t_r6(br, srv):
             seen.append(f"{w} px")
         finally:
             a.close()
-    return f"Main (5) | Returns (Daybreak + 7) | Drums (16), names, send colours, the line about the Mix (and that it matches the Effects page), Returns jump, fold from the marker (remembered on this device, keyboard, reopened by the Returns button), no sideways spill: {', '.join(seen)}"
+    return f"Main (5) | Returns (Daybreak + 7) | Drums (16), names, send colours, the line about the Mix (and that it matches the Effects page), Returns jump, fold from the marker (remembered on this device; Enter and Space fold without starting playback; reopened by the Returns button), no sideways spill: {', '.join(seen)}"
 
 
 @test("r7.effects_off_silences_returns")
@@ -2913,6 +2924,94 @@ def t_r7(br, srv):
         check(peak2(lin(a, [(i_solo, 1)])) <= EXACT, "with effects off, a soloed Reverb Return still sounds")
         check(not a.errors, f"console errors: {a.errors}")
         return f"effects on: returns add {20*math.log10(wet):.0f} dBFS of wet signal; effects off: exactly the dry mix (peak residual {peak2(res):.2g}), solo included"
+    finally:
+        a.close()
+
+
+
+@test("r8.solo_notice")
+def t_r8(br, srv):
+    """While anything is on solo the mixer says so in words, on screen, at 1400 px and on a 390 px phone, folded or not; its name finds
+    the strip, Clear switches every solo off as one undo step; the pulse stops for people who ask for less motion."""
+    seen = []
+    for w, h in ((1400, 900), (390, 844)):
+        a = App(br, srv.url, viewport=(w, h)).open()
+        try:
+            a.full_machine(); a.tab("mixer"); a.page.wait_for_timeout(250)
+            N = """(()=>{const b=document.getElementById('mixerSoloNotice'),s=document.getElementById('mixerSoloShow'),r=b.getBoundingClientRect(),nav=document.querySelector('nav.tabs').getBoundingClientRect();
+                const foot=document.documentElement.classList.contains('phone')?nav.top:innerHeight;
+                return {shown:b.offsetParent!==null,text:s.textContent,onscreen:r.height>0&&r.top>=0&&r.bottom<=foot+1&&r.left>=0&&r.right<=innerWidth+1,h:r.height,
+                anim:getComputedStyle(s).animationName,dur:getComputedStyle(s).animationDuration,size:parseFloat(getComputedStyle(s).fontSize),
+                solos:[...document.querySelectorAll('.mixer-mini.solo.active')].map(x=>x.closest('.mixer-strip').dataset.mixerChannel)}})()"""
+            n = a.js(N); check(not n["shown"] and n["solos"] == [], f"{w} px: with no solo the notice shows ({n})")
+            press(a, "reverbReturn", "solo"); a.page.wait_for_timeout(150); n = a.js(N)
+            check(n["shown"] and n["text"] == "Solo: Reverb Return", f"{w} px: Reverb Return on solo, the notice says {n['text']!r} (shown {n['shown']})")
+            check(n["onscreen"] and n["size"] >= 12 and n["h"] >= 36, f"{w} px: the notice is not whole on screen, or is small ({n})")
+            for y in (0, 99999):       # top of the page, foot of the page: still on screen
+                a.js("y=>window.scrollTo(0,y)", y); a.page.wait_for_timeout(150)
+                check(a.js(N)["onscreen"], f"{w} px: scrolled to {y}, the notice is off screen")
+            a.js("window.scrollTo(0,0)")
+            check(n["anim"] == "mixerSoloPulse" and 1.2 <= float(n["dur"].rstrip("s")) <= 1.6, f"{w} px: pulse is {n['anim']} {n['dur']}")
+            a.page.emulate_media(reduced_motion="reduce"); a.page.wait_for_timeout(100)
+            check(a.js(N)["anim"] == "none", f"{w} px: the pulse keeps going with reduced motion on")
+            a.page.emulate_media(reduced_motion="no-preference")
+            press(a, "delayReturn", "solo"); a.page.wait_for_timeout(150)
+            check(a.js(N)["text"] == "Solo: 2 returns", f"{w} px: two returns on solo: {a.js(N)['text']!r}")
+            press(a, "pad-0", "solo"); a.page.wait_for_timeout(150)
+            check(a.js(N)["text"] == "Solo: 3 channels", f"{w} px: two returns and a pad on solo: {a.js(N)['text']!r}")
+            # folded: the notice stays, and the marker says Solo
+            a.page.click("#mixerReturnsMarker"); a.page.wait_for_timeout(250)
+            mk = a.js("(()=>{const m=document.getElementById('mixerReturnsMarker'),c=getComputedStyle(m,'::after');return [m.dataset.hidden,c.content,c.animationName,parseFloat(c.fontSize),m.getAttribute('aria-label')]})()")
+            check(mk[0] == "solo" and "Solo" in mk[1] and mk[2] == "mixerSoloPulse" and mk[3] >= 12 and "2 on solo" in mk[4], f"{w} px: folded marker with returns on solo: {mk}")
+            n = a.js(N); check(n["shown"] and n["onscreen"] and n["text"] == "Solo: 3 channels", f"{w} px: folded, the notice is {n}")
+            # the name finds the first soloed strip, opening the group
+            a.page.click("#mixerSoloShow"); a.page.wait_for_timeout(900)
+            first = a.js("(()=>{const s=document.querySelector(`.mixer-strip[data-mixer-channel='delayReturn']`),r=s.getBoundingClientRect(),v=document.getElementById('mixerConsoleViewport').getBoundingClientRect();return [s.offsetParent!==null,r.left>=v.left-2&&r.right<=v.right+2,document.getElementById('mixerReturnsMarker').getAttribute('aria-expanded')]})()")
+            check(first == [True, True, "true"], f"{w} px: tapping the name did not open the group and show Delay Return: {first}")
+            # Clear: every solo off, one undo step, nothing playing
+            a.page.click("#mixerSoloClear"); a.page.wait_for_timeout(250); n = a.js(N)
+            check(not n["shown"] and n["solos"] == [], f"{w} px: after Clear: {n}")
+            undo_text = a.js("document.getElementById('undoBtn').textContent")
+            check("solo clear" in undo_text, f"{w} px: the Undo button reads {undo_text!r}")
+            a.js("document.getElementById('undoBtn').click()"); a.page.wait_for_timeout(300); a.tab("mixer"); a.page.wait_for_timeout(200); n = a.js(N)
+            check(n["shown"] and n["text"] == "Solo: 3 channels" and sorted(n["solos"]) == ["delayReturn", "pad-0", "reverbReturn"], f"{w} px: Undo after Clear: {n}")
+            a.js("document.getElementById('redoBtn').click()"); a.page.wait_for_timeout(300); a.tab("mixer"); a.page.wait_for_timeout(200)
+            check(not a.js(N)["shown"], f"{w} px: Redo did not clear the solos again")
+            press(a, "pad-2", "solo"); a.page.wait_for_timeout(150); n = a.js(N)
+            want = "Solo: " + a.js("document.querySelector(`.mixer-strip[data-mixer-channel='pad-2'] .mixer-channel-head b`).title")
+            check(n["shown"] and n["text"] == want, f"{w} px: one pad on solo: {n['text']!r}, wanted {want!r}")
+            press(a, "pad-2", "solo"); a.page.wait_for_timeout(150)
+            check(not a.js(N)["shown"], f"{w} px: the notice stays after the last solo is switched off")
+            check(not a.running(), f"{w} px: playback started during the test")
+            check(a.js("document.documentElement.scrollWidth-window.innerWidth") <= 1, f"{w} px: the page scrolls sideways")
+            check(not a.errors and not a.dialogs, f"{w} px: console errors or pop-ups: {a.errors} {a.dialogs}")
+            seen.append(f"{w} px")
+        finally:
+            a.close()
+    return f"notice absent with no solo; 'Solo: Reverb Return', 'Solo: 2 returns', 'Solo: 3 channels', one pad by name; on screen at the top and foot of the page, folded too; folded marker says Solo; name opens the group and shows the strip; Clear is one undo step (undo, redo); 1.4 s pulse, off with reduced motion: {', '.join(seen)}"
+
+
+@test("r9.guide_returns_wording")
+def t_r9(br, srv):
+    """The Guide's Mixer entry: which effects have a Mix, that Filter and Compression do not, the solo notice and the fold."""
+    a = App(br, srv.url).open()
+    try:
+        a.full_machine(); a.tab("guide")
+        t = " ".join(a.js("[...document.querySelectorAll('#tab-guide details')].filter(d=>d.querySelector('summary b')?.textContent.trim()==='Mixer')[0].querySelector('.sg-body').textContent").split())
+        for want in ("Auto Filter, Distortion, Chorus, Delay and Reverb also have a Mix on the Effects page",
+                     "Filter and Compression have no Mix, so their return fader is the only level",
+                     "Solo a return to hear only that effect: every dry sound goes quiet",
+                     "a yellow Solo button pulses under the console and names it",
+                     "Clear to switch every solo off",
+                     "Tap the tall Returns label to fold the return strips away",
+                     "Folding changes nothing you hear"):
+            check(want in t, f"the Guide's Mixer entry does not say: {want!r}")
+        check("It comes after the effect's Mix on the Effects page" not in t, "the Guide still says every return comes after the effect's Mix")
+        for k in RET:   # the Guide and the Effects page agree
+            has = bool(a.js("k=>!!document.getElementById(k+'Mix')", {"distortion": "dist"}.get(k, k)))
+            check(has == (k in RET_WITH_MIX), f"{k}: the Guide and the Effects page disagree about a Mix control")
+        check(not a.errors, f"console errors: {a.errors}")
+        return "Mixer entry names the five effects with a Mix (checked against the Effects page), says Filter and Compression have none, and covers the solo notice and the fold"
     finally:
         a.close()
 
