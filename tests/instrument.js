@@ -86,6 +86,7 @@
   T.cuts = [];
   const conn0 = AudioNode.prototype.connect, disc0 = AudioNode.prototype.disconnect;
   AudioNode.prototype.connect = function (dest, ...rest) {
+    try { if (T.ctx && dest === T.ctx.destination && !(this instanceof ScriptProcessorNode)) T.toDest.push(this); } catch (_) {}
     try { const ids = this instanceof AudioBufferSourceNode ? [this] : (this.__srcs || []); if (ids.length && dest instanceof AudioNode) dest.__srcs = (dest.__srcs || []).concat(ids); } catch (_) {}
     return conn0.call(this, dest, ...rest);
   };
@@ -93,6 +94,45 @@
     try { if (!a.length && this.__srcs) for (const s of this.__srcs) T.cuts.push([s.__id || 0, this.context.currentTime]); } catch (_) {}
     return disc0.apply(this, a);
   };
+
+  // EXP 0.3.42 Returns (r tests), only when a test asks:
+  // CFG.keepRenders: every offline render (the WAV export) is kept, both channels: T.renders[i] = [left, right]
+  // CFG.fixedImpulse: every reverb impulse is refilled with the same seeded noise (same decay shape as the app's), so the live
+  //   reverb and every export (on this page or another) use an identical impulse and renders can be compared sample by sample
+  // T.tapStart() / T.tapStop(): record what the app sends to the speakers (taps the node feeding the output)
+  T.renders = []; T.toDest = [];
+  const OAC = window.OfflineAudioContext;
+  if (OAC && CFG.keepRenders) {
+    window.OfflineAudioContext = class extends OAC {
+      startRendering() { return super.startRendering().then(b => { T.renders.push([b.getChannelData(0).slice(), b.getChannelData(1).slice()]); return b; }); }
+    };
+  }
+  if (CFG.fixedImpulse) {
+    const d = Object.getOwnPropertyDescriptor(ConvolverNode.prototype, "buffer");
+    Object.defineProperty(ConvolverNode.prototype, "buffer", { configurable: true, get() { return d.get.call(this); }, set(b) {
+      if (b) for (let ch = 0; ch < b.numberOfChannels; ch++) {
+        let a = 1234567 + ch * 7919; const rnd = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+        const x = b.getChannelData(ch), n = x.length;
+        for (let i = 0; i < n; i++) x[i] = (rnd() * 2 - 1) * Math.pow(1 - i / n, 2.6);
+      }
+      d.set.call(this, b);
+    } });
+  }
+  // T.lin(terms, ch): rms and peak of a sum of renders on one output channel; term = [render index, factor, source channel (default ch)]
+  //   (lo and hi: its smallest and largest sample)
+  T.lin = (terms, ch) => { const n = Math.min(...terms.map(t => T.renders[t[0]][t[2] ?? ch].length)); let s = 0, p = 0, lo = Infinity, hi = -Infinity;
+    for (let k = 0; k < n; k++) { let v = 0; for (const t of terms) v += t[1] * T.renders[t[0]][t[2] ?? ch][k]; s += v * v; if (Math.abs(v) > p) p = Math.abs(v); if (v < lo) lo = v; if (v > hi) hi = v; }
+    return { rms: Math.sqrt(s / n), peak: p, lo, hi, n }; };
+  T.drop = (...ids) => { for (const i of ids) T.renders[i] = null; };
+  T.tapStart = () => {
+    const src = T.toDest.find(n => n instanceof AnalyserNode) || T.toDest[0];
+    const sp = T.ctx.createScriptProcessor(4096, 2, 2); T.tap = { sp, src, chunks: [] };
+    sp.onaudioprocess = e => T.tap.chunks.push([e.playbackTime, e.inputBuffer.getChannelData(0).slice(), e.inputBuffer.getChannelData(1).slice()]);
+    src.connect(sp); sp.connect(T.ctx.destination);
+  };
+  T.tapStop = () => { try { T.tap.src.disconnect(T.tap.sp); T.tap.sp.disconnect(); } catch (_) {} const c = T.tap.chunks, n = c.reduce((s, x) => s + x[1].length, 0);
+    const L = new Float32Array(n), R = new Float32Array(n); let o = 0; for (const x of c) { L.set(x[1], o); R.set(x[2], o); o += x[1].length; }
+    T.live = { L, R, t0: c.length ? c[0][0] : 0 }; return n; };
   try { new PerformanceObserver(l => { for (const e of l.getEntries()) T.longtasks.push([e.startTime, e.duration]); }).observe({ type: "longtask", buffered: true }); } catch (_) {}
   // long animation frames, with what took the time (script / style+layout / paint); only when a test asks (it adds work)
   T.loaf = [];

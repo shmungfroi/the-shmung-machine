@@ -8,7 +8,7 @@ Needs: python playwright, Google Chrome at /usr/bin/google-chrome (or CHROME=pat
 Serves the repo over a local web server, drives the real app in Chrome, and writes
 tests/reports/<batch>/RESULTS.md and timing.json (batch-2a by default; REPORT_BATCH=name to change).
 """
-import json, os, re, shutil, socket, subprocess, sys, tempfile, threading, time, traceback
+import json, math, os, re, shutil, socket, subprocess, sys, tempfile, threading, time, traceback
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
@@ -2494,6 +2494,393 @@ def t_i16(br, srv):
     still = f"; STILL OPEN (C15b): one label line taller than main at {len(open_taller)} of them, Full Machine 761 to 965 px ({', '.join(open_taller[:4])}{'…' if len(open_taller) > 4 else ''})" if open_taller else ""
     return (f"{seen} top bars measured (Full Machine and Focus, ten Looks, 20 widths 320 to 1920 px): height within {worst_h:.2f} px of main's{still}; "
             f"phone Focus title centre within {worst_off:.2f} px of main's ({TITLE_OFFSET_MAIN:+.1f} px), label whole, one line, centred")
+
+
+# ------------------------------------------------------------------ EXP 0.3.42 Returns (reviews/spec-mixer-returns/framework-v1.md, section 5)
+RET = ["filter", "autoFilter", "distortion", "chorus", "delay", "reverb", "compression"]
+RET_LABEL = {"filter": "Filter", "autoFilter": "Auto Filter", "distortion": "Distortion", "chorus": "Chorus", "delay": "Delay", "reverb": "Reverb", "compression": "Compression"}
+RET_COLOUR = {"filter": "#2f9e9b", "autoFilter": "#d89d16", "distortion": "#e9685a", "chorus": "#8c7ab8", "delay": "#4f8fb5", "reverb": "#a879b7", "compression": "#6b9b72"}
+R_CFG = {"keepRenders": True, "fixedImpulse": True, "noAutosave": True}
+EXACT = 2e-6        # same-sound and superposition tolerance: largest sample difference, about -114 dB below full scale
+                    # (two exports of the same project on the same page already differ by up to about 2.5e-7)
+
+
+def set_range(a, sel, v):
+    a.js("([s,v])=>{const e=document.querySelector(s);e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));}", [sel, v])
+
+
+def strip(ch):
+    return f".mixer-strip[data-mixer-channel='{ch}']"
+
+
+def ret_fader(a, key, db): set_range(a, strip(f"{key}Return") + " .mix-level", db)
+def ret_balance(a, key, v): set_range(a, strip(f"{key}Return") + " .mix-pan", v)
+def press(a, ch, which): a.js("s=>document.querySelector(s).click()", f"{strip(ch)} .{which}")
+
+
+def render(a):
+    """Export the pattern as a WAV (the app's own button); the render is kept in the page (T.renders) and its index returned."""
+    n = a.js("window.__T.renders.length")
+    a.js("document.getElementById('exportWavBtn').click()")
+    a.page.wait_for_function(f"window.__T.renders.length>{n}", timeout=90000)
+    a.page.wait_for_timeout(50)
+    return n
+
+
+def lin(a, terms):
+    """rms and peak, both channels, of a weighted sum of renders: terms = [(index, factor), ...]."""
+    return [a.js("([t,c])=>window.__T.lin(t,c)", [[list(x) for x in terms], ch]) for ch in (0, 1)]
+
+
+def rms2(res): return math.sqrt((res[0]["rms"] ** 2 + res[1]["rms"] ** 2) / 2)
+def peak2(res): return max(res[0]["peak"], res[1]["peak"])
+
+
+def fetch_render(a, i):
+    import numpy as np
+    b64 = a.js("""i=>{const out=[];for(const x of window.__T.renders[i]){const u=new Uint8Array(x.buffer);let s='';for(let k=0;k<u.length;k+=32768)s+=String.fromCharCode.apply(null,u.subarray(k,k+32768));out.push(btoa(s));}return out;}""", i)
+    import base64
+    return [np.frombuffer(base64.b64decode(x), dtype=np.float32) for x in b64]
+
+
+def r_setup(a, master=-12, sends=RET, level=50):
+    """Kit on all pads; a one-bar pattern on pads 1, 3 and 5; every effect audible on the Effects page; Drum Bus sends."""
+    a.start_audio(); a.tab("sequencer")
+    for pad, steps in ((0, (0, 8)), (2, (4, 12)), (4, (2, 6, 10, 14))):
+        for st in steps: a.click_step(pad, st)
+    for k, v in (("distDrive", 40), ("distMix", 50), ("chorusMix", 50), ("delayMix", 40), ("reverbMix", 35)):
+        set_range(a, "#" + k, v)
+    set_range(a, "#masterGain", master)
+    a.tab("mixer")
+    for key in sends: set_range(a, f"#mix-send-drumBus-{key}", level)
+
+
+def open_project_file(a, f):
+    a.utility(True); a.page.set_input_files("#loadFileInput", str(f))
+    a.page.wait_for_function("!!document.querySelector('.pro-ask')||document.getElementById('toast').textContent.startsWith('Project loaded')")
+    if a.ask_visible(): a.ask_click("Open it")
+    a.page.wait_for_function("document.getElementById('toast').textContent.startsWith('Project loaded')")
+    a.utility(False); a.page.wait_for_timeout(300)
+
+
+def main_copy(tmp):
+    """`main` as it is published, unpacked from git (so the comparison is with the live app, not a hand-made bypass)."""
+    ref = "origin/main" if subprocess.run(["git", "rev-parse", "--verify", "-q", "origin/main"], cwd=ROOT, capture_output=True).returncode == 0 else "main"
+    d = tmp / "main"; d.mkdir()
+    subprocess.run(f"git archive {ref} | tar -x -C '{d}'", shell=True, cwd=ROOT, check=True)
+    sha = subprocess.run(["git", "rev-parse", "--short", ref], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    return d, f"{ref} {sha}"
+
+
+@test("r1.returns_untouched_sound_like_main")
+def t_r1(br, srv):
+    """Same-sound test: one project (pads into all seven effects through the Drum Bus sends, every effect audible), exported as a WAV
+    by this build with the return strips untouched and by `main` (the same project file opened there): sample for sample the same."""
+    import numpy as np
+    tmp = Path(tempfile.mkdtemp()); mdir, ref = main_copy(tmp); msrv = Server(mdir)
+    a = App(br, srv.url, cfg=R_CFG).open(); m = None
+    try:
+        r_setup(a, master=-3)
+        ia = render(a)
+        for key in RET: press(a, f"{key}Return", "mute")
+        iq = render(a)
+        for key in RET: press(a, f"{key}Return", "mute")
+        wet = rms2(lin(a, [(ia, 1), (iq, -1)])); total = rms2(lin(a, [(ia, 1)]))
+        check(wet > .05 * total, f"the effects are hardly heard in the test project (wet {wet:.5f} of {total:.5f}); the test would prove nothing")
+        f = a.download_project(tmp / "r1.ovslab")
+        # both builds open the same project file (a file stores the sounds at 16 bits, so the page that made it is not the reference)
+        b = App(br, srv.url, cfg=R_CFG).open()
+        try:
+            b.start_audio(kit=False); open_project_file(b, f)
+            A = fetch_render(b, render(b)); a.errors += b.errors
+        finally:
+            b.close()
+        m = App(br, msrv.url, cfg=R_CFG).open()
+        m.start_audio(kit=False); open_project_file(m, f)
+        M = fetch_render(m, render(m))
+        check(A[0].shape == M[0].shape, f"render lengths differ: {A[0].shape} here, {M[0].shape} on main")
+        d = max(float(np.abs(A[c] - M[c]).max()) for c in (0, 1))
+        check(d <= EXACT, f"largest sample difference from main is {d:.3g} (allowed {EXACT:g})")
+        check(not a.errors and not m.errors, f"console errors: {a.errors + (m.errors if m else [])}")
+        return (f"export of a {A[0].shape[0]}-sample project (wet signal {20*math.log10(wet/total):.1f} dB of the whole, all seven effects fed) "
+                f"against {ref}: largest sample difference {d:.3g} (allowed {EXACT:g}, about -114 dB; two exports on one page differ by about 2.5e-7)")
+    finally:
+        a.close()
+        if m: m.close()
+        msrv.stop(); shutil.rmtree(tmp, ignore_errors=True)
+
+
+@test("r2.each_return_changes_only_its_effect")
+def t_r2(br, srv):
+    """For each of the seven returns (exported renders): Mute removes exactly that effect's wet signal (the same as not sending to it);
+    the fader at -12 dB scales exactly that wet signal by -12 dB; balance hard left moves exactly that wet signal to the left.
+    Then live: with only Reverb and Delay fed, only their return meters move.
+    The reference has the effect neither fed nor heard (send 0 and its return muted): Distortion gives out a small constant offset
+    (about 1e-5) even with nothing sent to it, on `main` too, so "send 0" alone is not silence for it."""
+    a = App(br, srv.url, cfg=R_CFG).open()
+    try:
+        r_setup(a)
+        ib = render(a); g = 10 ** (-12 / 20); notes = []; worst = 0
+        for key in RET:
+            set_range(a, f"#mix-send-drumBus-{key}", 0); press(a, f"{key}Return", "mute"); i_a = render(a)
+            set_range(a, f"#mix-send-drumBus-{key}", 50); press(a, f"{key}Return", "mute")
+            press(a, f"{key}Return", "mute"); i_m = render(a); press(a, f"{key}Return", "mute")
+            ret_fader(a, key, -12); i_f = render(a); ret_fader(a, key, 0)
+            ret_balance(a, key, -100); i_p = render(a); ret_balance(a, key, 0)
+            wet = rms2(lin(a, [(ib, 1), (i_a, -1)]))
+            check(wet > 1e-4, f"{key}: the effect makes no sound in the test ({wet:.2g})")
+            mute = lin(a, [(i_m, 1), (i_a, -1)])
+            check(peak2(mute) <= EXACT, f"{key}: Mute does not take out exactly this effect (residual peak {peak2(mute):.3g}, wet rms {wet:.3g})")
+            fad = lin(a, [(i_f, 1), (i_a, -(1 - g)), (ib, -g)])
+            check(peak2(fad) <= EXACT, f"{key}: fader -12 dB is not exactly this effect's wet x {g:.4f} (residual peak {peak2(fad):.3g})")
+            pl = a.js("([p,b,q])=>window.__T.lin([[p,1,0],[b,-1,0],[b,-1,1],[q,1,1]],0)", [i_p, ib, i_a])   # P.L = A.L + wet.L + wet.R
+            pr = a.js("([p,q])=>window.__T.lin([[p,1,1],[q,-1,1]],1)", [i_p, i_a])                           # P.R = A.R
+            check(pl["peak"] <= EXACT * 2 and pr["peak"] <= EXACT, f"{key}: balance hard left is not this effect's wet moved left (left {pl['peak']:.3g}, right {pr['peak']:.3g})")
+            worst = max(worst, peak2(mute), peak2(fad), pl["peak"], pr["peak"])
+            notes.append(f"{RET_LABEL[key]} {20*math.log10(wet):.0f} dBFS")
+            a.js("ids=>window.__T.drop(...ids)", [i_a, i_m, i_f, i_p])
+        # live meters: only Reverb and Delay fed
+        for key in RET: set_range(a, f"#mix-send-drumBus-{key}", 50 if key in ("reverb", "delay") else 0)
+        set_range(a, "#masterGain", -3); a.tab("mixer"); a.play()
+        peaks = {k: 0.0 for k in RET}
+        for _ in range(24):
+            a.page.wait_for_timeout(100)
+            h = a.js("ks=>ks.map(k=>parseFloat(document.querySelector(`.mixer-strip[data-mixer-channel='${k}Return'] .mixer-meter i`).style.height)||0)", RET)
+            for k, v in zip(RET, h): peaks[k] = max(peaks[k], v)
+        a.stop()
+        for k in RET:
+            if k in ("reverb", "delay"): check(peaks[k] > 2, f"{k} return meter did not move while fed ({peaks[k]}%)")
+            else: check(peaks[k] <= 1.01, f"{k} return meter moved without being fed ({peaks[k]}%)")
+        check(not a.errors, f"console errors: {a.errors}")
+        return (f"all seven returns: Mute, fader -12 dB and balance hard left each change only that effect's wet signal (largest residual {worst:.2g}, allowed {EXACT:g}); "
+                f"wet levels {', '.join(notes)}; live meters: Reverb {peaks['reverb']:.0f}%, Delay {peaks['delay']:.0f}%, the five unfed returns at rest")
+    finally:
+        a.close()
+
+
+@test("r3.solo_rules")
+def t_r3(br, srv):
+    """M4 console solo, on exported renders: soloing a pad keeps its effects (returns are solo-safe); soloing a return plays only that
+    effect's wet signal (dry sources silent, their sends still feeding); two return solos play both; a muted return stays silent under a
+    source solo; pad solo and return solo together; Daybreak Return solo silences the effect returns. Live: a return solo sounds like the export."""
+    a = App(br, srv.url, cfg=R_CFG).open()
+    try:
+        a.start_audio(); a.tab("sequencer")
+        for pad, steps in ((0, (0, 8)), (2, (4, 12))):
+            for st in steps: a.click_step(pad, st)
+        set_range(a, "#masterGain", -12); set_range(a, "#delayMix", 40); set_range(a, "#reverbMix", 35)
+        a.tab("mixer"); set_range(a, "#mix-send-pad-0-reverb", 60); set_range(a, "#mix-send-pad-2-delay", 60)
+        ib = render(a)
+        press(a, "reverbReturn", "mute"); i_rm = render(a)
+        press(a, "delayReturn", "mute"); i_dry = render(a)                      # both returns muted: dry only
+        press(a, "reverbReturn", "mute"); press(a, "delayReturn", "mute")
+        press(a, "pad-2", "mute"); i_x = render(a)                               # pad 3 muted: pad 1 dry + its reverb
+        press(a, "reverbReturn", "mute"); i_xr = render(a); press(a, "reverbReturn", "mute")
+        press(a, "delayReturn", "mute"); i_xd = render(a); press(a, "delayReturn", "mute")
+        press(a, "pad-2", "mute")
+        wet_rev = rms2(lin(a, [(ib, 1), (i_rm, -1)]))
+        check(wet_rev > 1e-4, f"reverb makes no sound in the test ({wet_rev:.2g})")
+        out = []
+        def same(i, terms, what):
+            res = lin(a, [(i, 1)] + [(j, -c) for j, c in terms]); ref = rms2(lin(a, [(j, c) for j, c in terms])) or 1
+            check(peak2(res) <= EXACT * 4, f"{what}: residual peak {peak2(res):.3g}")
+            out.append(what)
+        press(a, "pad-0", "solo"); s = render(a); same(s, [(i_x, 1)], "pad 1 solo keeps its reverb return")
+        press(a, "reverbReturn", "mute"); s = render(a); same(s, [(i_xr, 1)], "a muted return stays silent under a pad solo")
+        press(a, "reverbReturn", "mute"); press(a, "pad-0", "solo")
+        press(a, "reverbReturn", "solo"); s = render(a); same(s, [(ib, 1), (i_rm, -1)], "Reverb Return solo plays only the reverb")
+        press(a, "delayReturn", "solo"); s = render(a); same(s, [(ib, 1), (i_dry, -1)], "two return solos play both effects")
+        press(a, "delayReturn", "solo")
+        press(a, "pad-0", "solo"); s = render(a); same(s, [(i_xd, 1)], "pad solo + Reverb Return solo")
+        press(a, "pad-0", "solo"); press(a, "reverbReturn", "solo")
+        press(a, "drumBus", "solo"); s = render(a); same(s, [(ib, 1)], "Drum Bus solo keeps both returns (solo-safe)")
+        press(a, "drumBus", "solo")
+        press(a, "daybreakReturn", "solo"); s = render(a)
+        check(peak2(lin(a, [(s, 1)])) <= EXACT, "Daybreak Return solo should leave the effect returns silent")
+        out.append("Daybreak Return solo silences the effect returns"); press(a, "daybreakReturn", "solo")
+        # live: Reverb Return soloed sounds like its export (the dry sum is shut in the live engine too)
+        press(a, "reverbReturn", "solo")
+        rel, lvl = live_vs_export(a)
+        check(rel <= .2 and abs(lvl) <= .5, f"live Reverb Return solo differs from its export: residual {rel:.3f} of the signal, level {lvl:+.2f} dB")
+        press(a, "reverbReturn", "solo")
+        check(not a.errors, f"console errors: {a.errors}")
+        return "; ".join(out) + f" (each within {EXACT*4:g}); live Reverb Return solo matches its export (residual {rel:.3f}, level {lvl:+.2f} dB)"
+    finally:
+        a.close()
+
+
+def live_vs_export(a, seconds=None):
+    """Export the current project, then play it live and record what goes to the speakers; line the two up and compare the first bar.
+    Returns (residual rms as a share of the export's rms, level difference in dB)."""
+    import numpy as np
+    i = render(a); E = fetch_render(a, i)
+    sr = a.js("window.__T.ctx.sampleRate"); bar = a.js("16*60/Number(document.getElementById('tempoInput').value)/4")
+    a.js("window.__T.tapStart()"); a.page.wait_for_timeout(300)
+    n0 = len(a.js("window.__T.starts"))
+    a.play(); a.page.wait_for_timeout(int(bar * 1000) + 600); a.stop(); a.page.wait_for_timeout(200)
+    a.js("window.__T.tapStop()")
+    L, R = (np.array(a.js("k=>Array.from(window.__T.live[k])", k), dtype=np.float32) for k in ("L", "R"))
+    t0 = a.js("window.__T.live.t0"); first = min(s[0] for s in a.js("window.__T.starts")[n0:])
+    guess = int(round((first - t0) * sr)); win = int(bar * sr * .9)
+    e = E[0][:win]; best, off = -1, guess
+    for o in range(max(0, guess - 9000), guess + 9000):
+        if o + win > len(L): break
+        c = float(np.dot(L[o:o + win:4], e[::4]))
+        if c > best: best, off = c, o
+    for o in range(off - 4, off + 5):
+        c = float(np.dot(L[o:o + win], e))
+        if c > best: best, off = c, o
+    res = math.sqrt((np.sum((L[off:off + win] - E[0][:win]) ** 2) + np.sum((R[off:off + win] - E[1][:win]) ** 2)) / (np.sum(E[0][:win] ** 2) + np.sum(E[1][:win] ** 2)))
+    lvl = 10 * math.log10((np.sum(L[off:off + win] ** 2) + np.sum(R[off:off + win] ** 2)) / (np.sum(E[0][:win] ** 2) + np.sum(E[1][:win] ** 2)))
+    return res, lvl
+
+
+@test("r4.export_matches_live_with_returns_moved")
+def t_r4(br, srv):
+    """The exported WAV matches what is played live (first bar), listening to the returns: Reverb Return at -9 dB and balance L40 with
+    Delay Return muted; then Delay Return at -6 dB with Reverb Return muted; then both at rest. The two returns are soloed so that only
+    the wet signal is compared, fed by pad 1 only: on `main` some pads already sound different live and in the export (pad 3's handclap
+    plays about 6 dB quieter live than in the export, measured with this helper on both builds, the same figures), which is not this build's to change."""
+    a = App(br, srv.url, cfg=R_CFG).open()
+    try:
+        a.start_audio(); a.tab("sequencer")
+        for pad, steps in ((0, (0, 8)), (2, (4, 12))):
+            for st in steps: a.click_step(pad, st)
+        set_range(a, "#masterGain", -6); set_range(a, "#delayMix", 40); set_range(a, "#reverbMix", 35)
+        a.tab("mixer")
+        for key in ("reverb", "delay"): set_range(a, f"#mix-send-pad-0-{key}", 50)
+        press(a, "reverbReturn", "solo"); press(a, "delayReturn", "solo")
+        out = []
+        for what, setup, undo in (
+                ("Reverb -9 dB L40, Delay muted", lambda: (ret_fader(a, "reverb", -9), ret_balance(a, "reverb", -40), press(a, "delayReturn", "mute")),
+                 lambda: (ret_fader(a, "reverb", 0), ret_balance(a, "reverb", 0), press(a, "delayReturn", "mute"))),
+                ("Delay -6 dB, Reverb muted", lambda: (ret_fader(a, "delay", -6), press(a, "reverbReturn", "mute")),
+                 lambda: (ret_fader(a, "delay", 0), press(a, "reverbReturn", "mute"))),
+                ("both at rest", lambda: None, lambda: None)):
+            setup()
+            rel, lvl = live_vs_export(a)
+            check(rel <= .2 and abs(lvl) <= .5, f"{what}: export differs from live: residual {rel:.3f} of the signal, level {lvl:+.2f} dB")
+            out.append(f"{what}: residual {rel:.3f}, level {lvl:+.2f} dB"); undo()
+        check(not a.errors, f"console errors: {a.errors}")
+        return "; ".join(out) + " (allowed 0.2 and 0.5 dB: live hits start between samples, the export's on them)"
+    finally:
+        a.close()
+
+
+def return_state(a):
+    return a.js("""ks=>Object.fromEntries(ks.map(k=>{const s=document.querySelector(`.mixer-strip[data-mixer-channel='${k}Return']`);
+        return [k,{level:s.querySelector('.mix-level').value,readout:s.querySelector('.mix-level-readout').textContent,pan:s.querySelector('.mix-pan').value,
+        mute:s.querySelector('.mute').classList.contains('active'),solo:s.querySelector('.solo').classList.contains('active')}];}))""", RET)
+
+
+@test("r5.returns_saved_reloaded_undone")
+def t_r5(br, srv):
+    """Return settings survive a named save and reload, a project file round trip, and undo/redo; a project file from before this
+    build (the new keys stripped) opens with every return at 0 dB, centre, unmuted, unsoloed."""
+    tmp = Path(tempfile.mkdtemp())
+    a = App(br, srv.url, cfg={"noAutosave": True}).open()
+    try:
+        a.start_audio(); a.tab("mixer")
+        ret_fader(a, "reverb", -6); ret_balance(a, "chorus", -50); press(a, "delayReturn", "mute"); press(a, "compressionReturn", "solo")
+        want = return_state(a)
+        check(want["reverb"]["readout"] == "-6.0 dB" and want["chorus"]["pan"] == "-50" and want["delay"]["mute"] and want["compression"]["solo"], f"settings did not take: {want}")
+        a.save_as("QA", "returns"); a.reload(); a.full_machine(); a.tab("mixer")
+        check(return_state(a)["reverb"]["readout"] == "0.0 dB", "returns survived a reload without opening the save")
+        a.utility(True); key = next(v for v, t in a.save_list() if "QA · returns" in t)
+        a.page.select_option("#proSaveList", key); a.page.click("#proSaveOpen")
+        a.page.wait_for_function("document.getElementById('toast').textContent.startsWith('Save opened')"); a.utility(False); a.tab("mixer")
+        check(return_state(a) == want, f"named save lost return settings: {return_state(a)}")
+        f = a.download_project(tmp / "r5.ovslab"); data = json.loads(f.read_text())
+        check(data["mixer"]["reverbReturn"]["levelDb"] == -6 and data["mixer"]["delayReturn"]["muted"] is True, f"file mixer: {data['mixer'].get('reverbReturn')} {data['mixer'].get('delayReturn')}")
+        # old file: the seven return keys stripped, older version label
+        old = json.loads(f.read_text()); old["app"] = "Shmung Machine EXP 0.3.41.1 Bar tidy"
+        for k in RET: old["mixer"].pop(f"{k}Return", None)
+        (tmp / "old.ovslab").write_text(json.dumps(old))
+        open_project_file(a, tmp / "old.ovslab"); a.tab("mixer")
+        got = return_state(a)
+        bad = {k: v for k, v in got.items() if (v["readout"], v["pan"], v["mute"], v["solo"]) != ("0.0 dB", "0", False, False)}
+        check(not bad, f"an older project opened with returns not at their defaults: {bad}")
+        open_project_file(a, f); a.tab("mixer")
+        check(return_state(a) == want, "the new project file did not bring the return settings back")
+        # undo / redo: a real click on Delay Return's Mute
+        a.page.click(f"{strip('delayReturn')} .mute"); a.page.wait_for_timeout(200)
+        check(not return_state(a)["delay"]["mute"], "Mute click did not unmute")
+        a.js("document.getElementById('undoBtn').click()"); a.page.wait_for_timeout(250); a.tab("mixer")
+        check(return_state(a)["delay"]["mute"], "Undo did not bring Delay Return's mute back")
+        a.js("document.getElementById('redoBtn').click()"); a.page.wait_for_timeout(250); a.tab("mixer")
+        check(not return_state(a)["delay"]["mute"], "Redo did not unmute Delay Return again")
+        # Reset mixer puts every return back
+        a.tab("mixer"); a.page.click("#resetMixerBtn"); a.page.wait_for_timeout(250)
+        got = return_state(a); bad = {k: v for k, v in got.items() if (v["readout"], v["pan"], v["mute"], v["solo"]) != ("0.0 dB", "0", False, False)}
+        check(not bad, f"Reset mixer left returns changed: {bad}")
+        check(not a.errors, f"console errors: {a.errors}")
+        return "named save, project file, older project (defaults), undo/redo of a return mute and Reset mixer all behave"
+    finally:
+        a.close(); shutil.rmtree(tmp, ignore_errors=True)
+
+
+MIXER_ORDER = (["marker:Main", "master", "drumBus", "sampler", "synth", "live", "marker:Returns", "daybreakReturn"] + [f"{k}Return" for k in RET]
+               + ["marker:Drums"] + [f"pad-{i}" for i in range(16)])
+
+
+@test("r6.mixer_groups_laptop_and_phone")
+def t_r6(br, srv):
+    """The console is Main | Returns | Drums with the right strips in order, each effect return titled, coloured and labelled; at 1400 px
+    and on a 390 px phone; the Returns jump works; nothing spills sideways; no console errors."""
+    seen = []
+    for w, h in ((1400, 900), (390, 844)):
+        a = App(br, srv.url, viewport=(w, h)).open()
+        try:
+            a.full_machine(); a.tab("mixer"); a.page.wait_for_timeout(250)
+            order = a.js("[...document.querySelectorAll('#mixerConsole > *')].map(e=>e.classList.contains('mixer-group-marker')?'marker:'+e.textContent.trim():e.dataset.mixerChannel)")
+            check(order == MIXER_ORDER, f"{w} px: console order {order}")
+            info = a.js("""ks=>ks.map(k=>{const s=document.querySelector(`.mixer-strip[data-mixer-channel='${k}Return']`),r=s.getBoundingClientRect();
+                return {title:s.querySelector('.mixer-channel-head b').textContent,sub:s.querySelector('.mixer-channel-head small').textContent,
+                colour:getComputedStyle(s.querySelector('.mixer-channel-colour')).backgroundColor,note:s.querySelector('.mixer-return-note')?.textContent||'',
+                tip:s.querySelector('.mixer-channel-head').title,ret:s.classList.contains('return'),sends:s.querySelectorAll('.mix-send').length,w:r.width,h:r.height,
+                fader:!!s.querySelector('.mix-level'),pan:!!s.querySelector('.mix-pan'),mute:!!s.querySelector('.mute'),solo:!!s.querySelector('.solo'),meter:!!s.querySelector('.mixer-meter')};})""", RET)
+            for k, d in zip(RET, info):
+                lab = RET_LABEL[k]; hexc = RET_COLOUR[k]; rgb = f"rgb({int(hexc[1:3],16)}, {int(hexc[3:5],16)}, {int(hexc[5:7],16)})"
+                check(d["title"] == f"{lab} Return" and d["sub"] == f"Wet signal from every {lab} send", f"{w} px {k}: title/subtitle {d['title']!r} {d['sub']!r}")
+                check(d["colour"] == rgb, f"{w} px {k}: strip colour {d['colour']} (send colour {rgb})")
+                check(f"After the {lab} Mix on the Effects page" in d["note"] and "Mix on the Effects page" in d["tip"], f"{w} px {k}: no 'after the Mix' line: {d['note']!r} / {d['tip']!r}")
+                check(d["ret"] and d["sends"] == 0 and all(d[x] for x in ("fader", "pan", "mute", "solo", "meter")), f"{w} px {k}: strip parts {d}")
+                check(d["w"] > 40 and d["h"] > 200, f"{w} px {k}: strip is {d['w']:.0f} x {d['h']:.0f} px")
+            a.page.click("[data-mixer-jump='returns']"); a.page.wait_for_timeout(700)
+            vis = a.js("(()=>{const v=document.getElementById('mixerConsoleViewport').getBoundingClientRect(),m=document.getElementById('mixerReturnsMarker').getBoundingClientRect();return m.left>=v.left-2&&m.left<v.right})()")
+            check(vis, f"{w} px: the Returns button did not bring the Returns group into view")
+            spill = a.js("document.documentElement.scrollWidth-window.innerWidth")
+            check(spill <= 1, f"{w} px: the page scrolls sideways by {spill} px")
+            check(a.js("document.documentElement.classList.contains('phone')") == (w <= 760), f"{w} px: phone layout flag wrong")
+            check(not a.errors, f"{w} px: console errors: {a.errors}")
+            seen.append(f"{w} px")
+        finally:
+            a.close()
+    return f"Main (5) | Returns (Daybreak + 7) | Drums (16), titles, subtitles, send colours, 'after the Mix' line, Returns jump, no sideways spill: {', '.join(seen)}"
+
+
+@test("r7.effects_off_silences_returns")
+def t_r7(br, srv):
+    """Bypass shared effects (the Effects on/off switch) silences all seven returns, even with their faders at +6 dB and one soloed."""
+    a = App(br, srv.url, cfg=R_CFG).open()
+    try:
+        r_setup(a)
+        for k in RET: press(a, f"{k}Return", "mute")
+        i_dry = render(a)
+        for k in RET: press(a, f"{k}Return", "mute"); ret_fader(a, k, 6)
+        i_on = render(a)
+        a.js("(()=>{const c=document.getElementById('effectsBypass');c.checked=true;c.dispatchEvent(new Event('input',{bubbles:true}));c.dispatchEvent(new Event('change',{bubbles:true}));})()")
+        i_off = render(a)
+        wet = rms2(lin(a, [(i_on, 1), (i_dry, -1)])); res = lin(a, [(i_off, 1), (i_dry, -1)])
+        check(wet > 1e-4, f"returns make no sound with effects on ({wet:.2g})")
+        check(peak2(res) <= EXACT, f"with effects off the returns still sound (residual peak {peak2(res):.3g})")
+        press(a, "reverbReturn", "solo"); i_solo = render(a); press(a, "reverbReturn", "solo")
+        check(peak2(lin(a, [(i_solo, 1)])) <= EXACT, "with effects off, a soloed Reverb Return still sounds")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"effects on: returns add {20*math.log10(wet):.0f} dBFS of wet signal; effects off: exactly the dry mix (peak residual {peak2(res):.2g}), solo included"
+    finally:
+        a.close()
+
 
 
 if __name__ == "__main__":
