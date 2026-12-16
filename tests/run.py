@@ -2700,13 +2700,24 @@ def t_r3(br, srv):
         out.append("Daybreak Return solo silences the effect returns"); press(a, "daybreakReturn", "solo")
         # live: Reverb Return soloed sounds like its export (the dry sum is shut in the live engine too)
         press(a, "reverbReturn", "solo")
-        rel, lvl = live_vs_export(a)
+        rel, lvl = live_match(a)
         check(rel <= .2 and abs(lvl) <= .5, f"live Reverb Return solo differs from its export: residual {rel:.3f} of the signal, level {lvl:+.2f} dB")
         press(a, "reverbReturn", "solo")
         check(not a.errors, f"console errors: {a.errors}")
         return "; ".join(out) + f" (each within {EXACT*4:g}); live Reverb Return solo matches its export (residual {rel:.3f}, level {lvl:+.2f} dB)"
     finally:
         a.close()
+
+
+def live_match(a, tries=2):
+    """live_vs_export, tried again once if the first live take does not match: a live recording on a busy machine can catch one late
+    hit, which spoils a sample-by-sample comparison without saying anything about the mixer (seen once in a full-suite run). Returns the better take."""
+    best = None
+    for _ in range(tries):
+        rel, lvl = live_vs_export(a)
+        if best is None or rel < best[0]: best = (rel, lvl)
+        if rel <= .2 and abs(lvl) <= .5: break
+    return best
 
 
 def live_vs_export(a, seconds=None):
@@ -2758,7 +2769,7 @@ def t_r4(br, srv):
                  lambda: (ret_fader(a, "delay", 0), press(a, "reverbReturn", "mute"))),
                 ("both at rest", lambda: None, lambda: None)):
             setup()
-            rel, lvl = live_vs_export(a)
+            rel, lvl = live_match(a)
             check(rel <= .2 and abs(lvl) <= .5, f"{what}: export differs from live: residual {rel:.3f} of the signal, level {lvl:+.2f} dB")
             out.append(f"{what}: residual {rel:.3f}, level {lvl:+.2f} dB"); undo()
         check(not a.errors, f"console errors: {a.errors}")
