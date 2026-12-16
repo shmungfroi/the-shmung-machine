@@ -1,6 +1,6 @@
 # Shmung Machine inside a DAW — feasibility v1 (17 Dec 2026)
 
-Status: **SENT FOR DECISION. Nothing built.** Asked by Justin 17 Dec 2026: "usable as a native plug-in in all DAWs".
+Status: **HELD by Justin 17 Dec 2026** ("we'll hold off on the stand alone or plug in builds for now"). Nothing built. P1–P4 not answered; not to be raised until he does. Asked by Justin 17 Dec 2026: "usable as a native plug-in in all DAWs".
 
 ## The plain answer
 

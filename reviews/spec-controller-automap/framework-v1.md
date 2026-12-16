@@ -1,6 +1,6 @@
 # Controller auto-map — framework v1 (17 Dec 2026)
 
-Status: **SENT FOR APPROVAL. Nothing built.** Asked by Justin 17 Dec 2026: once Returns is done, "the app to be auto-mapped by controllers like his MPK49 and Push 2".
+Status: **APPROVED 17 Dec 2026** (C1, C3–C8 as recommended; C2 changed, see the log D1–D2). T1 probe add-on built on `audio-midi`; the Controllers build waits for Justin's T1 report. Asked by Justin 17 Dec 2026: once Returns is done, "the app to be auto-mapped by controllers like his MPK49 and Push 2".
 
 ## Aim
 
@@ -29,7 +29,7 @@ Not in this build: the Push 2's screen (a different connection from MIDI, its ow
 | id | question | recommendation |
 |---|---|---|
 | C1 | Bring Release D forward and build this next, ahead of Release B (Input), which is waiting on your Firefox and Safari probe runs? | Yes |
-| C2 | Push 2 grid: (a) bottom-left 4×4 = the 16 pads, rest dark for now; (b) the same plus the top two rows as the 16 sequencer steps of the selected pad; (c) the same plus the right half as Synth/Sampler notes. | (a) first, (b) as the follow-up |
+| C2 | Push 2 grid. **Decided 17 Dec:** the profile addresses the whole 8×8 grid from the start ("64-ready"); until the 64-pad option exists, one quarter (bottom-left 4×4) is the 16 pads and the other three quarters stay dark. Sequencer steps and notes on the grid are not in this build. | decided |
 | C3 | Encoders and knobs follow the page you're on (Daybreak's main controls on Daybreak, levels on the Mixer), or stay fixed on Daybreak always? | Follow the page, Daybreak when on Pads |
 | C4 | MPK49: write the profile for one factory preset and have you load it, or ask Chrome for the extra permission so the machine can also read MMC transport? | One preset, transport set to MIDI/CTRL; no extra permission |
 | C5 | Two controllers at once (MPK49 keys and Push pads together)? | Yes |
