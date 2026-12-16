@@ -1,6 +1,6 @@
 # Audio probe 1: test results
 
-2026-12-16 21:47 · Chrome 158.0.8127.107 (headless, fake devices) · **12/12 passed**
+2026-12-16 21:48 · Chrome 158.0.8127.107 (headless, fake devices) · **12/12 passed**
 
 Fakes stand in for the interface, the browser's channel limit and MIDI hardware. A pass here does not prove what a real Apollo, Firefox or Safari will do.
 
@@ -14,7 +14,7 @@ Fakes stand in for the interface, the browser's channel limit and MIDI hardware.
 | p6.no_microphone_found | PASS | no input: says so and how to retry |
 | p7.midi_two_controllers | PASS | MIDI fake: two inputs and one output listed; messages counted by kind and MIDI channel per controller |
 | p8.midi_not_offered | PASS | no MIDI (as in Safari): said plainly on the page and in the report |
-| p9.copy_and_download | PASS | Copy puts the whole report (with the note) on the clipboard; Download saves shmung-audio-probe-chrome-20261216-2146.txt; no device identifiers in it |
+| p9.copy_and_download | PASS | Copy puts the whole report (with the note) on the clipboard; Download saves shmung-audio-probe-chrome-20261216-2148.txt; no device identifiers in it |
 | p10.input_stops_on_its_own | PASS | input ending (interface dropping out): shown on the page and recorded in the report with its time |
 | p11.look_again_and_makes_no_sound | PASS | Look again re-runs cleanly; the only path to the speakers is at zero volume; earlier inputs are closed |
 | p12.phone_and_laptop_layout | PASS | no sideways scroll, no text under 12 px, buttons 44 px or taller at 390px dark, 390px light, 1366px dark, 1366px light |

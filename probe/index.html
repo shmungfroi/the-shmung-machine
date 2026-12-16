@@ -34,7 +34,7 @@ textarea{width:100%;min-height:18rem;padding:14px;border-radius:var(--r-m);borde
 [hidden]{display:none!important}
 
 /* found devices: plain lines on the page, not cards */
-.found{list-style:none;margin:0 0 18px;padding:0;max-width:40rem}
+.found{list-style:none;margin:0 0 18px;padding:0}
 .found li{display:grid;grid-template-columns:1fr auto;gap:2px 16px;padding:10px 0;border-bottom:1px solid var(--rule)}
 .found li:first-child{border-top:1px solid var(--rule)}
 .found .what{color:var(--ink)}
@@ -51,7 +51,7 @@ textarea{width:100%;min-height:18rem;padding:14px;border-radius:var(--r-m);borde
 .ch .bar{position:relative;height:10px;border:1px solid var(--rule2);border-radius:var(--r-pill);overflow:hidden}
 .ch .fill{position:absolute;inset:0;background:var(--sig);transform-origin:left center;transform:scaleX(0)}
 .ch .hold{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);left:0;opacity:0}
-.ch .val{text-align:right;color:var(--mut);font-size:14px}
+.ch .val{text-align:right;color:var(--mut);font-size:14px;white-space:nowrap}
 @media (max-width:480px){.ch{grid-template-columns:5.2rem 1fr 5.4rem;gap:8px}.found li{grid-template-columns:1fr}.found .got{text-align:left}}
 @media print{section{break-inside:avoid}button{display:none}}
 </style>
@@ -84,7 +84,7 @@ textarea{width:100%;min-height:18rem;padding:14px;border-radius:var(--r-m);borde
     <p>Talk into the microphone. The bar that moves is the channel this browser gives that input.</p>
     <label class="field"><span>Input to listen to</span><select id="deviceSel"></select></label>
     <div class="sf-card meters">
-      <div class="head"><span id="listenLine">Not listening yet.</span><button id="resetBtn" type="button">Clear loudest levels</button></div>
+      <div class="head"><span id="listenLine">Not listening yet.</span><button id="resetBtn" type="button">Clear peaks</button></div>
       <div id="chans"></div>
     </div>
     <p id="listenNote" class="quiet"></p>
@@ -466,7 +466,7 @@ function draw(t) {
     r.fill.style.transform = `scaleX(${frac(now).toFixed(3)})`;
     r.hold.style.opacity = h > 0 ? ".7" : "0"; r.hold.style.left = `calc(${(frac(h) * 100).toFixed(1)}% - 2px)`;
     if (text) {
-      const s = h > 0 ? `loudest ${db(h).toFixed(0)} dB` : "silent";
+      const s = h > 0 ? `peak ${db(h).toFixed(0)} dB` : "silent";
       if (s !== r.shown) { r.v.textContent = s; r.shown = s; }
       r.row.classList.toggle("top", c === top && db(topV) > -50);
     }

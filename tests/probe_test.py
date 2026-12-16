@@ -223,7 +223,6 @@ def p6(br, srv):
 def p7(br, srv):
     p = Probe(br, srv.url, fake={"delivers": 2, "midi": "two"})
     try:
-        p.page.click("#midiBtn") if not p.js("document.getElementById('midiSection').hidden") else None
         p.start(); p.page.click("#midiBtn"); p.page.wait_for_selector("#midiList li")
         p.js("(()=>{const i=window.__fakeMidi.inputs.get('a');i.onmidimessage({data:new Uint8Array([0x92,60,100])});i.onmidimessage({data:new Uint8Array([0xB2,74,10])});i.onmidimessage({data:new Uint8Array([0xF8])});})()")
         p.page.wait_for_timeout(700); p.clean(); r = p.report()
