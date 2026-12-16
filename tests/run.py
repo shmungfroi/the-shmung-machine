@@ -2499,6 +2499,7 @@ def t_i16(br, srv):
 # ------------------------------------------------------------------ EXP 0.3.42 Returns (reviews/spec-mixer-returns/framework-v1.md, section 5)
 RET = ["filter", "autoFilter", "distortion", "chorus", "delay", "reverb", "compression"]
 RET_LABEL = {"filter": "Filter", "autoFilter": "Auto Filter", "distortion": "Distortion", "chorus": "Chorus", "delay": "Delay", "reverb": "Reverb", "compression": "Compression"}
+RET_WITH_MIX = ["autoFilter", "distortion", "chorus", "delay", "reverb"]
 RET_COLOUR = {"filter": "#2f9e9b", "autoFilter": "#d89d16", "distortion": "#e9685a", "chorus": "#8c7ab8", "delay": "#4f8fb5", "reverb": "#a879b7", "compression": "#6b9b72"}
 R_CFG = {"keepRenders": True, "fixedImpulse": True, "noAutosave": True}
 EXACT = 2e-6        # same-sound and superposition tolerance: largest sample difference, about -114 dB below full scale
@@ -2846,28 +2847,50 @@ def t_r6(br, srv):
             order = a.js("[...document.querySelectorAll('#mixerConsole > *')].map(e=>e.classList.contains('mixer-group-marker')?'marker:'+e.textContent.trim():e.dataset.mixerChannel)")
             check(order == MIXER_ORDER, f"{w} px: console order {order}")
             info = a.js("""ks=>ks.map(k=>{const s=document.querySelector(`.mixer-strip[data-mixer-channel='${k}Return']`),r=s.getBoundingClientRect();
-                return {title:s.querySelector('.mixer-channel-head b').textContent,sub:s.querySelector('.mixer-channel-head small').textContent,
+                return {title:s.querySelector('.mixer-channel-head b').textContent,full:s.querySelector('.mixer-channel-head b').title,sub:s.querySelector('.mixer-channel-head small').textContent,
                 colour:getComputedStyle(s.querySelector('.mixer-channel-colour')).backgroundColor,note:s.querySelector('.mixer-return-note')?.textContent||'',
                 tip:s.querySelector('.mixer-channel-head').title,ret:s.classList.contains('return'),sends:s.querySelectorAll('.mix-send').length,w:r.width,h:r.height,
                 fader:!!s.querySelector('.mix-level'),pan:!!s.querySelector('.mix-pan'),mute:!!s.querySelector('.mute'),solo:!!s.querySelector('.solo'),meter:!!s.querySelector('.mixer-meter')};})""", RET)
             for k, d in zip(RET, info):
                 lab = RET_LABEL[k]; hexc = RET_COLOUR[k]; rgb = f"rgb({int(hexc[1:3],16)}, {int(hexc[3:5],16)}, {int(hexc[5:7],16)})"
-                check(d["title"] == f"{lab} Return" and d["sub"] == f"Wet signal from every {lab} send", f"{w} px {k}: title/subtitle {d['title']!r} {d['sub']!r}")
+                check(d["title"] == lab and d["full"] == f"{lab} Return" and d["sub"] == "Return", f"{w} px {k}: name/full name/line under it {d['title']!r} {d['full']!r} {d['sub']!r}")
                 check(d["colour"] == rgb, f"{w} px {k}: strip colour {d['colour']} (send colour {rgb})")
-                check(f"After the {lab} Mix on the Effects page" in d["note"] and "Mix on the Effects page" in d["tip"], f"{w} px {k}: no 'after the Mix' line: {d['note']!r} / {d['tip']!r}")
+                want = f"This fader comes after the {lab} Mix on the Effects page." if k in RET_WITH_MIX else f"{lab} has no Mix of its own. This fader sets how much you hear."
+                check(d["note"] == want and want in d["tip"], f"{w} px {k}: the line about the Mix is {d['note']!r} / {d['tip']!r}")
+                check(bool(a.js("k=>!!document.getElementById(k+'Mix')", {"distortion": "dist"}.get(k, k))) == (k in RET_WITH_MIX), f"{k}: the strip's line and the Effects page disagree about a Mix control")
                 check(d["ret"] and d["sends"] == 0 and all(d[x] for x in ("fader", "pan", "mute", "solo", "meter")), f"{w} px {k}: strip parts {d}")
                 check(d["w"] > 40 and d["h"] > 200, f"{w} px {k}: strip is {d['w']:.0f} x {d['h']:.0f} px")
             a.page.click("[data-mixer-jump='returns']"); a.page.wait_for_timeout(700)
-            vis = a.js("(()=>{const v=document.getElementById('mixerConsoleViewport').getBoundingClientRect(),m=document.getElementById('mixerReturnsMarker').getBoundingClientRect();return m.left>=v.left-2&&m.left<v.right})()")
+            vis_js = "(()=>{const v=document.getElementById('mixerConsoleViewport').getBoundingClientRect(),m=document.getElementById('mixerReturnsMarker').getBoundingClientRect();return m.left>=v.left-2&&m.left<v.right})()"
+            vis = a.js(vis_js)
             check(vis, f"{w} px: the Returns button did not bring the Returns group into view")
             spill = a.js("document.documentElement.scrollWidth-window.innerWidth")
             check(spill <= 1, f"{w} px: the page scrolls sideways by {spill} px")
             check(a.js("document.documentElement.classList.contains('phone')") == (w <= 760), f"{w} px: phone layout flag wrong")
+            # the Returns marker folds the group away (this device only) and the Returns button opens it again
+            shown = "(()=>[...document.querySelectorAll('#mixerConsole .mixer-strip')].filter(s=>s.offsetParent!==null).map(s=>s.dataset.mixerChannel))()"
+            allstrips = [x for x in MIXER_ORDER if not x.startswith("marker:")]
+            rets = ["daybreakReturn"] + [f"{k}Return" for k in RET]
+            check(a.js(shown) == allstrips and a.js("document.getElementById('mixerReturnsMarker').getAttribute('aria-expanded')") == "true", f"{w} px: Returns should start open")
+            press(a, "delayReturn", "mute")
+            a.page.click("#mixerReturnsMarker"); a.page.wait_for_timeout(200)
+            check(a.js(shown) == [x for x in allstrips if x not in rets], f"{w} px: folded, these strips show: {a.js(shown)}")
+            mk = a.js("(()=>{const m=document.getElementById('mixerReturnsMarker');return [m.getAttribute('aria-expanded'),m.dataset.hidden,m.getAttribute('aria-label'),m.textContent.trim(),localStorage.getItem('shmungMixerReturnsFolded')]})()")
+            check(mk[0] == "false" and mk[1] == "muted" and "1 muted" in mk[2] and mk[3] == "Returns" and mk[4] == "1", f"{w} px: folded marker says {mk}")
+            a.page.close(); a.open(); a.full_machine(); a.tab("mixer"); a.page.wait_for_timeout(250)   # a fresh page on the same device
+            check(a.js(shown) == [x for x in allstrips if x not in rets], f"{w} px: the fold was not remembered on this device after a reload")
+            a.page.focus("#mixerReturnsMarker"); a.page.keyboard.press("Enter"); a.page.wait_for_timeout(150)
+            check(a.js(shown) == allstrips, f"{w} px: Enter on the marker did not open the group")
+            a.page.keyboard.press("Enter"); a.page.wait_for_timeout(150)
+            a.page.click("[data-mixer-jump='returns']"); a.page.wait_for_timeout(700)
+            check(a.js(shown) == allstrips and a.js("localStorage.getItem('shmungMixerReturnsFolded')") is None, f"{w} px: the Returns button did not open the folded group")
+            check(a.js(vis_js), f"{w} px: the Returns button did not bring the reopened group into view")
+            check(a.js("document.documentElement.scrollWidth-window.innerWidth") <= 1, f"{w} px: the page scrolls sideways after folding")
             check(not a.errors, f"{w} px: console errors: {a.errors}")
             seen.append(f"{w} px")
         finally:
             a.close()
-    return f"Main (5) | Returns (Daybreak + 7) | Drums (16), titles, subtitles, send colours, 'after the Mix' line, Returns jump, no sideways spill: {', '.join(seen)}"
+    return f"Main (5) | Returns (Daybreak + 7) | Drums (16), names, send colours, the line about the Mix (and that it matches the Effects page), Returns jump, fold from the marker (remembered on this device, keyboard, reopened by the Returns button), no sideways spill: {', '.join(seen)}"
 
 
 @test("r7.effects_off_silences_returns")
