@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Shmung Machine · Audio probe 1</title>
+<meta name="description" content="A test page for the Shmung Machine: shows what this browser really hands a web page from an audio interface and from MIDI controllers.">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="shmungfroi-1.0.css">
+<style>
+/* Audio probe 1 (Audio & MIDI commission, Release A1). The probe's own rules, after the shared layer. */
+main{max-width:44rem;margin:0 auto;padding:28px 20px 96px}
+.sf-brand .name{font-size:22px}
+h1{font-size:clamp(34px,7vw,52px);margin:36px 0 14px}
+.lede{font-size:18px;line-height:1.5;color:var(--ink2);margin:0 0 8px;max-width:38rem}
+.quiet{color:var(--mut);font-size:14px;margin:6px 0 0}
+section{border-top:1px solid var(--rule);margin-top:40px;padding-top:26px}
+h2{font-size:28px;margin:0 0 12px;display:flex;align-items:baseline;gap:14px}
+h2 .n{color:var(--gold);font-size:30px;flex:none;width:.7em}
+p{margin:0 0 12px;max-width:38rem}
+ol.ready{margin:0 0 20px;padding-left:1.3em;max-width:38rem}
+ol.ready li{margin:0 0 6px;padding-left:4px}
+ol.ready li::marker{color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.status{margin:14px 0 0;min-height:1.55em;color:var(--ink2)}
+.status.bad{color:var(--danger)}
+button:disabled{opacity:.45;cursor:default}
+button:disabled:hover{border-color:var(--rule)}
+label.field{display:grid;gap:6px;margin:0 0 16px;max-width:30rem}
+label.field span{font-size:14px;color:var(--mut)}
+select,input[type=text]{min-height:44px;padding:0 12px;border-radius:var(--r-m);border:1px solid var(--rule2);background:var(--card);width:100%}
+textarea{width:100%;min-height:18rem;padding:14px;border-radius:var(--r-m);border:1px solid var(--rule2);background:var(--card);font-size:14px;line-height:1.5;resize:vertical;white-space:pre;overflow:auto}
+[hidden]{display:none!important}
+
+/* found devices: plain lines on the page, not cards */
+.found{list-style:none;margin:0 0 18px;padding:0;max-width:40rem}
+.found li{display:grid;grid-template-columns:1fr auto;gap:2px 16px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.found li:first-child{border-top:1px solid var(--rule)}
+.found .what{color:var(--ink)}
+.found .got{color:var(--ink2);white-space:nowrap;text-align:right}
+.found .more{grid-column:1/-1;color:var(--mut);font-size:14px}
+.found .short{color:var(--hi)}
+
+/* channel meters */
+.meters{margin:4px 0 14px;padding:14px 16px}
+.meters .head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 10px;color:var(--ink2)}
+.ch{display:grid;grid-template-columns:6.2rem 1fr 6.6rem;align-items:center;gap:12px;min-height:30px}
+.ch .lab{color:var(--ink2)}
+.ch.top .lab{color:var(--hi)}
+.ch .bar{position:relative;height:10px;border:1px solid var(--rule2);border-radius:var(--r-pill);overflow:hidden}
+.ch .fill{position:absolute;inset:0;background:var(--sig);transform-origin:left center;transform:scaleX(0)}
+.ch .hold{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);left:0;opacity:0}
+.ch .val{text-align:right;color:var(--mut);font-size:14px}
+@media (max-width:480px){.ch{grid-template-columns:5.2rem 1fr 5.4rem;gap:8px}.found li{grid-template-columns:1fr}.found .got{text-align:left}}
+@media print{section{break-inside:avoid}button{display:none}}
+</style>
+</head>
+<body class="sf-page">
+<main>
+  <div class="sf-brand"><span class="name">Shmung Machine</span><span class="maker">a Shmungfroi instrument</span></div>
+
+  <h1>Audio probe</h1>
+  <p class="lede">This page finds out what this browser really hands a web page from your audio interface. Run it once in each browser, then send the report back.</p>
+  <p class="quiet">It records nothing, plays nothing and sends nothing anywhere. The report stays on this page until you copy it.</p>
+
+  <section aria-labelledby="h-look">
+    <h2 id="h-look"><span class="n" aria-hidden="true">1</span>Look</h2>
+    <ol class="ready">
+      <li>Switch the interface on and wait until the computer sees it.</li>
+      <li>Plug the microphone into the input you want to find, with phantom power on if it needs it.</li>
+      <li>Press Start. When the browser asks, allow the microphone.</li>
+    </ol>
+    <div class="row">
+      <button id="startBtn" class="sf-primary" type="button">Start the probe</button>
+      <button id="againBtn" type="button" hidden>Look again</button>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <ul id="found" class="found" hidden></ul>
+  </section>
+
+  <section aria-labelledby="h-listen" id="listenSection" hidden>
+    <h2 id="h-listen"><span class="n" aria-hidden="true">2</span>Listen</h2>
+    <p>Talk into the microphone. The bar that moves is the channel this browser gives that input.</p>
+    <label class="field"><span>Input to listen to</span><select id="deviceSel"></select></label>
+    <div class="sf-card meters">
+      <div class="head"><span id="listenLine">Not listening yet.</span><button id="resetBtn" type="button">Clear loudest levels</button></div>
+      <div id="chans"></div>
+    </div>
+    <p id="listenNote" class="quiet"></p>
+    <label class="field" style="margin-top:18px"><span>What is plugged in where (optional, goes into the report)</span><input id="noteInput" type="text" maxlength="200" autocomplete="off" placeholder="C414 on input 4, nothing else connected"></label>
+  </section>
+
+  <section aria-labelledby="h-midi" id="midiSection" hidden>
+    <h2 id="h-midi"><span class="n" aria-hidden="true">3</span>MIDI</h2>
+    <p>Optional. Connect your controllers, press Check MIDI, then play a key or turn a knob on each one.</p>
+    <div class="row"><button id="midiBtn" type="button">Check MIDI</button></div>
+    <p id="midiStatus" class="status" role="status" aria-live="polite"></p>
+    <ul id="midiList" class="found" hidden></ul>
+  </section>
+
+  <section aria-labelledby="h-report" id="reportSection" hidden>
+    <h2 id="h-report"><span class="n" aria-hidden="true">4</span>Send the report</h2>
+    <p>Copy the report and paste it into your chat with Claude. Do this once in each browser.</p>
+    <div class="row">
+      <button id="copyBtn" class="sf-primary" type="button">Copy report</button>
+      <button id="saveBtn" type="button">Download report</button>
+    </div>
+    <p id="copyStatus" class="status" role="status" aria-live="polite"></p>
+    <label class="field" style="max-width:none"><span>The report</span><textarea id="report" readonly spellcheck="false"></textarea></label>
+  </section>
+</main>
+
+<script>
+(() => {
+"use strict";
+const PROBE_VERSION = "Audio probe 1";
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const ASK_ALL = 64;          // more channels than any interface has: "give me everything"
+const FLOOR_DB = -72;        // left edge of the meters
+const MAX_ROWS = 32;         // a web page can carry at most 32 channels in one connection
+
+const S = {
+  startedAt: null, env: null, engine: null, permissionError: null,
+  inputs: [], outputs: [], sweep: [], listen: null, midi: { state: "not checked" },
+  events: [], errors: [], note: ""
+};
+let ctx = null, workletReady = false, sink = null;
+let live = null;            // { stream, source, node, deviceId, label, n, hold:[], last:[], startedAt, ask }
+let sweeping = false;
+
+// ---------------------------------------------------------------- small helpers
+const errText = e => e ? `${e.name || "Error"}${e.constraint ? ` (${e.constraint})` : ""}${e.message ? `: ${e.message}` : ""}` : "unknown error";
+const yn = v => v ? "yes" : "no";
+const onOff = v => v === true ? "on" : v === false ? "off" : "not reported";
+const val = (v, unit = "") => (v === undefined || v === null || v === "") ? "not reported" : `${v}${unit}`;
+const db = x => x > 0 ? 20 * Math.log10(x) : -Infinity;
+const dbText = x => x > 0 ? `${db(x).toFixed(1)} dB` : "silent";
+function stamp(d = new Date()) { const p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+function clock() { return S.startedAt ? `${((Date.now() - S.startedAt) / 1000).toFixed(1)} s` : "0 s"; }
+function logEvent(text) { S.events.push(`${clock()}: ${text}`); queueReport(); }
+function setStatus(text, bad = false) { const el = $("status"); el.textContent = text; el.classList.toggle("bad", bad); }
+
+function browserName() {
+  const ua = navigator.userAgent;
+  if (/Firefox\/(\d+)/.test(ua)) return `Firefox ${RegExp.$1}`;
+  if (/Edg\/(\d+)/.test(ua)) return `Edge ${RegExp.$1}`;
+  if (/OPR\/(\d+)/.test(ua)) return `Opera ${RegExp.$1}`;
+  if (/CriOS\/(\d+)/.test(ua)) return `Chrome ${RegExp.$1} on iPhone or iPad (Safari's engine)`;
+  if (/FxiOS\/(\d+)/.test(ua)) return `Firefox ${RegExp.$1} on iPhone or iPad (Safari's engine)`;
+  if (/Chrome\/(\d+)/.test(ua)) return `Chrome ${RegExp.$1}`;
+  if (/Version\/([\d.]+).*Safari/.test(ua)) return `Safari ${RegExp.$1}`;
+  return "Unknown browser";
+}
+
+// ---------------------------------------------------------------- what the browser offers
+function readEnvironment() {
+  const md = navigator.mediaDevices, AC = window.AudioContext || window.webkitAudioContext;
+  let supported = [];
+  try { supported = Object.keys(md?.getSupportedConstraints?.() || {}).sort(); } catch (_) {}
+  return {
+    browser: browserName(), userAgent: navigator.userAgent, platform: navigator.userAgentData?.platform || navigator.platform || "",
+    page: location.origin + location.pathname, secure: window.isSecureContext === true, isolated: window.crossOriginIsolated === true,
+    cores: navigator.hardwareConcurrency || null,
+    getUserMedia: !!md?.getUserMedia, enumerateDevices: !!md?.enumerateDevices, audioContext: !!AC,
+    audioWorklet: !!(AC && window.AudioWorkletNode), contextSetSinkId: !!(AC && "setSinkId" in AC.prototype),
+    elementSetSinkId: "setSinkId" in HTMLMediaElement.prototype, selectAudioOutput: !!md?.selectAudioOutput,
+    midi: typeof navigator.requestMIDIAccess === "function", audioSession: !!navigator.audioSession,
+    mediaRecorder: typeof window.MediaRecorder === "function",
+    recorderTypes: typeof window.MediaRecorder === "function" && MediaRecorder.isTypeSupported ? ["audio/webm;codecs=opus", "audio/webm;codecs=pcm", "audio/mp4", "audio/ogg;codecs=opus", "audio/wav"].filter(t => { try { return MediaRecorder.isTypeSupported(t); } catch (_) { return false; } }) : [],
+    constraints: supported
+  };
+}
+
+// ---------------------------------------------------------------- audio engine (silent: nothing is ever played)
+const METER_CODE = `
+class ProbeMeter extends AudioWorkletProcessor {
+  constructor() { super(); this.k = 0; this.n = 0; this.peak = []; this.sq = []; this.frames = 0; }
+  process(inputs) {
+    const inp = inputs[0] || [], n = inp.length;
+    if (n > this.n) this.n = n;
+    for (let c = 0; c < n; c++) {
+      const d = inp[c]; let p = this.peak[c] || 0, s = this.sq[c] || 0;
+      for (let i = 0; i < d.length; i++) { const v = d[i]; const a = v < 0 ? -v : v; if (a > p) p = a; s += v * v; }
+      this.peak[c] = p; this.sq[c] = s;
+    }
+    this.frames += n ? inp[0].length : 128;
+    if (++this.k >= 6) {
+      const peak = [], rms = [];
+      for (let c = 0; c < this.n; c++) { peak.push(this.peak[c] || 0); rms.push(Math.sqrt((this.sq[c] || 0) / Math.max(1, this.frames))); }
+      this.port.postMessage({ n: this.n, peak, rms });
+      this.k = 0; this.n = 0; this.peak = []; this.sq = []; this.frames = 0;
+    }
+    return true;
+  }
+}
+registerProcessor("probe-meter", ProbeMeter);`;
+
+function makeContext() {
+  if (ctx) return ctx;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  try { ctx = new AC({ latencyHint: "interactive" }); } catch (_) { ctx = new AC(); }
+  sink = ctx.createGain(); sink.gain.value = 0; sink.connect(ctx.destination);   // gain 0: the probe makes no sound
+  return ctx;
+}
+async function readyWorklet() {
+  if (workletReady || !ctx?.audioWorklet || !window.AudioWorkletNode) return workletReady;
+  const url = URL.createObjectURL(new Blob([METER_CODE], { type: "application/javascript" }));
+  try { await ctx.audioWorklet.addModule(url); workletReady = true; }
+  catch (e) { S.errors.push(`Channel counter could not start: ${errText(e)}`); }
+  finally { URL.revokeObjectURL(url); }
+  return workletReady;
+}
+function readEngine() {
+  if (!ctx) return null;
+  const d = ctx.destination;
+  return { state: ctx.state, sampleRate: ctx.sampleRate, baseLatencyMs: ctx.baseLatency != null ? +(ctx.baseLatency * 1000).toFixed(2) : null,
+    outputLatencyMs: ctx.outputLatency != null ? +(ctx.outputLatency * 1000).toFixed(2) : null,
+    outputChannels: d.channelCount, outputChannelsMax: d.maxChannelCount, counter: workletReady ? "audio thread" : "not available" };
+}
+
+function constraintsFor(deviceId, channels) {
+  const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+  if (channels) audio.channelCount = channels;
+  if (deviceId) audio.deviceId = { exact: deviceId };
+  return { audio };
+}
+
+/* Connect a stream to a fresh counter. Returns { node, source, firstCount } where firstCount resolves with the
+   number of channels that really arrive on the audio thread (or null when it can't be counted). */
+function attach(stream, onData) {
+  const source = ctx.createMediaStreamSource(stream);
+  if (!workletReady) return { source, node: null, counted: Promise.resolve(null) };
+  const node = new AudioWorkletNode(ctx, "probe-meter", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 2, channelCountMode: "max", channelInterpretation: "discrete" });
+  let best = 0, firstAt = 0, done;
+  const counted = new Promise(r => { done = r; });
+  const giveUp = setTimeout(() => done(best || null), 1500);
+  node.port.onmessage = ev => {
+    const m = ev.data;
+    if (m.n > 0) { if (!firstAt) firstAt = performance.now(); if (m.n > best) best = m.n; if (performance.now() - firstAt > 250) { clearTimeout(giveUp); done(best); } }
+    onData?.(m);
+  };
+  source.connect(node); node.connect(sink);
+  return { source, node, counted };
+}
+function detach(a, stream) {
+  try { a?.source?.disconnect(); } catch (_) {}
+  try { a?.node?.disconnect(); if (a?.node) a.node.port.onmessage = null; } catch (_) {}
+  try { stream?.getTracks().forEach(t => t.stop()); } catch (_) {}
+}
+
+/* One request to one device. Never throws: a refusal is a result. */
+async function ask(deviceId, name, channels) {
+  const r = { ask: name };
+  let stream = null, a = null;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia(constraintsFor(deviceId, channels));
+    const track = stream.getAudioTracks()[0];
+    const s = track?.getSettings?.() || {};
+    r.label = track?.label || "";
+    r.settings = { channelCount: s.channelCount, sampleRate: s.sampleRate, sampleSize: s.sampleSize, latency: s.latency,
+      echoCancellation: s.echoCancellation, noiseSuppression: s.noiseSuppression, autoGainControl: s.autoGainControl, voiceIsolation: s.voiceIsolation };
+    try { const c = track?.getCapabilities?.(); if (c) r.capabilities = { channelCount: c.channelCount, sampleRate: c.sampleRate, sampleSize: c.sampleSize, latency: c.latency, echoCancellation: c.echoCancellation, noiseSuppression: c.noiseSuppression, autoGainControl: c.autoGainControl }; } catch (_) {}
+    try { a = attach(stream); r.measured = await a.counted; }
+    catch (e) { r.measureError = errText(e); }
+  } catch (e) { r.error = errText(e); }
+  finally { detach(a, stream); }
+  return r;
+}
+
+async function listDevices() {
+  let all = [];
+  try { all = await navigator.mediaDevices.enumerateDevices(); } catch (e) { S.errors.push(`Device list failed: ${errText(e)}`); }
+  S.inputs = all.filter(d => d.kind === "audioinput").map((d, i) => ({ deviceId: d.deviceId, label: d.label || `Audio input ${i + 1} (no name given)`, groupId: d.groupId }));
+  S.outputs = all.filter(d => d.kind === "audiooutput").map((d, i) => ({ deviceId: d.deviceId, label: d.label || `Audio output ${i + 1} (no name given)`, groupId: d.groupId }));
+}
+
+const capMax = r => { const c = r?.capabilities?.channelCount; return c && typeof c === "object" ? c.max : (typeof c === "number" ? c : null); };
+const got = r => r ? (r.measured ?? r.settings?.channelCount ?? null) : null;
+
+async function sweep() {
+  S.sweep = [];
+  for (let i = 0; i < S.inputs.length; i++) {
+    const dev = S.inputs[i];
+    setStatus(`Looking at input ${i + 1} of ${S.inputs.length}: ${dev.label}`);
+    const entry = { label: dev.label, deviceId: dev.deviceId, asks: [] };
+    const all = await ask(dev.deviceId, "all", { ideal: ASK_ALL });
+    entry.asks.push(all);
+    entry.asks.push(await ask(dev.deviceId, "today", { ideal: 2 }));
+    const max = capMax(all);
+    if (max && got(all) != null && max > got(all)) entry.asks.push(await ask(dev.deviceId, `exactly ${max}`, { exact: max }));
+    entry.best = entry.asks.reduce((b, r) => (got(r) || 0) > (got(b) || 0) ? r : b, all);
+    S.sweep.push(entry);
+    renderFound(); queueReport();
+  }
+}
+
+// ---------------------------------------------------------------- step 1: look
+async function start() {
+  if (sweeping) return;
+  sweeping = true;
+  $("startBtn").disabled = true; $("againBtn").disabled = true;
+  S.startedAt = S.startedAt || Date.now();
+  S.env = readEnvironment(); S.permissionError = null;
+  try {
+    stopListening();
+    if (!S.env.secure || !S.env.getUserMedia) {
+      S.permissionError = !S.env.secure ? "This page was not opened from an https:// link, so the browser won't offer the microphone." : "This browser doesn't offer a microphone to web pages.";
+      setStatus(`${S.permissionError} The report below still lists what this browser offers.`, true);
+      return;
+    }
+    makeContext();                                   // inside the click, so Safari lets it run
+    try { await ctx?.resume(); } catch (_) {}
+    try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch (_) {}
+    setStatus("Waiting for you to allow the microphone…");
+    let first;
+    try { first = await navigator.mediaDevices.getUserMedia(constraintsFor("", { ideal: ASK_ALL })); }
+    catch (e) {
+      S.permissionError = errText(e);
+      const denied = /NotAllowed|Security|Permission/i.test(e?.name || "");
+      const none = /NotFound|Devices/i.test(e?.name || "");
+      setStatus(denied ? "The browser didn't allow the microphone. Allow it for this page in the address bar, then press Look again."
+        : none ? "This computer has no audio input the browser can see. Connect one, then press Look again."
+        : `The browser couldn't open an audio input (${S.permissionError}). Press Look again to retry.`, true);
+      return;
+    }
+    first.getTracks().forEach(t => t.stop());
+    await readyWorklet();
+    try { await ctx?.resume(); } catch (_) {}
+    await listDevices();
+    S.engine = readEngine();
+    await sweep();
+    S.engine = readEngine();
+    fillDeviceSelect();
+    $("listenSection").hidden = false; $("midiSection").hidden = false;
+    setStatus(S.inputs.length ? `Found ${S.inputs.length} ${S.inputs.length === 1 ? "input" : "inputs"} and ${S.outputs.length} ${S.outputs.length === 1 ? "output" : "outputs"}.` : "The browser listed no audio inputs.", !S.inputs.length);
+    if (S.inputs.length) await listenTo($("deviceSel").value);
+  } catch (e) {
+    S.errors.push(`Probe stopped: ${errText(e)}`);
+    setStatus(`Something went wrong (${errText(e)}). Press Look again to retry. The report below says what was found.`, true);
+  } finally {
+    sweeping = false;
+    $("startBtn").hidden = true; $("againBtn").hidden = false; $("againBtn").disabled = false; $("startBtn").disabled = false;
+    $("reportSection").hidden = false;
+    renderFound(); writeReport();
+  }
+}
+
+function renderFound() {
+  const ul = $("found"); ul.textContent = "";
+  for (const e of S.sweep) {
+    const li = document.createElement("li"), all = e.asks[0], n = got(all), max = capMax(all);
+    const what = document.createElement("span"); what.className = "what"; what.textContent = e.label;
+    const gotEl = document.createElement("span"); gotEl.className = "got";
+    gotEl.textContent = all.error ? "could not be opened" : n == null ? "channels not reported" : `${n} ${n === 1 ? "channel" : "channels"} delivered`;
+    const more = document.createElement("span"); more.className = "more";
+    const bits = [];
+    if (all.error) bits.push(all.error);
+    else {
+      if (max && n != null && max > n) { bits.push(`the device offers ${max}`); more.classList.add("short"); }
+      else if (max) bits.push(`the device offers ${max}`);
+      if (all.settings?.sampleRate) bits.push(`${all.settings.sampleRate} Hz`);
+      const proc = ["echoCancellation", "noiseSuppression", "autoGainControl"].filter(k => all.settings?.[k] === true);
+      bits.push(proc.length ? `browser processing still on: ${proc.join(", ")}` : "browser processing off");
+      if (all.measureError) bits.push(`could not be counted (${all.measureError})`);
+    }
+    more.textContent = bits.join(" · ");
+    li.append(what, gotEl, more); ul.append(li);
+  }
+  ul.hidden = !S.sweep.length;
+}
+
+// ---------------------------------------------------------------- step 2: listen
+function fillDeviceSelect() {
+  const sel = $("deviceSel"), keep = sel.value; sel.textContent = "";
+  for (const d of S.inputs) { const o = document.createElement("option"); o.value = d.deviceId; o.textContent = d.label; sel.append(o); }
+  const real = S.inputs.filter(d => d.deviceId !== "default" && d.deviceId !== "communications");
+  const pick = S.inputs.find(d => d.deviceId === keep) || real.find(d => /apollo|universal audio|\buad\b/i.test(d.label))
+    || real.slice().sort((a, b) => (got(S.sweep.find(e => e.deviceId === b.deviceId)?.best) || 0) - (got(S.sweep.find(e => e.deviceId === a.deviceId)?.best) || 0))[0] || S.inputs[0];
+  if (pick) sel.value = pick.deviceId;
+}
+
+function stopListening() {
+  if (!live) return;
+  saveListen();
+  detach(live.attached, live.stream);
+  live = null;
+}
+function saveListen() {
+  if (!live) return;
+  S.listen = { label: live.label, ask: live.ask, settingsChannels: live.settingsChannels, channels: live.n, seconds: +((Date.now() - live.startedAt) / 1000).toFixed(1),
+    loudest: live.hold.slice(0, live.n), loudestRms: live.holdRms.slice(0, live.n), ended: live.ended || false };
+}
+
+async function listenTo(deviceId) {
+  stopListening();
+  const entry = S.sweep.find(e => e.deviceId === deviceId);
+  const best = entry?.best, exact = best && /^exactly (\d+)$/.exec(best.ask);
+  const channels = exact ? { exact: +exact[1] } : { ideal: ASK_ALL };
+  $("listenLine").textContent = "Opening the input…"; $("listenNote").textContent = "";
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia(constraintsFor(deviceId, channels)); }
+  catch (e) { $("listenLine").textContent = `This input could not be opened (${errText(e)}).`; S.errors.push(`Listen: ${errText(e)}`); buildRows(0); queueReport(); return; }
+  const track = stream.getAudioTracks()[0], label = track?.label || entry?.label || "Audio input";
+  const me = { stream, deviceId, label, ask: exact ? best.ask : "all", settingsChannels: track?.getSettings?.().channelCount ?? null, n: 0, hold: [], holdRms: [], last: [], startedAt: Date.now(), attached: null };
+  live = me;
+  track?.addEventListener("ended", () => { me.ended = true; logEvent(`The input "${label}" stopped on its own (the browser reported it ended).`); if (live === me) { $("listenLine").textContent = `${label} has stopped. The interface may have disconnected. Press Look again when it is back.`; } });
+  track?.addEventListener("mute", () => logEvent(`The input "${label}" was muted by the browser or system.`));
+  track?.addEventListener("unmute", () => logEvent(`The input "${label}" was unmuted.`));
+  try {
+    try { await ctx.resume(); } catch (_) {}
+    me.attached = attach(stream, m => {
+      if (live !== me || !m.n) return;
+      if (m.n !== me.n) { me.n = m.n; buildRows(m.n); describeListen(); }
+      for (let c = 0; c < m.n; c++) { if (!(me.hold[c] >= m.peak[c])) me.hold[c] = m.peak[c]; if (!(me.holdRms[c] >= m.rms[c])) me.holdRms[c] = m.rms[c]; }
+      me.last = m.peak;
+    });
+    const n = await me.attached.counted;
+    if (live !== me) return;
+    if (n == null) {
+      me.n = 0; buildRows(0);
+      $("listenLine").textContent = `${label}: this browser can't show live levels on this page.`;
+      $("listenNote").textContent = me.settingsChannels != null ? `The browser says it is delivering ${me.settingsChannels} ${me.settingsChannels === 1 ? "channel" : "channels"}.` : "";
+    }
+  } catch (e) {
+    $("listenLine").textContent = `${label} opened, but its levels can't be read here (${errText(e)}).`; S.errors.push(`Listen: ${errText(e)}`); buildRows(0);
+  }
+  saveListen(); queueReport();
+}
+
+function describeListen() {
+  if (!live) return;
+  const entry = S.sweep.find(e => e.deviceId === live.deviceId), max = capMax(entry?.asks[0]);
+  $("listenLine").textContent = `${live.label} · ${live.n} ${live.n === 1 ? "channel" : "channels"} delivered`;
+  $("listenNote").textContent = max && max > live.n
+    ? `The device offers ${max} channels but this browser is passing on ${live.n}. An input above channel ${live.n} can't be reached from this browser as things stand.`
+    : live.n <= 2 ? "If your microphone's input isn't one of these, this browser isn't passing that input on." : "";
+}
+
+let rows = [];
+function buildRows(n) {
+  const box = $("chans"); box.textContent = ""; rows = [];
+  for (let c = 0; c < Math.min(n, MAX_ROWS); c++) {
+    const row = document.createElement("div"); row.className = "ch";
+    const lab = document.createElement("span"); lab.className = "lab"; lab.textContent = `Channel ${c + 1}`;
+    const bar = document.createElement("span"); bar.className = "bar"; bar.setAttribute("aria-hidden", "true");
+    const fill = document.createElement("span"); fill.className = "fill";
+    const hold = document.createElement("span"); hold.className = "hold";
+    bar.append(fill, hold);
+    const v = document.createElement("span"); v.className = "val"; v.textContent = "silent";
+    row.append(lab, bar, v); box.append(row); rows.push({ row, fill, hold, v, shown: "" });
+  }
+}
+const frac = x => x > 0 ? Math.max(0, Math.min(1, (db(x) - FLOOR_DB) / -FLOOR_DB)) : 0;
+let lastText = 0;
+function draw(t) {
+  requestAnimationFrame(draw);
+  if (!live || !rows.length) return;
+  const text = t - lastText > 200; if (text) lastText = t;
+  let top = -1, topV = 0;
+  for (let c = 0; c < rows.length; c++) { const h = live.hold[c] || 0; if (h > topV) { topV = h; top = c; } }
+  for (let c = 0; c < rows.length; c++) {
+    const r = rows[c], now = live.last[c] || 0, h = live.hold[c] || 0;
+    r.fill.style.transform = `scaleX(${frac(now).toFixed(3)})`;
+    r.hold.style.opacity = h > 0 ? ".7" : "0"; r.hold.style.left = `calc(${(frac(h) * 100).toFixed(1)}% - 2px)`;
+    if (text) {
+      const s = h > 0 ? `loudest ${db(h).toFixed(0)} dB` : "silent";
+      if (s !== r.shown) { r.v.textContent = s; r.shown = s; }
+      r.row.classList.toggle("top", c === top && db(topV) > -50);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- step 3: MIDI
+let midiAccess = null;
+const midiSeen = new Map();   // input id -> { name, count, channels:Set, kinds:Set }
+function midiKind(st) {
+  if (st >= 0xF8) return st === 0xF8 ? "clock" : st === 0xFA ? "start" : st === 0xFB ? "continue" : st === 0xFC ? "stop" : st === 0xFE ? "active sensing" : "system";
+  if (st >= 0xF0) return "system";
+  return ({ 0x80: "note off", 0x90: "note", 0xA0: "key pressure", 0xB0: "controller", 0xC0: "program change", 0xD0: "channel pressure", 0xE0: "pitch bend" })[st & 0xF0] || "other";
+}
+function readMidi() {
+  if (!midiAccess) return;
+  const ins = [], outs = [];
+  midiAccess.inputs.forEach(p => {
+    ins.push({ id: p.id, name: p.name || "Unnamed input", manufacturer: p.manufacturer || "", state: p.state, connection: p.connection });
+    if (!midiSeen.has(p.id)) midiSeen.set(p.id, { count: 0, channels: new Set(), kinds: new Set() });
+    p.onmidimessage = ev => {
+      const m = midiSeen.get(p.id), st = ev.data[0];
+      m.count++; m.kinds.add(midiKind(st)); if (st < 0xF0) m.channels.add((st & 0x0F) + 1);
+      queueMidi();
+    };
+  });
+  midiAccess.outputs.forEach(p => outs.push({ name: p.name || "Unnamed output", manufacturer: p.manufacturer || "", state: p.state }));
+  S.midi = { state: "allowed", sysex: midiAccess.sysexEnabled === true, inputs: ins, outputs: outs };
+  renderMidi(); queueReport();
+}
+let midiTimer = 0;
+function queueMidi() { if (midiTimer) return; midiTimer = setTimeout(() => { midiTimer = 0; renderMidi(); queueReport(); }, 150); }
+function seenText(id) {
+  const m = midiSeen.get(id); if (!m || !m.count) return "nothing received yet";
+  return `${m.count} ${m.count === 1 ? "message" : "messages"} · ${[...m.kinds].sort().join(", ")}${m.channels.size ? ` · MIDI channel ${[...m.channels].sort((a, b) => a - b).join(", ")}` : ""}`;
+}
+function renderMidi() {
+  const ul = $("midiList"); ul.textContent = "";
+  const add = (name, right, more) => { const li = document.createElement("li"); const a = document.createElement("span"); a.className = "what"; a.textContent = name; const b = document.createElement("span"); b.className = "got"; b.textContent = right; const c = document.createElement("span"); c.className = "more"; c.textContent = more; li.append(a, b, c); ul.append(li); };
+  for (const p of S.midi.inputs || []) add(p.name, "sends to this page", `${p.manufacturer ? p.manufacturer + " · " : ""}${p.state} · ${seenText(p.id)}`);
+  for (const p of S.midi.outputs || []) add(p.name, "can be sent to", `${p.manufacturer ? p.manufacturer + " · " : ""}${p.state}`);
+  ul.hidden = !ul.children.length;
+  const i = (S.midi.inputs || []).length, o = (S.midi.outputs || []).length;
+  $("midiStatus").textContent = S.midi.state === "allowed" ? (i + o ? `${i} MIDI ${i === 1 ? "input" : "inputs"} and ${o} ${o === 1 ? "output" : "outputs"}. Play each controller and watch its line.` : "MIDI is allowed, but the browser lists no MIDI devices. Connect one and it will appear here.") : $("midiStatus").textContent;
+}
+async function checkMidi() {
+  S.startedAt = S.startedAt || Date.now();
+  const st = $("midiStatus"); st.classList.remove("bad");
+  if (typeof navigator.requestMIDIAccess !== "function") {
+    S.midi = { state: "not offered by this browser" };
+    st.textContent = "This browser has no MIDI for web pages. That is expected in Safari and on every iPhone and iPad."; st.classList.add("bad");
+    $("reportSection").hidden = false; queueReport(); return;
+  }
+  st.textContent = "Waiting for you to allow MIDI…";
+  try {
+    midiAccess = await navigator.requestMIDIAccess({ sysex: false });
+    midiAccess.onstatechange = ev => { logEvent(`MIDI ${ev.port?.type || "port"} "${ev.port?.name || "unnamed"}" is now ${ev.port?.state || "changed"}.`); readMidi(); };
+    readMidi();
+  } catch (e) {
+    S.midi = { state: `refused (${errText(e)})` };
+    st.textContent = "The browser didn't allow MIDI. Allow it for this page, then press Check MIDI again."; st.classList.add("bad");
+  }
+  $("reportSection").hidden = false; queueReport();
+}
+
+// ---------------------------------------------------------------- step 4: the report
+function askLines(r) {
+  const title = r.ask === "all" ? "Asked for every channel" : r.ask === "today" ? "Asked the way the Shmung Machine asks today (2 channels)" : `Asked for ${r.ask} channels`;
+  if (r.error) return [`   ${title}: refused. ${r.error}`];
+  const s = r.settings || {}, out = [];
+  out.push(`   ${title}: ${r.measured != null ? `${r.measured} ${r.measured === 1 ? "channel" : "channels"} arrived` : "arriving channels could not be counted"}${r.measureError ? ` (${r.measureError})` : ""} · browser says ${val(s.channelCount)}`);
+  if (r.ask === "all") {
+    out.push(`      sample rate ${val(s.sampleRate, " Hz")} · sample size ${val(s.sampleSize, " bit")} · input latency ${s.latency != null ? (s.latency * 1000).toFixed(1) + " ms" : "not reported"}`);
+    out.push(`      echo cancellation ${onOff(s.echoCancellation)} · noise suppression ${onOff(s.noiseSuppression)} · auto gain ${onOff(s.autoGainControl)}${s.voiceIsolation !== undefined ? ` · voice isolation ${onOff(s.voiceIsolation)}` : ""}`);
+    const c = r.capabilities;
+    if (c) { const cc = c.channelCount, sr = c.sampleRate; out.push(`      device offers: channels ${cc && typeof cc === "object" ? `${cc.min}-${cc.max}` : val(cc)} · sample rate ${sr && typeof sr === "object" ? `${sr.min}-${sr.max} Hz` : val(sr)}`); }
+    else out.push("      device offers: this browser doesn't say");
+  }
+  return out;
+}
+
+function buildReport() {
+  const e = S.env || readEnvironment(), L = [];
+  saveListen();
+  L.push(`Shmung Machine · ${PROBE_VERSION}`);
+  L.push(`Run: ${stamp()} · ${e.browser}`);
+  L.push(`Page: ${e.page}`);
+  L.push(`Browser string: ${e.userAgent}`);
+  L.push(`System: ${e.platform || "not reported"}${e.cores ? ` · ${e.cores} processor threads` : ""}`);
+  if (S.note) L.push(`Note from Justin: ${S.note}`);
+  L.push("");
+  L.push("What this browser offers a web page");
+  L.push(`   secure page ${yn(e.secure)} · isolated page ${yn(e.isolated)} · microphone ${yn(e.getUserMedia)} · device list ${yn(e.enumerateDevices)} · audio-thread processing ${yn(e.audioWorklet)}`);
+  L.push(`   choose the output device: whole engine ${yn(e.contextSetSinkId)} · single player ${yn(e.elementSetSinkId)} · output picker ${yn(e.selectAudioOutput)}`);
+  L.push(`   MIDI ${yn(e.midi)} · iPhone audio session ${yn(e.audioSession)} · recorder ${yn(e.mediaRecorder)}${e.recorderTypes.length ? ` (${e.recorderTypes.join(", ")})` : ""}`);
+  L.push(`   settings it understands: ${e.constraints.length ? e.constraints.filter(k => /channel|sample|latency|echo|noise|gain|voice|device|group/i.test(k)).join(", ") || "none of the audio ones" : "not reported"}`);
+  if (S.engine) { const g = S.engine; L.push(`   engine: ${g.sampleRate} Hz · ${g.state} · base latency ${val(g.baseLatencyMs, " ms")} · output latency ${val(g.outputLatencyMs, " ms")} · output channels ${g.outputChannels} (up to ${g.outputChannelsMax}) · channel counter: ${g.counter}`); }
+  L.push("");
+  if (S.permissionError) { L.push(`Microphone not opened: ${S.permissionError}`); L.push(""); }
+  L.push(`Inputs (${S.sweep.length})`);
+  if (!S.sweep.length) L.push("   none looked at");
+  S.sweep.forEach((d, i) => { L.push(`${i + 1}. ${d.label}`); d.asks.forEach(r => L.push(...askLines(r))); });
+  L.push("");
+  L.push(`Outputs (${S.outputs.length})`);
+  if (!S.outputs.length) L.push(S.sweep.length ? "   this browser lists no outputs for web pages" : "   none listed");
+  S.outputs.forEach((d, i) => L.push(`${i + 1}. ${d.label}`));
+  L.push("");
+  L.push("Listening");
+  if (!S.listen) L.push("   not run");
+  else {
+    const l = S.listen;
+    L.push(`   ${l.label} · ${l.channels || "no"} ${l.channels === 1 ? "channel" : "channels"} arriving · browser says ${val(l.settingsChannels)} · listened for ${l.seconds} s${l.ended ? " · the input stopped on its own" : ""}`);
+    for (let c = 0; c < l.channels; c++) L.push(`   channel ${c + 1}: loudest peak ${dbText(l.loudest[c] || 0)} · loudest average ${dbText(l.loudestRms[c] || 0)}`);
+    if (l.channels) { let top = 0; for (let c = 1; c < l.channels; c++) if ((l.loudest[c] || 0) > (l.loudest[top] || 0)) top = c; L.push((l.loudest[top] || 0) > 0 ? `   loudest channel: ${top + 1}` : "   every channel stayed silent"); }
+  }
+  L.push("");
+  L.push("MIDI");
+  const m = S.midi;
+  if (m.state !== "allowed") L.push(`   ${m.state}`);
+  else {
+    L.push(`   inputs (${m.inputs.length})${m.inputs.length ? "" : ": none"}`);
+    m.inputs.forEach(p => L.push(`   - ${p.name}${p.manufacturer ? ` (${p.manufacturer})` : ""} · ${p.state} · ${seenText(p.id)}`));
+    L.push(`   outputs (${m.outputs.length})${m.outputs.length ? "" : ": none"}`);
+    m.outputs.forEach(p => L.push(`   - ${p.name}${p.manufacturer ? ` (${p.manufacturer})` : ""} · ${p.state}`));
+  }
+  if (S.events.length) { L.push(""); L.push("Things that happened while the page was open"); S.events.slice(-40).forEach(x => L.push(`   ${x}`)); }
+  if (S.errors.length) { L.push(""); L.push("Problems"); [...new Set(S.errors)].forEach(x => L.push(`   ${x}`)); }
+  L.push("");
+  L.push("Detail for Claude");
+  const strip = d => ({ label: d.label, asks: d.asks });
+  L.push(JSON.stringify({ probe: PROBE_VERSION, env: { ...e, userAgent: undefined }, engine: S.engine, inputs: S.sweep.map(strip), outputs: S.outputs.map(d => d.label), listen: S.listen, midi: m.state === "allowed" ? { sysex: m.sysex, inputs: m.inputs.map(p => ({ name: p.name, manufacturer: p.manufacturer, state: p.state, seen: seenText(p.id) })), outputs: m.outputs } : m.state }));
+  return L.join("\n");
+}
+function writeReport() { $("report").value = buildReport(); }
+let reportTimer = 0;
+function queueReport() { if (reportTimer) return; reportTimer = setTimeout(() => { reportTimer = 0; if (!$("reportSection").hidden) writeReport(); }, 400); }
+
+async function copyReport() {
+  writeReport();
+  const text = $("report").value, st = $("copyStatus"); st.classList.remove("bad");
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; }
+  catch (_) { try { const ta = $("report"); ta.focus(); ta.select(); ok = document.execCommand("copy"); } catch (_) { ok = false; } }
+  if (ok) st.textContent = "Copied. Paste it into your chat with Claude.";
+  else { st.textContent = "This browser wouldn't copy for you. The report is selected below: copy it by hand, or use Download report."; st.classList.add("bad"); try { $("report").focus(); $("report").select(); } catch (_) {} }
+}
+function saveReport() {
+  writeReport();
+  const name = `shmung-audio-probe-${browserName().split(" ")[0].toLowerCase()}-${stamp().replace(/[- :]/g, "").replace(/^(\d{8})(\d{4})$/, "$1-$2")}.txt`;
+  const url = URL.createObjectURL(new Blob([$("report").value], { type: "text/plain" }));
+  const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  $("copyStatus").classList.remove("bad"); $("copyStatus").textContent = `Saved as ${name} in your downloads.`;
+}
+
+// ---------------------------------------------------------------- wiring
+$("startBtn").addEventListener("click", start);
+$("againBtn").addEventListener("click", start);
+$("deviceSel").addEventListener("change", ev => { if (!sweeping) listenTo(ev.target.value); });
+$("resetBtn").addEventListener("click", () => { if (live) { live.hold = []; live.holdRms = []; live.startedAt = Date.now(); } queueReport(); });
+$("noteInput").addEventListener("input", ev => { S.note = ev.target.value.trim(); queueReport(); });
+$("midiBtn").addEventListener("click", checkMidi);
+$("copyBtn").addEventListener("click", copyReport);
+$("saveBtn").addEventListener("click", saveReport);
+navigator.mediaDevices?.addEventListener?.("devicechange", async () => {
+  if (!S.sweep.length || sweeping) return;
+  const before = S.inputs.map(d => d.label).join("|") + "//" + S.outputs.map(d => d.label).join("|");
+  await listDevices();
+  const after = S.inputs.map(d => d.label).join("|") + "//" + S.outputs.map(d => d.label).join("|");
+  if (before === after) return;
+  logEvent(`The device list changed. Inputs now: ${S.inputs.map(d => d.label).join("; ") || "none"}.`);
+  setStatus("The device list changed. Press Look again to test the new set.");
+});
+setInterval(() => { if (live) queueReport(); }, 2000);
+requestAnimationFrame(draw);
+window.__probe = { state: S, report: buildReport };   // for the automated test only
+})();
+</script>
+</body>
+</html>
