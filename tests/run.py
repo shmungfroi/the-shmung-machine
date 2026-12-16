@@ -2500,6 +2500,12 @@ def t_i16(br, srv):
 RET = ["filter", "autoFilter", "distortion", "chorus", "delay", "reverb", "compression"]
 RET_LABEL = {"filter": "Filter", "autoFilter": "Auto Filter", "distortion": "Distortion", "chorus": "Chorus", "delay": "Delay", "reverb": "Reverb", "compression": "Compression"}
 RET_WITH_MIX = ["autoFilter", "distortion", "chorus", "delay", "reverb"]
+RET_KNOB_WORD = {"autoFilter": "Return", "distortion": "Mix", "chorus": "Mix", "delay": "Mix", "reverb": "Mix"}   # as printed on the Effects page
+
+
+def effects_knob_word(a, k):
+    """The visible label beside an effect's own level knob on the Effects page (None if it has no such knob)."""
+    return a.js("id=>{const b=document.querySelector(`#tab-effects [data-rotary-for='${id}']`);if(!b)return null;const l=b.closest('.fx-knob-control')?.querySelector(':scope > span')||b.previousElementSibling;return l?l.textContent.trim():''}", {"distortion": "dist"}.get(k, k) + "Mix")
 RET_COLOUR = {"filter": "#2f9e9b", "autoFilter": "#d89d16", "distortion": "#e9685a", "chorus": "#8c7ab8", "delay": "#4f8fb5", "reverb": "#a879b7", "compression": "#6b9b72"}
 R_CFG = {"keepRenders": True, "fixedImpulse": True, "noAutosave": True}
 EXACT = 2e-6        # same-sound and superposition tolerance: largest sample difference, about -114 dB below full scale
@@ -2856,9 +2862,10 @@ def t_r6(br, srv):
                 lab = RET_LABEL[k]; hexc = RET_COLOUR[k]; rgb = f"rgb({int(hexc[1:3],16)}, {int(hexc[3:5],16)}, {int(hexc[5:7],16)})"
                 check(d["title"] == lab and d["full"] == f"{lab} Return" and d["sub"] == "Return", f"{w} px {k}: name/full name/line under it {d['title']!r} {d['full']!r} {d['sub']!r}")
                 check(d["colour"] == rgb, f"{w} px {k}: strip colour {d['colour']} (send colour {rgb})")
-                want = f"This fader comes after the {lab} Mix on the Effects page." if k in RET_WITH_MIX else f"{lab} has no Mix of its own. This fader sets how much you hear."
-                check(d["note"] == want and want in d["tip"], f"{w} px {k}: the line about the Mix is {d['note']!r} / {d['tip']!r}")
-                check(bool(a.js("k=>!!document.getElementById(k+'Mix')", {"distortion": "dist"}.get(k, k))) == (k in RET_WITH_MIX), f"{k}: the strip's line and the Effects page disagree about a Mix control")
+                knob = effects_knob_word(a, k)      # the word printed beside that effect's level knob on the Effects page, or None
+                check((knob is not None) == (k in RET_WITH_MIX) and knob == RET_KNOB_WORD.get(k), f"{k}: the Effects page knob reads {knob!r}, expected {RET_KNOB_WORD.get(k)!r}")
+                want = f"This fader comes after the {lab} {knob} on the Effects page." if knob else f"{lab} has no Mix of its own. This fader sets how much you hear."
+                check(d["note"] == want and want in d["tip"], f"{w} px {k}: the strip's line is {d['note']!r} / {d['tip']!r}; the Effects page knob reads {knob!r}")
                 check(d["ret"] and d["sends"] == 0 and all(d[x] for x in ("fader", "pan", "mute", "solo", "meter")), f"{w} px {k}: strip parts {d}")
                 check(d["w"] > 40 and d["h"] > 200, f"{w} px {k}: strip is {d['w']:.0f} x {d['h']:.0f} px")
             a.page.click("[data-mixer-jump='returns']"); a.page.wait_for_timeout(700)
@@ -2998,8 +3005,8 @@ def t_r9(br, srv):
     try:
         a.full_machine(); a.tab("guide")
         t = " ".join(a.js("[...document.querySelectorAll('#tab-guide details')].filter(d=>d.querySelector('summary b')?.textContent.trim()==='Mixer')[0].querySelector('.sg-body').textContent").split())
-        for want in ("Auto Filter, Distortion, Chorus, Delay and Reverb also have a Mix on the Effects page",
-                     "Filter and Compression have no Mix, so their return fader is the only level",
+        for want in ("Distortion, Chorus, Delay and Reverb also have a Mix on the Effects page, and Auto Filter has a Return knob there",
+                     "Filter and Compression have neither, so their return fader is the only level",
                      "Solo a return to hear only that effect: every dry sound goes quiet",
                      "a yellow Solo button pulses under the console and names it",
                      "Clear to switch every solo off",
@@ -3008,10 +3015,9 @@ def t_r9(br, srv):
             check(want in t, f"the Guide's Mixer entry does not say: {want!r}")
         check("It comes after the effect's Mix on the Effects page" not in t, "the Guide still says every return comes after the effect's Mix")
         for k in RET:   # the Guide and the Effects page agree
-            has = bool(a.js("k=>!!document.getElementById(k+'Mix')", {"distortion": "dist"}.get(k, k)))
-            check(has == (k in RET_WITH_MIX), f"{k}: the Guide and the Effects page disagree about a Mix control")
+            check(effects_knob_word(a, k) == RET_KNOB_WORD.get(k), f"{k}: the Guide and the Effects page disagree: that knob reads {effects_knob_word(a, k)!r}")
         check(not a.errors, f"console errors: {a.errors}")
-        return "Mixer entry names the five effects with a Mix (checked against the Effects page), says Filter and Compression have none, and covers the solo notice and the fold"
+        return "Mixer entry names the four effects with a Mix and Auto Filter's Return (checked against the words on the Effects page), says Filter and Compression have none, and covers the solo notice and the fold"
     finally:
         a.close()
 
