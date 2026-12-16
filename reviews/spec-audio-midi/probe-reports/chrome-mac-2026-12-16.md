@@ -29,3 +29,13 @@ No errors, no device changes, no input dropping out. MIDI not checked.
 - Up to 32 output channels are available to the page on the Apollo, which matters for later output work.
 
 Still needed: the same run in Firefox and Safari (Claude cannot drive those), and optionally iPhone Safari.
+
+## Update, 11:11 pm: the page's own report, pasted by Justin
+
+Saved exactly as pasted in `chrome-mac-2026-12-16-report.txt`. It confirms every audio number above (30.5 s of listening this time: channel 1 −34.3 dB, channel 2 −15.4 dB) and adds MIDI:
+
+- MIDI inputs: Akai MPK49 Port 1, Port 2, Port 3. Outputs: Akai MPK49 Port 1, Port 2. No system-exclusive access asked for.
+- Port 1 sent 488 messages: notes, note offs, controllers and channel pressure (aftertouch), on **MIDI channels 1 and 2**. Ports 2 and 3 sent nothing.
+- The MPK49 was plugged in or switched on 22.8 s after the page opened, and the page saw all three ports arrive without a reload.
+
+For Release D: one controller shows up as three inputs, so "take the first MIDI input" (defect G9) only works by luck of order; the MPK49 sends on two channels, so a channel filter matters; aftertouch arrives and the app ignores it today. Sub 37 and Push 2 were not connected.

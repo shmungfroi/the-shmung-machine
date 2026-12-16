@@ -1,0 +1,65 @@
+Shmung Machine · Audio probe 1
+Run: 2026-12-16 23:11 · Chrome 159
+Page: https://audio-midi--the-shmung-machine.netlify.app/probe/
+Browser string: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+System: macOS · 4 processor threads
+
+What this browser offers a web page
+   secure page yes · isolated page yes · microphone yes · device list yes · audio-thread processing yes
+   choose the output device: whole engine yes · single player yes · output picker no
+   MIDI yes · iPhone audio session no · recorder yes (audio/webm;codecs=opus, audio/webm;codecs=pcm, audio/mp4)
+   settings it understands: autoGainControl, channelCount, deviceId, echoCancellation, groupId, latency, noiseSuppression, sampleRate, sampleSize, voiceIsolation
+   engine: 48000 Hz · running · base latency 5.33 ms · output latency 8 ms · output channels 2 (up to 32) · channel counter: audio thread
+
+Inputs (3)
+1. iPhone Microphone
+   Asked for every channel: 2 channels arrived · browser says 1 · read straight from the track: 1
+      sample rate 48000 Hz · sample size 16 bit · input latency 2.7 ms
+      echo cancellation off · noise suppression off · auto gain off · voice isolation off
+      device offers: channels 1-1 · sample rate 48000-48000 Hz
+   Today's 2-channel request not repeated: 2 or fewer channels were seen, so it would get the same.
+2. MacBook Pro Microphone (Built-in)
+   Asked for every channel: no audio arrived (2 channels of pure digital silence, which may be the browser's stand-in and is not counted) · browser says 1 · read straight from the track: 1
+      sample rate 48000 Hz · sample size 16 bit · input latency 2.7 ms
+      echo cancellation off · noise suppression off · auto gain off · voice isolation off
+      device offers: channels 1-1 · sample rate 48000-48000 Hz
+   Today's 2-channel request not repeated: 2 or fewer channels were seen, so it would get the same.
+3. Universal Audio Thunderbolt (PCI)
+   Asked for every channel: 2 channels arrived · browser says 2 · read straight from the track: 2
+      sample rate 48000 Hz · sample size 16 bit · input latency 2.7 ms
+      echo cancellation off · noise suppression off · auto gain off · voice isolation off
+      device offers: channels 1-2 · sample rate 48000-48000 Hz
+   Today's 2-channel request not repeated: 2 or fewer channels were seen, so it would get the same.
+   not opened separately (the browser's second name for a device above): Default - MacBook Pro Microphone (Built-in)
+
+Outputs (4)
+1. Default - Universal Audio Thunderbolt (PCI)
+2. E2341 (DisplayPort)
+3. MacBook Pro Speakers (Built-in)
+4. Universal Audio Thunderbolt (PCI)
+
+Listening
+   Universal Audio Thunderbolt (PCI) · listened for 30.5 s
+   audio engine: 2 channels arriving · browser says 2
+   engine channel 1: loudest peak -34.3 dB
+   engine channel 2: loudest peak -15.4 dB
+   loudest engine channel: 2
+   read straight from the track: 2 channels
+   (same channels as the engine's, so not listed twice)
+
+MIDI
+   inputs (3)
+   - Akai MPK49 Port 1 (Akai) · connected · 488 messages · channel pressure, controller, note, note off · MIDI channel 1, 2
+   - Akai MPK49 Port 2 (Akai) · connected · nothing received yet
+   - Akai MPK49 Port 3 (Akai) · connected · nothing received yet
+   outputs (2)
+   - Akai MPK49 Port 1 (Akai) · connected
+   - Akai MPK49 Port 2 (Akai) · connected
+
+Things that happened while the page was open
+   22.8 s: MIDI input "Akai MPK49 Port 1" is now connected.
+   22.8 s: MIDI input "Akai MPK49 Port 2" is now connected.
+   22.8 s: MIDI input "Akai MPK49 Port 3" is now connected.
+
+Detail for Claude
+{"probe":"Audio probe 1","env":{"browser":"Chrome 159","platform":"macOS","page":"https://audio-midi--the-shmung-machine.netlify.app/probe/","secure":true,"isolated":true,"cores":4,"getUserMedia":true,"enumerateDevices":true,"audioContext":true,"audioWorklet":true,"contextSetSinkId":true,"elementSetSinkId":true,"selectAudioOutput":false,"midi":true,"audioSession":false,"mediaRecorder":true,"recorderTypes":["audio/webm;codecs=opus","audio/webm;codecs=pcm","audio/mp4"],"constraints":["aspectRatio","autoGainControl","brightness","channelCount","colorTemperature","contrast","deviceId","displaySurface","echoCancellation","exposureCompensation","exposureMode","exposureTime","facingMode","focusDistance","focusMode","frameRate","groupId","height","iso","latency","noiseSuppression","pan","pointsOfInterest","resizeMode","restrictOwnAudio","sampleRate","sampleSize","saturation","sharpness","suppressLocalAudioPlayback","tilt","torch","voiceIsolation","whiteBalanceMode","width","zoom"]},"engine":{"state":"running","sampleRate":48000,"baseLatencyMs":5.33,"outputLatencyMs":8,"outputChannels":2,"outputChannelsMax":32,"counter":"audio thread"},"inputs":[{"label":"iPhone Microphone","asks":[{"ask":"all","label":"iPhone Microphone","settings":{"channelCount":1,"sampleRate":48000,"sampleSize":16,"latency":0.002666,"echoCancellation":false,"noiseSuppression":false,"autoGainControl":false,"voiceIsolation":false},"capabilities":{"channelCount":{"max":1,"min":1},"sampleRate":{"max":48000,"min":48000},"sampleSize":{"max":16,"min":16},"latency":{"max":0.085333,"min":0.002666},"echoCancellation":[true,false,"remote-only","all"],"noiseSuppression":[true,false],"autoGainControl":[true,false]},"measured":2,"trackChannels":1}]},{"label":"MacBook Pro Microphone (Built-in)","asks":[{"ask":"all","label":"MacBook Pro Microphone (Built-in)","settings":{"channelCount":1,"sampleRate":48000,"sampleSize":16,"latency":0.002666,"echoCancellation":false,"noiseSuppression":false,"autoGainControl":false,"voiceIsolation":false},"capabilities":{"channelCount":{"max":1,"min":1},"sampleRate":{"max":48000,"min":48000},"sampleSize":{"max":16,"min":16},"latency":{"max":0.085333,"min":0.002666},"echoCancellation":[true,false,"remote-only","all"],"noiseSuppression":[true,false],"autoGainControl":[true,false]},"measured":null,"onlyZeros":2,"trackChannels":1}]},{"label":"Universal Audio Thunderbolt (PCI)","asks":[{"ask":"all","label":"Universal Audio Thunderbolt (PCI)","settings":{"channelCount":2,"sampleRate":48000,"sampleSize":16,"latency":0.002666,"echoCancellation":false,"noiseSuppression":false,"autoGainControl":false,"voiceIsolation":false},"capabilities":{"channelCount":{"max":2,"min":1},"sampleRate":{"max":48000,"min":48000},"sampleSize":{"max":16,"min":16},"latency":{"max":0.085333,"min":0.002666},"echoCancellation":[true,false,"remote-only","all"],"noiseSuppression":[true,false],"autoGainControl":[true,false]},"measured":2,"trackChannels":2}]}],"outputs":["Default - Universal Audio Thunderbolt (PCI)","E2341 (DisplayPort)","MacBook Pro Speakers (Built-in)","Universal Audio Thunderbolt (PCI)"],"listen":{"label":"Universal Audio Thunderbolt (PCI)","ask":"all","settingsChannels":2,"channels":2,"seconds":30.5,"heard":true,"track":{"channels":2,"heard":true,"loudest":[0.019333958625793457,0.16952300071716309]},"loudest":[0.019333958625793457,0.16952300071716309],"loudestRms":[0.0062452677821438025,0.07356941146576403],"ended":false},"midi":{"sysex":false,"inputs":[{"name":"Akai MPK49 Port 1","manufacturer":"Akai","state":"connected","seen":"488 messages · channel pressure, controller, note, note off · MIDI channel 1, 2"},{"name":"Akai MPK49 Port 2","manufacturer":"Akai","state":"connected","seen":"nothing received yet"},{"name":"Akai MPK49 Port 3","manufacturer":"Akai","state":"connected","seen":"nothing received yet"}],"outputs":[{"name":"Akai MPK49 Port 1","manufacturer":"Akai","state":"connected"},{"name":"Akai MPK49 Port 2","manufacturer":"Akai","state":"connected"}]}}
