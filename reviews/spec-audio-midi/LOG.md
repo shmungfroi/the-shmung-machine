@@ -17,3 +17,11 @@ Newest at the bottom. Justin's words quoted exactly. Open questions stay open un
 | A5 | 16 Dec 2026 | Is the Console I/O preset route an acceptable pass if Chrome gives only 2 channels? | OPEN |
 | A6 | 16 Dec 2026 | This commission before the paused latency meter? | OPEN |
 | A7 | 16 Dec 2026 | Routing: Opus engines, Fable look and independent check, ChatGPT review after each release? | OPEN |
+
+## Handover (16 Dec 2026, end of the audit chat)
+
+- State: Release A audit and framework v1 are on `audio-midi`. Nothing built; `main` untouched. A1–A7 still OPEN until Justin answers them in his own words.
+- Tonight's workaround, working on his rig: C414 moved to Apollo input 2, Chrome, Input bar → Apollo → Channel 2 (dry voice reaches the WAV only with Monitor on).
+- Seen on his rig: when the Apollo drops off Thunderbolt (its known habit after sleep), the machine only says "Audio paused · tap a pad or Play" and never names the device. Reconnecting the Apollo fixed it. Evidence for G4; Release B should say the interface has gone and recover when it returns.
+- Next step once A1–A7 are answered: Release A1, the probe test page (size S), then Release B (size M). Opus builds, Fable does the look and the independent check.
+- First message for the fresh chat: "Shmung Machine: read CLAUDE.md, REVIEWS.md, USAGE.md and reviews/spec-audio-midi/ (framework-v1.md and LOG.md) on branch audio-midi. My answers to A1–A7: <answers>. Then build Release A1, the probe."
