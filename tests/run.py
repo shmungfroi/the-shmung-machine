@@ -2570,14 +2570,26 @@ def open_project_file(a, f):
     a.utility(False); a.page.wait_for_timeout(300)
 
 
+# The same-sound baseline: the last release whose sound a saved project must keep. Pinned, because after a push `origin/main`
+# IS the build under test and the comparison would pass against itself (independent re-check N-1, 17 Dec 2026).
+# Move this pin only when Justin approves a release that changes the sound on purpose, and say so in the LOG.
+SAME_SOUND_BASELINE = "b678bf7362b5fae093eb0ebb470e3ba45085f005"     # EXP 0.3.41.1 Bar tidy
+
+
 def main_copy(tmp):
-    """`main` as it is published, unpacked from git (so the comparison is with the live app, not a hand-made bypass)."""
-    ref = "origin/main" if subprocess.run(["git", "rev-parse", "--verify", "-q", "origin/main"], cwd=ROOT, capture_output=True).returncode == 0 else "main"
-    ref = os.environ.get("SAME_SOUND_REF") or ref      # pin the baseline to a commit or tag: SAME_SOUND_REF=<commit> python3 tests/run.py r1 r10
+    """The baseline release, unpacked from git (so the comparison is with the published app, not a hand-made bypass).
+    Override for one run with SAME_SOUND_REF=<commit or tag>. Fails loudly if the baseline can't be fetched or is the build under test."""
+    ref = os.environ.get("SAME_SOUND_REF") or SAME_SOUND_BASELINE
+    have = lambda: subprocess.run(["git", "cat-file", "-e", f"{ref}^{{commit}}"], cwd=ROOT, capture_output=True).returncode == 0
+    if not have(): subprocess.run(["git", "fetch", "-q", "--depth=1", "origin", ref], cwd=ROOT, capture_output=True)
+    check(have(), f"same-sound baseline {ref[:12]} is not in this clone and could not be fetched: run `git fetch --depth=1 origin {ref}` and try again")
+    blob = lambda r: subprocess.run(["git", "rev-parse", f"{r}:index.html"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    here = subprocess.run(["git", "hash-object", "index.html"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    check(blob(ref) != here, f"same-sound baseline {ref[:12]} is the same index.html as the build under test: the comparison would prove nothing")
     d = tmp / "main"; d.mkdir()
     subprocess.run(f"git archive {ref} | tar -x -C '{d}'", shell=True, cwd=ROOT, check=True)
     sha = subprocess.run(["git", "rev-parse", "--short", ref], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    return d, f"{ref} {sha}"
+    return d, f"baseline {sha}"
 
 
 @test("r1.returns_untouched_sound_like_main")
@@ -3028,9 +3040,7 @@ def t_r9(br, srv):
 # From tests/reports/mixer-returns/check/probe_same_sound.py (left in place). A project is made by driving `main` itself and saved
 # there, so its file holds only what `main` writes. Twelve variants of that file are opened in `main` and in this build, exported
 # with each app's own Export button and compared sample by sample.
-# THE BASELINE IS WHATEVER origin/main IS WHEN THE TEST RUNS. After a release that changes the sound on purpose, origin/main is
-# no longer "the sound to keep": pin the baseline to the last release that should sound the same, with
-#   SAME_SOUND_REF=<commit or tag> python3 tests/run.py r1 r10
+# The baseline is pinned in SAME_SOUND_BASELINE above (see main_copy); override one run with SAME_SOUND_REF=<commit or tag>.
 # (the same variable pins r1), or retire the variants the new release changes.
 def ss_build_on_main(br, url, tmp):
     a = App(br, url, cfg=R_CFG).open()
