@@ -5,6 +5,7 @@ with master aux outputs" and then "let's do the mixer ... each effect to have it
 Audit of `main` at b678bf7 (EXP 0.3.41.1 Bar tidy) by one Claude session (claude-fable-5-2), **self-check by reading**; nothing tested, nothing built.
 **Status 16 Dec 2026: built on `mixer-returns` as EXP 0.3.42 Returns (LOG R1, self-check; `tests/reports/mixer-returns/BUILD-REPORT.md`). New questions B1–B5 in the LOG.**
 **Visual finish done 16 Dec 2026 (LOG R2, self-check; `tests/reports/mixer-returns/FINISH-REPORT.md`): the Returns group does fold away, from its marker (risk 1 in section 6). Waiting for Justin to look at the screenshots and for the independent check. Finish questions F1–F5 in the LOG.**
+**17 Dec 2026: independent check done (LOG R3; M-1 fixed). Justin's answers D2 and D3. Fixes S-1 to S-5 built (LOG R4, self-check): the marker is a real button, a solo notice under the console, the Auto Filter line says Return, the Guide corrected, the 12-variant same-sound test is r10. Waiting for Justin to look at the screenshots and for a re-check. Questions G1–G3 in the LOG.**
 
 ## 1. What exists today (line numbers are index.html)
 
