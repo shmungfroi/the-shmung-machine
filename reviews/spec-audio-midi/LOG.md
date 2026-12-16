@@ -21,7 +21,7 @@ Newest at the bottom. Justin's words quoted exactly. Open questions stay open un
 | A6 | 16 Dec 2026 | This commission before the paused latency meter? | ANSWERED 16 Dec (D1): yes, as recommended |
 | A7 | 16 Dec 2026 | Routing: Opus engines, Fable look and independent check, ChatGPT review after each release? | ANSWERED 16 Dec (D1): yes, as recommended |
 
-| P1 | 16 Dec 2026 | Probe reports from Justin's Mac: Chrome, Firefox and Safari with the Apollo and the C414 on input 4 (iPhone Safari if he has time). Release B's framework waits for these. | OPEN |
+| P1 | 16 Dec 2026 | Probe reports from Justin's Mac. **Chrome done 16 Dec** (probe-reports/chrome-mac-2026-12-16.md): the Apollo arrives as 2 channels by every route, so input 4 is not reachable in Chrome without the Console I/O preset. Firefox and Safari still to run (Justin, by hand); iPhone Safari optional. | PART ANSWERED: Chrome in; Firefox and Safari OPEN |
 | P2 | 16 Dec 2026 | Does the side-branch link open? First try: Netlify "Site not found" (only `main` was being published). Justin signed in and asked Claude to switch on branch deploys; set to `main` plus `audio-midi` on 16 Dec (Justin: "yeah i'll open it and sign in and you do it"). | ANSWERED 16 Dec: branch deploys on for `audio-midi` |
 
 ## Handover (16 Dec 2026, end of the probe chat)
