@@ -1,0 +1,190 @@
+{
+ "events": [
+  {
+   "when": 2.3329766859484167,
+   "rate": 1,
+   "loop": false,
+   "loopEnd": 0,
+   "bufDur": 0.6635625,
+   "stop": 3.076539185948417
+  },
+  {
+   "when": 2.3881156991594104,
+   "rate": 1,
+   "loop": false,
+   "loopEnd": 0,
+   "bufDur": 0.64675,
+   "stop": 3.1148656991594104
+  },
+  {
+   "when": 3.8158072986068072,
+   "rate": 1,
+   "loop": false,
+   "loopEnd": 0,
+   "bufDur": 0.4709375,
+   "stop": 4.366744798606807
+  },
+  {
+   "when": 3.876102883640205,
+   "rate": 0.6674199104309082,
+   "loop": false,
+   "loopEnd": 0,
+   "bufDur": 0.5048125,
+   "stop": 4.712467043759546
+  },
+  {
+   "when": 5.506013167167377,
+   "rate": 1.3348398208618164,
+   "loop": false,
+   "loopEnd": 0,
+   "bufDur": 0.48289583333333336,
+   "stop": 5.947776298433239
+  },
+  {
+   "when": 5.58002767372525,
+   "rate": 1,
+   "loop": false,
+   "loopEnd": 0,
+   "bufDur": 0.6120416666666667,
+   "stop": 6.2720693403919165
+  },
+  {
+   "when": 7.59376813461699,
+   "rate": 0.6674199104309082,
+   "loop": false,
+   "loopEnd": 0,
+   "bufDur": 0.41352083333333334,
+   "stop": 8.293349341096658
+  },
+  {
+   "when": 7.675488753219739,
+   "rate": 1.3348398208618164,
+   "loop": false,
+   "loopEnd": 0,
+   "bufDur": 0.6842916666666666,
+   "stop": 8.26812828941882
+  },
+  {
+   "when": 9.342816457243085,
+   "rate": 0.7491535544395447,
+   "loop": false,
+   "loopEnd": 0,
+   "bufDur": 0.5648541666666667,
+   "stop": 10.176806294599253
+  },
+  {
+   "when": 9.401410405904194,
+   "rate": 0.6674199104309082,
+   "loop": false,
+   "loopEnd": 0,
+   "bufDur": 0.4210625,
+   "stop": 10.112291345203934
+  },
+  {
+   "when": 10.85266889512102,
+   "rate": 1.3348398208618164,
+   "loop": false,
+   "loopEnd": 0,
+   "bufDur": 0.5209791666666667,
+   "stop": 11.32296229102099
+  },
+  {
+   "when": 10.916089754732829,
+   "rate": 0.6674199104309082,
+   "loop": false,
+   "loopEnd": 0,
+   "bufDur": 0.5477291666666667,
+   "stop": 11.816756261839329
+  },
+  {
+   "when": 12.054997166228347,
+   "rate": 1,
+   "loop": false,
+   "loopEnd": 0,
+   "bufDur": 0.5066041666666666,
+   "stop": 12.641601332895014
+  },
+  {
+   "when": 12.12600702677984,
+   "rate": 1,
+   "loop": false,
+   "loopEnd": 0,
+   "bufDur": 0.6643333333333333,
+   "stop": 12.870340360113174
+  },
+  {
+   "when": 14.109467678965144,
+   "rate": 0.7491535544395447,
+   "loop": false,
+   "loopEnd": 0,
+   "bufDur": 0.4199375,
+   "stop": 14.750016978252875
+  },
+  {
+   "when": 14.156969977140184,
+   "rate": 1.4983071088790894,
+   "loop": false,
+   "loopEnd": 0,
+   "bufDur": 0.5186041666666666,
+   "stop": 14.5830967248499
+  },
+  {
+   "when": 16.412082372098585,
+   "rate": 1.4983071088790894,
+   "loop": false,
+   "loopEnd": 0,
+   "bufDur": 0.648375,
+   "stop": 16.924820758079452
+  },
+  {
+   "when": 16.459409581038116,
+   "rate": 0.7491535544395447,
+   "loop": false,
+   "loopEnd": 0,
+   "bufDur": 0.5719583333333333,
+   "stop": 17.30288234298907
+  },
+  {
+   "when": 18.502442493164576,
+   "rate": 1,
+   "loop": false,
+   "loopEnd": 0,
+   "bufDur": 0.44016666666666665,
+   "stop": 19.02260915983124
+  },
+  {
+   "when": 18.583072152109533,
+   "rate": 0.7491535544395447,
+   "loop": false,
+   "loopEnd": 0,
+   "bufDur": 0.64575,
+   "stop": 19.525044969528917
+  }
+ ],
+ "params": {
+  "fragmentLayer": true,
+  "transformMix": 0.6260506764707011,
+  "fragmentMs": 564,
+  "density": 35,
+  "scatter": 0.5460000000000002,
+  "pitchVariation": 11,
+  "stereo": 0.5950000000000001,
+  "colour": 0.5565,
+  "allowReverse": true,
+  "shred": 0.32815657465144316,
+  "crush": 0,
+  "ringMod": 0,
+  "burstCount": 2,
+  "character": 0.55,
+  "repeatable": true,
+  "delayEnabled": true,
+  "fragmentLock": false,
+  "ring": null,
+  "transformGain": null,
+  "outputBus": null,
+  "repeatTimeRandom": null,
+  "fragmentSlot": 0,
+  "writeIndex": 307290
+ },
+ "transformGain": 0.6792264580726624
+}

@@ -53,6 +53,23 @@ def fixed_grain(src):
     src = src.replace(st, bake + st, 1)
     return src
 
+def wrap_only(src):
+    """Matched-test variant B: ONLY the stutter wrap is treated (2 ms raised-cosine into the loop end, whole-sample
+    loop end, 2 ms fade-in at sample 0 applied only to stutter voices). Non-stutter voices are left bit-identical."""
+    b = "source.buffer = buffer;"; assert b in src; src = src.replace(b, "")
+    st = "source.start(when);"; assert st in src
+    bake = ("if(stutter){const r=Math.max(1,source.playbackRate.value),hc=i=>.5-.5*Math.cos(Math.PI*i);"
+            "const Lf=Math.max(2,Math.min(size,Math.floor(source.loopEnd*c.sampleRate)));source.loopEnd=Lf/c.sampleRate;"
+            "const F2=Math.max(1,Math.min(Math.round(c.sampleRate*.002*r),Lf>>2));"
+            "for(let i=0;i<F2;i++){const w=hc(i/F2);data[Lf-1-i]*=w;data[i]*=w;}for(let i=Lf;i<Math.min(size,Lf+2);i++)data[i]=0;}"
+            "source.buffer=buffer;")
+    return src.replace(st, bake + st, 1)
+
+def stutter_off(src):
+    """Diagnostic only: stutter never chosen, but R() is still drawn so every other random choice is unchanged."""
+    a = "const stutter=R()<clamp(v*.45+shred*.72,0,.96);"; assert a in src
+    return src.replace(a, "const stutter=(R(),false);")
+
 JS = r"""
 async ({code, character, seconds, freq, amp, extrasOff, seed}) => {
   const sr = 48000, N = Math.round(seconds*sr);
@@ -110,14 +127,19 @@ def write_wav(path, L, R, sr=48000):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--fix", action="store_true")
+    ap.add_argument("--mode", choices=["app", "fix", "wrap", "nostutter"], default=None,
+                    help="app = unchanged; fix = R1+R2; wrap = matched-test B (wrap treatment only); nostutter = diagnostic")
     ap.add_argument("--seconds", type=float, default=20)
     ap.add_argument("--out", default=str(HERE / "renders"))
     ap.add_argument("--characters", default="0.15,0.35,0.55,0.8,1.0")
     a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     code = dict(CODE)
-    if a.fix: code["grain"] = fixed_grain(code["grain"])
-    tag = "fix" if a.fix else "app"
+    mode = a.mode or ("fix" if a.fix else "app")
+    if mode == "fix": code["grain"] = fixed_grain(code["grain"])
+    if mode == "wrap": code["grain"] = wrap_only(code["grain"])
+    if mode == "nostutter": code["grain"] = stutter_off(code["grain"])
+    tag = mode
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--autoplay-policy=no-user-gesture-required"])
         pg = b.new_page(); pg.goto("about:blank")

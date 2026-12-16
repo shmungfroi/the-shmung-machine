@@ -1,0 +1,50 @@
+{
+ "file": "renders/nostutter_char080_noextras.npy",
+ "sr": 48000,
+ "channels": [
+  {
+   "name": "L",
+   "clicks": [
+    [
+     3.57865,
+     0.00467
+    ],
+    [
+     6.03737,
+     0.00625
+    ],
+    [
+     17.96369,
+     0.00445
+    ]
+   ],
+   "intervals_ms": [
+    2458.73,
+    11926.31
+   ],
+   "attribution": {
+    "buffer end": 2,
+    "no fragment edge (-1.5..+4.5 ms)": 1
+   }
+  },
+  {
+   "name": "R",
+   "clicks": [
+    [
+     3.57865,
+     0.00454
+    ],
+    [
+     16.31171,
+     0.00582
+    ]
+   ],
+   "intervals_ms": [
+    12733.06
+   ],
+   "attribution": {
+    "buffer end": 2
+   }
+  }
+ ]
+}

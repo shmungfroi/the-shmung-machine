@@ -1,0 +1,44 @@
+== Character 0.55 noextras: A=app vs B=wrap only
+schedule/rate/loop flags identical: True; largest loop-end change: 0.80 samples (whole-sample snap)
+max |A-B| outside stutter voices: 0.00e+00   inside: 0.167   share of time inside stutter voices: 24.2%
+RMS inside stutter voices: A -21.91 dB, B -22.03 dB (B-A -0.12 dB)
+== Character 0.80 noextras: A=app vs B=wrap only
+schedule/rate/loop flags identical: True; largest loop-end change: 1.00 samples (whole-sample snap)
+max |A-B| outside stutter voices: 0.00e+00   inside: 0.473   share of time inside stutter voices: 74.3%
+RMS inside stutter voices: A -17.45 dB, B -17.72 dB (B-A -0.27 dB)
+== Character 1.00 noextras: A=app vs B=wrap only
+schedule/rate/loop flags identical: True; largest loop-end change: 1.00 samples (whole-sample snap)
+max |A-B| outside stutter voices: 0.00e+00   inside: 1.095   share of time inside stutter voices: 91.1%
+RMS inside stutter voices: A -11.39 dB, B -12.11 dB (B-A -0.71 dB)
+app_char035_noextras.npy [L] clicks: 9  per second: 0.45
+app_char035_noextras.npy [R] clicks: 9  per second: 0.45
+app_char055_noextras.npy [L] clicks: 65  per second: 3.25
+app_char055_noextras.npy [R] clicks: 65  per second: 3.25
+app_char080_noextras.npy [L] clicks: 592  per second: 29.60
+app_char080_noextras.npy [R] clicks: 597  per second: 29.85
+app_char100_noextras.npy [L] clicks: 2511  per second: 125.55
+app_char100_noextras.npy [R] clicks: 2749  per second: 137.45
+wrap_char035_noextras.npy [L] clicks: 0  per second: 0.00
+wrap_char035_noextras.npy [R] clicks: 0  per second: 0.00
+wrap_char055_noextras.npy [L] clicks: 0  per second: 0.00
+wrap_char055_noextras.npy [R] clicks: 0  per second: 0.00
+wrap_char080_noextras.npy [L] clicks: 1  per second: 0.05
+wrap_char080_noextras.npy [R] clicks: 0  per second: 0.00
+wrap_char100_noextras.npy [L] clicks: 7  per second: 0.35
+wrap_char100_noextras.npy [R] clicks: 7  per second: 0.35
+nostutter_char035_noextras.npy [L] clicks: 0  per second: 0.00
+nostutter_char035_noextras.npy [R] clicks: 0  per second: 0.00
+nostutter_char055_noextras.npy [L] clicks: 0  per second: 0.00
+nostutter_char055_noextras.npy [R] clicks: 1  per second: 0.05
+nostutter_char080_noextras.npy [L] clicks: 3  per second: 0.15
+nostutter_char080_noextras.npy [R] clicks: 2  per second: 0.10
+nostutter_char100_noextras.npy [L] clicks: 30  per second: 1.50
+nostutter_char100_noextras.npy [R] clicks: 24  per second: 1.20
+fix_char035_noextras.npy [L] clicks: 0  per second: 0.00
+fix_char035_noextras.npy [R] clicks: 0  per second: 0.00
+fix_char055_noextras.npy [L] clicks: 0  per second: 0.00
+fix_char055_noextras.npy [R] clicks: 0  per second: 0.00
+fix_char080_noextras.npy [L] clicks: 1  per second: 0.05
+fix_char080_noextras.npy [R] clicks: 0  per second: 0.00
+fix_char100_noextras.npy [L] clicks: 5  per second: 0.25
+fix_char100_noextras.npy [R] clicks: 8  per second: 0.40

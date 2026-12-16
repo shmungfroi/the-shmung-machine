@@ -1,0 +1,25 @@
+{
+ "file": "renders/nostutter_char055_noextras.npy",
+ "sr": 48000,
+ "channels": [
+  {
+   "name": "L",
+   "clicks": [],
+   "intervals_ms": [],
+   "attribution": {}
+  },
+  {
+   "name": "R",
+   "clicks": [
+    [
+     4.63254,
+     0.00413
+    ]
+   ],
+   "intervals_ms": [],
+   "attribution": {
+    "buffer end": 1
+   }
+  }
+ ]
+}
