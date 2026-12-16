@@ -3,6 +3,7 @@
 16 Dec 2026. Asked for by Justin: "I think there should be mixer channels for each effect so when they are used as send they can be controlled
 with master aux outputs" and then "let's do the mixer ... each effect to have its own buss ... yes it's a mixer job not external".
 Audit of `main` at b678bf7 (EXP 0.3.41.1 Bar tidy) by one Claude session (claude-fable-5-2), **self-check by reading**; nothing tested, nothing built.
+**Status 16 Dec 2026: built on `mixer-returns` as EXP 0.3.42 Returns (LOG R1, self-check; `tests/reports/mixer-returns/BUILD-REPORT.md`). Waiting for the visual finish, screenshots for Justin and the independent check. New questions B1–B5 in the LOG.**
 
 ## 1. What exists today (line numbers are index.html)
 
