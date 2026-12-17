@@ -1,0 +1,13 @@
+run 1 (idle): 9 pass, 0 fail; 
+run 2 (idle): 9 pass, 0 fail; 
+run 3 (idle): 9 pass, 0 fail; 
+run 4 (idle): 9 pass, 0 fail; 
+run 5 (idle): 9 pass, 0 fail; 
+run 6 (idle): 9 pass, 0 fail; 
+run 7 (busy): 8 pass, 1 fail; FAIL  c21.pick_up_hint  (7s)  the page layout moved when the hint appeared|
+run 8 (busy): 8 pass, 1 fail; FAIL  c21.pick_up_hint  (6s)  the page layout moved when the hint appeared|
+run 9 (busy): 8 pass, 1 fail; FAIL  c21.pick_up_hint  (6s)  the page layout moved when the hint appeared|
+run 10 (busy): 8 pass, 1 fail; FAIL  c21.pick_up_hint  (6s)  the page layout moved when the hint appeared|
+run 11 (busy): 8 pass, 1 fail; FAIL  c21.pick_up_hint  (7s)  the page layout moved when the hint appeared|
+run 12 (busy): 8 pass, 1 fail; FAIL  c21.pick_up_hint  (7s)  the page layout moved when the hint appeared|
+DONE

@@ -1,0 +1,5 @@
+fader 2 pulled from the top to 100: Drum Bus level [-2, []]
+2 s rest, then a plain fade from 100 down to 0 (1 s): Drum Bus level [-60, []] <- expected the bottom (-60)
+to get it back: pushed up past 100 and straight down again without stopping: [-60, []]
+up to 60, 2 s rest, up to 127: [-27, []] [12, []]
+[]
