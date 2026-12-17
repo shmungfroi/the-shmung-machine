@@ -87,6 +87,16 @@ c1 first-device bug gone: MPK49 listed first, a Push pad still plays its pad · 
 
 Then the full suite (all existing tests, including the 12-variation same-sound test) with `REPORT_BATCH=controllers`. Report pass counts and the commit they ran on.
 
+## Visual finish (18 Dec 2026, built on top of 41bb37c; report `FINISH-REPORT.md`, pictures `finish/`)
+
+Display and wording only. Nothing here changes a sound, a MIDI message, when or how a value is applied, or what is saved. Every design choice is an open question for Justin (F1 onwards in `FINISH-REPORT.md`).
+
+- **MIDI manager.** Learn and Panic are the first row (Panic keeps its place however many controllers are listed), then the note, then the controllers ruled off with hairlines, then Turn MIDI off. Each controller: activity light, name, On/Off switch, one status line, the unused ports, then Channel, Full level and Forget in one row. Everything pressed is 44 px tall; no text under 12 px; text contrast at least 4.5:1 and a visible keyboard focus ring in all ten Looks (measured by `tests/tools/controllers_audit.py`).
+- **Index numbers 1–8** (`.ctl-eight-mark`): 12 px, the Look's own type and muted colour. On the control's label line at the right (Time, Feedback, Echo level, Character, mixer strip names); just left of the knob where the control is a small knob (HPF, LPF, Width, the Synth's eight); hanging left of the label on Return level. Phone layout has its own three positions. Which controls are marked, and their numbers, are unchanged.
+- **Pick-up hint (B12 answered by building it; S2).** While a woken knob or fader waits to pick up, a small tag sits under the on-screen control: "Turn up to pick up" or "Turn down to pick up" (on a narrow control the tag shows "Turn up" / "Turn down" and keeps the whole sentence for screen readers). It floats over the page, so nothing moves, and goes the moment the control is picked up or the knob falls asleep. It only reads the waiting state (`ctlHint`, called from `ctlAbsolute` and `ctlSleep`).
+- **Words.** Menu status lines and four Guide sentences reworded; full before-and-after table in `FINISH-REPORT.md`.
+- **Test c21** pick-up hint: appears while waiting with the right direction and words, under its control, outside the layout; gone at pick-up; gone when the knob sleeps; fits a mixer strip; none left after Turn MIDI off.
+
 ## Hand-over
 
 `tests/reports/controllers/BUILD-REPORT.md`: what was built, item-by-item check against S1–S6 and c1–c20 (self-check, labelled as such), every builder's choice as a numbered open question, anything noticed and not changed, what was not run. Model and agent named.
