@@ -10057,6 +10057,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
       match:n=>/mpk49/i.test(n),fold:n=>/port [23]\b|midiin[23]/i.test(n),
       keysChannel:1,pads:MPK49_PADS,
       eight:[22,23,24,25,26,27,28,29],relative:new Set(),
+      slack:{22:8,23:8,24:8,25:8,26:8,27:8,28:8,29:8,12:3,13:3,14:3,15:3,16:3,17:3,18:3,19:3},   /* S2 slack B: knob 4 wanders about 7 untouched */
       faders:{12:null,13:"drumBus",14:"sampler",15:"synth",16:"live",17:"daybreakReturn",18:"filterReturn",19:"master"},
       mutes:{32:null,33:"drumBus",34:"sampler",35:"synth",36:"live",37:"daybreakReturn",38:"filterReturn",39:"master"},
       transport:{115:"rewind",116:null,117:"stop",118:"play",119:"record"}}
@@ -10068,23 +10069,39 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     mixer:CTL_MIXER_EIGHT.map(ch=>({t:"mix",ch,part:"level"}))
   };
   const CTL_STORE_KEY="shmungControllersV1";
-  const CTL={enabled:false,access:null,devices:new Map(),learn:{on:false,target:null,block:null},markSig:"",poll:0,lightTimer:0,flash:new Map(),colourCtx:null};
+  const CTL={enabled:false,access:null,devices:new Map(),seq:0,pageKey:null,learn:{on:false,target:null,block:null,arm:0},markSig:"",poll:0,lightTimer:0,flash:new Map(),colourCtx:null};
   function ctlStore(){try{const s=JSON.parse(localStorage.getItem(CTL_STORE_KEY)||"{}");return s&&typeof s==="object"&&s.devices&&typeof s.devices==="object"?s:{devices:{}};}catch(_){return{devices:{}};}}
   function ctlSettings(key){const s=ctlStore().devices[key]||{};return{on:s.on!==false,channel:Math.max(0,Math.min(16,Number(s.channel)||0)),full:!!s.full,learned:s.learned&&typeof s.learned==="object"?s.learned:{}};}
   function ctlSave(dev){const s=ctlStore();s.devices[dev.key]={on:dev.settings.on,channel:dev.settings.channel,full:dev.settings.full,learned:dev.settings.learned};try{localStorage.setItem(CTL_STORE_KEY,JSON.stringify(s));}catch(_){}}
   function ctlPage(){if(document.body.classList.contains("daybreak-focus-mode"))return"daybreak";const p=document.querySelector(".tab-page.active");return p?p.id.replace(/^tab-/,""):"daybreak";}
   function ctlEightSet(){const page=ctlPage();return page==="synth"?CTL_EIGHT.synth:page==="mixer"?CTL_EIGHT.mixer:CTL_EIGHT.daybreak;}
-  function ctlResolve(t){if(!t)return null;if(t.t==="id")return $(t.id);if(t.t==="time")return $("daybreakFreePanel")&&!$("daybreakFreePanel").hidden?$("daybreakFreeTime"):$("daybreakSubdivision");if(t.t==="mix"){const strip=document.querySelector(`.mixer-strip[data-mixer-channel="${t.ch}"]`);return strip?strip.querySelector(t.part==="mute"?".mute":".mix-level"):null;}if(t.t==="pad")return document.querySelector(`#padGrid .pad[data-pad="${t.i}"]`);return null;}
+  function ctlResolve(t){if(!t)return null;if(t.t==="id")return $(t.id);if(t.t==="time")return $("daybreakFreePanel")&&!$("daybreakFreePanel").hidden?$("daybreakFreeTime"):$("daybreakSubdivision");if(t.t==="mix"){const strip=document.querySelector(`.mixer-strip[data-mixer-channel="${t.ch}"]`);return strip?strip.querySelector(t.part==="mute"?".mute":".mix-level"):null;}if(t.t==="pad")return document.querySelector(`#padGrid .pad[data-pad="${t.i}"]`);if(t.t==="act")return document.querySelector(t.a==="play"?".pro-tp-play":".pro-tp-stop");return null;}
   function ctlIsContinuous(el){return !!el&&(el.matches("input[type=range]")||el.tagName==="SELECT");}
   /* the on-screen value of a control on the controller's 0-127 scale */
   function ctlRead(el){if(el.tagName==="SELECT"){const n=el.options.length;return n>1?el.selectedIndex/(n-1)*127:0;}const min=+el.min||0,max=+el.max||100;return (+el.value-min)/((max-min)||1)*127;}
   function ctlWrite(el,v){if(el.tagName==="SELECT"){const n=el.options.length,i=Math.round(Math.max(0,Math.min(127,v))/127*(n-1));if(i!==el.selectedIndex&&n){el.selectedIndex=i;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));}return;}const min=+el.min||0,max=+el.max||100,step=+el.step||1;const raw=min+Math.max(0,Math.min(127,v))/127*(max-min);const next=Math.min(max,Math.max(min,Math.round((raw-min)/step)*step+min));if(Math.abs(next-(+el.value))>1e-9){el.value=String(next);el.dispatchEvent(new Event("input",{bubbles:true}));}}
   function ctlNudge(el,k,clicks){if(el.tagName==="SELECT"){k.acc=(k.acc||0)+clicks;const steps=Math.trunc(k.acc/3);if(!steps)return;k.acc-=steps*3;const i=Math.max(0,Math.min(el.options.length-1,el.selectedIndex+steps));if(i!==el.selectedIndex){el.selectedIndex=i;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));}return;}const min=+el.min||0,max=+el.max||100,step=+el.step||1;let d=clicks*(max-min)/127;if(Math.abs(d)<step)d=Math.sign(clicks)*step;const next=Math.min(max,Math.max(min,Math.round((+el.value+d-min)/step)*step+min));if(Math.abs(next-(+el.value))>1e-9){el.value=String(next);el.dispatchEvent(new Event("input",{bubbles:true}));}}
-  function ctlControlName(el){if(!el)return"control";if(el.classList.contains("pad"))return`pad ${String(+el.dataset.pad+1).padStart(2,"0")}`;const strip=el.closest(".mixer-strip");if(strip){const t=strip.querySelector(".mixer-channel-head b")?.getAttribute("title")||"channel";return el.classList.contains("mute")?`${t} mute`:`${t} level`;}if(el.tagName==="BUTTON")return(el.textContent||"button").replace(/[▶●■]/g,"").trim();try{return readableControlLabel(el);}catch(_){return el.id||"control";}}
-  /* S2 deliberate-move rule: asleep until the value moves 8 or more inside 400 ms; then followed; asleep again after 1.2 s
-     without moving more than 3. Spec change 2 (18 Dec): on waking, pick-up: nothing moves until the controller reaches or crosses
-     the on-screen value (or is within 3 of it). An on-screen change while following asks for pick-up again. */
-  function ctlKnob(dev,key){let k=dev.knobs.get(key);if(!k){k={awake:false,hist:[],anchor:0,anchorT:0,dir:0,front:0,lastExtT:0,holding:false,holdT:0,follow:false,prob:0,lastGap:0,prev:null,picked:false,written:null,el:null,timer:0,began:false,lastBtn:null,lastTrig:0,acc:0};dev.knobs.set(key,k);}return k;}
+  function ctlControlName(el){if(!el)return"control";if(el.classList.contains("pad"))return`pad ${String(+el.dataset.pad+1).padStart(2,"0")}`;const strip=el.closest(".mixer-strip");if(strip){const t=strip.querySelector(".mixer-channel-head b")?.getAttribute("title")||"channel";return el.classList.contains("mute")?`${t} mute`:`${t} level`;}if(el.tagName==="BUTTON")return(el.textContent||"").replace(/[▶●■]/g,"").trim()||el.getAttribute("aria-label")||"button";try{return readableControlLabel(el);}catch(_){return el.id||"control";}}
+  /* S2, fix round 2 (after the independent check, M1 M2 S1 S2): a TIME-FREE slack filter, like the backlash in a gear, for every
+     absolute knob and fader. Each control keeps a window B wide over its raw 0-127 value ([lo, lo+B]); a value above the window drags
+     it up (lo = raw - B), a value below drags it down (lo = raw), a value inside changes nothing. The filtered value is
+     lo * 127 / (127 - B), so raw 0 gives 0 and raw 127 gives 127. Until a control has shown where its window sits, every window
+     that could still hold all its values so far is kept, and nothing moves: it never acts on its first message, and a wobble
+     narrower than B never moves anything, wherever it starts. Nothing here depends on time or on when a message is handled.
+     B is profile data (slack: one number per controller number; 3 when a profile says nothing). */
+  const CTL_SLACK_DEFAULT=3;
+  function ctlSlack(dev,cc){const s=dev.profile&&dev.profile.slack;return s&&s[cc]!=null?s[cc]:CTL_SLACK_DEFAULT;}
+  function ctlKnob(dev,key){let k=dev.knobs.get(key);if(!k){k={lo:null,loMin:null,loMax:null,f:null,seq:-1,res:null,picked:false,written:null,tgt:null,page:null,histEl:null,began:false,commitTimer:0,hint:null,hintFor:null,lastBtn:null,lastTrig:0,acc:0,learnArm:-1,learnBase:null};dev.knobs.set(key,k);}return k;}
+  function ctlFilter(dev,key,raw,B){const k=ctlKnob(dev,key);if(k.seq===CTL.seq)return k.res;k.seq=CTL.seq;
+    const top=127-B,fOf=lo=>lo*127/top;let fPrev=k.f,changed=false;
+    if(k.lo==null){
+      if(k.loMin==null){k.loMin=Math.max(0,raw-B);k.loMax=Math.min(top,raw);if(k.loMin===k.loMax){k.lo=k.loMin;k.f=fOf(k.lo);}}   /* the first message: placed, nothing applied */
+      else{const lo1=Math.max(k.loMin,raw-B),hi1=Math.min(k.loMax,raw);
+        if(lo1<hi1){k.loMin=lo1;k.loMax=hi1;}                                   /* still explained by a resting control */
+        else if(lo1===hi1){k.lo=lo1;k.f=fOf(lo1);fPrev=null;changed=true;}       /* only one window fits: it is known now */
+        else{const up=raw-B>k.loMax;k.lo=up?raw-B:raw;fPrev=fOf(up?k.loMax:k.loMin);k.f=fOf(k.lo);changed=true;}}}   /* a real drag */
+    else{const lo=raw>k.lo+B?raw-B:raw<k.lo?raw:k.lo;if(lo!==k.lo){k.lo=lo;k.f=fOf(lo);changed=true;}}
+    k.res={k,changed,f:k.f,fPrev};return k.res;}
   /* Visual finish (B12): the pick-up hint. Display only: it reads the waiting state below and never changes a value.
      el = the on-screen control that is waiting, dir = "up" or "down" (which way to turn the controller); el = null takes it away. */
   function ctlHint(k,el,dir){
@@ -10096,43 +10113,31 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     const w=h.offsetWidth,vw=document.documentElement.clientWidth;
     h.style.left=Math.round(Math.max(w/2+6,Math.min(vw-w/2-6,r.left+r.width/2))+window.scrollX)+"px";h.style.top=Math.round(r.bottom+window.scrollY+5)+"px";
     el.setAttribute("data-ctl-pickup",dir);k.hint=h;k.hintFor=el;}
-  function ctlSleep(k){clearTimeout(k.timer);k.timer=0;const wasAwake=k.awake;ctlHint(k,null);k.awake=false;k.hist=[];k.picked=false;k.holding=false;k.follow=false;k.prob=0;k.acc=0;if(wasAwake&&k.began&&k.el&&k.el.isConnected)k.el.dispatchEvent(new Event("change",{bubbles:true}));k.began=false;k.el=null;}
-  /* Follow-up (B11): staying awake is direction-based. Once awake, a value is followed only if it goes further in the direction of
-     the move ("the front"). The first value that does not (a repeat or a step back) means the hand has stopped: the control holds
-     and nothing it sends moves the screen; it falls asleep 900 ms later (or 1.2 s after the front last moved). While holding, only a
-     move of 8 or more away from where it stopped is followed again (that way a deliberate turn back works). A wobble inside 8 of the
-     resting point can therefore never move anything after the hand stops, and can never wake it again. When a move suddenly slows
-     to less than half its pace (a fast sweep ending in a wobble), the slower values are on probation: they are followed only from
-     the third one in a row that keeps going the same way, so a real slow turn carries on and the start of a wobble does not. */
-  function ctlMove(dev,key,v){const now=performance.now(),k=ctlKnob(dev,key);k.woke=false;k.follow=false;
-    if(k.awake&&(now-k.lastExtT>1200||(k.holding&&now-k.holdT>900)))ctlSleep(k);
-    if(!k.awake){k.hist.push([now,v]);while(k.hist.length&&now-k.hist[0][0]>400)k.hist.shift();const far=k.hist.find(h=>Math.abs(h[1]-v)>=8);
-      if(far){const n=k.hist.length;k.lastGap=n>1?k.hist[n-1][0]-k.hist[n-2][0]:0;k.prob=0;k.awake=true;k.woke=true;k.follow=true;k.dir=Math.sign(v-far[1]);k.front=v;k.lastExtT=now;k.holding=false;k.picked=false;k.hist=[];}}
-    else{const d=(v-k.front)*k.dir;
-      if(!k.holding&&d>0){const gap=now-k.lastExtT;k.front=v;k.lastExtT=now;
-        if(k.prob){if(++k.prob>=3){k.prob=0;k.lastGap=gap;k.follow=true;}}
-        else if(k.lastGap&&gap>2*k.lastGap&&gap>20)k.prob=1;
-        else{k.lastGap=gap;k.follow=true;}}
-      else if(Math.abs(v-k.front)>=8){if(d<0)k.dir=-k.dir;k.front=v;k.lastExtT=now;k.holding=false;k.prob=0;k.lastGap=0;k.follow=true;}
-      else if(!k.holding){k.holding=true;k.holdT=now;k.prob=0;}}
-    if(k.awake){clearTimeout(k.timer);const left=k.holding?Math.min(900-(now-k.holdT),1200-(now-k.lastExtT)):1200-(now-k.lastExtT);k.timer=setTimeout(()=>ctlSleep(k),Math.max(20,left+10));}
-    k.prevV=k.prev;k.prev=v;return k;}
-  function ctlBegin(k,el){if(k.began&&k.el===el)return;if(k.began&&k.el&&k.el!==el&&k.el.isConnected)k.el.dispatchEvent(new Event("change",{bubbles:true}));k.el=el;k.began=true;try{beginHistory(ctlControlName(el));}catch(_){}}
-  function ctlAbsolute(dev,key,v,target){const k=ctlMove(dev,key,v);if(!k.awake||!k.follow)return k;const el=ctlResolve(target);if(!ctlIsContinuous(el))return k;
-    if(k.el&&k.el!==el){k.picked=false;}
+  /* Undo grouping only: a turn is one Undo step, closed 1.2 s after the control last moved something. It never decides what moves. */
+  function ctlCommit(k){clearTimeout(k.commitTimer);k.commitTimer=0;k.acc=0;if(k.began&&k.histEl&&k.histEl.isConnected)k.histEl.dispatchEvent(new Event("change",{bubbles:true}));k.began=false;k.histEl=null;}
+  function ctlCommitSoon(k){clearTimeout(k.commitTimer);k.commitTimer=setTimeout(()=>ctlCommit(k),1200);}
+  function ctlBegin(k,el){if(k.began&&k.histEl===el)return;ctlCommit(k);k.histEl=el;k.began=true;try{beginHistory(ctlControlName(el));}catch(_){}}
+  /* Pick-up, driven only by the filtered value: the on-screen control waits until the filtered value reaches or crosses it (or comes
+     within 3 on the 0-127 scale), then follows every change for as long as nothing else moves it. A rest of any length changes
+     nothing. A change on screen (mouse, touch, project load, another controller) or the eight following a new page asks for
+     pick-up again. The hint shows only while a filtered change has not yet met the screen. */
+  function ctlAbsolute(dev,key,raw,target,cc,eight){const r=ctlFilter(dev,key,raw,ctlSlack(dev,cc));if(r.changed)ctlFollow(r.k,target,r.f,r.fPrev,eight);return r;}
+  function ctlFollow(k,target,f,fPrev,eight){const el=ctlResolve(target);if(!ctlIsContinuous(el))return;const page=eight?ctlPage():null;
+    if(k.tgt!==el||k.page!==page){k.picked=false;k.tgt=el;k.page=page;ctlHint(k,null);}
     const s=ctlRead(el);
-    if(k.picked&&k.written!=null&&Math.abs(s-k.written)>1.01)k.picked=false;   /* moved on screen (mouse, load, another controller) */
-    if(!k.picked){const pv=k.prevV;if(Math.abs(v-s)<=3||(pv!=null&&(pv-s)*(v-s)<=0))k.picked=true;}
-    if(k.picked){ctlHint(k,null);ctlBegin(k,el);ctlWrite(el,v);k.written=ctlRead(el);}
-    else ctlHint(k,el,v<s?"up":"down");   /* visual finish: say which way to turn (display only) */
-    return k;}
-  function ctlRelative(dev,key,d2,target){const clicks=d2<64?d2:d2-128;if(!clicks)return;const el=ctlResolve(target);if(!ctlIsContinuous(el))return;const k=ctlKnob(dev,key);k.awake=true;k.anchorT=performance.now();clearTimeout(k.timer);k.timer=setTimeout(()=>ctlSleep(k),1200);ctlBegin(k,el);ctlNudge(el,k,clicks);}
+    if(k.picked&&k.written!=null&&Math.abs(s-k.written)>1.01)k.picked=false;   /* moved another way since */
+    if(!k.picked&&(Math.abs(f-s)<=3||(fPrev!=null&&(fPrev-s)*(f-s)<=0)))k.picked=true;
+    if(k.picked){ctlHint(k,null);ctlBegin(k,el);ctlWrite(el,f);k.written=ctlRead(el);ctlCommitSoon(k);}
+    else ctlHint(k,el,f<s?"up":"down");}
+  function ctlPageChanged(){CTL.devices.forEach(dev=>dev.knobs.forEach(k=>{ctlHint(k,null);if(k.page!=null)k.picked=false;}));}
+  function ctlRelative(dev,key,d2,target){const clicks=d2<64?d2:d2-128;if(!clicks)return;const el=ctlResolve(target);if(!ctlIsContinuous(el))return;const k=ctlKnob(dev,key);ctlBegin(k,el);ctlNudge(el,k,clicks);ctlCommitSoon(k);}
   function ctlButton(dev,key,d2){const k=ctlKnob(dev,key),now=performance.now();let fire=false;if(d2>=64&&(k.lastBtn==null||k.lastBtn<64||(d2===127&&now-k.lastTrig>120))){fire=true;k.lastTrig=now;}k.lastBtn=d2;return fire;}
   /* pads */
   function ctlPadOn(dev,index,d2,src){const pad=state.pads[index];if(!pad)return;const vel=dev.settings.full?1:d2/127,key=`${dev.key}|${src}`;dev.heldPads.add(key);
     initAudio().then(()=>{const mode=state.pads[index].mode;let source=null;source=playPad(index,state.ctx.currentTime,null,{velocity:vel,liveVelocity:vel,performance:true,onended:()=>forgetMidiPadVoice(key,source)});if(source&&mode!=="oneshot"){if(!state.midiPadVoices.has(key))state.midiPadVoices.set(key,new Set());state.midiPadVoices.get(key).add(source);}});}
   function ctlPadOff(dev,src){const key=`${dev.key}|${src}`;dev.heldPads.delete(key);releaseMidiPadVoices(key);}
-  function ctlReleaseHeld(dev){dev.heldPads.forEach(key=>releaseMidiPadVoices(key));dev.heldPads.clear();dev.held.forEach((target,note)=>{releaseMidiPadVoices(`${dev.key}|${note}`);if(target==="sample")stopSampleNote(+note);if(target==="synth")stopSynthNote(+note);});dev.held.clear();dev.knobs.forEach(k=>ctlSleep(k));}
+  function ctlReleaseNotes(dev){dev.heldPads.forEach(key=>releaseMidiPadVoices(key));dev.heldPads.clear();dev.held.forEach((target,note)=>{releaseMidiPadVoices(`${dev.key}|${note}`);if(target==="sample")stopSampleNote(+note);if(target==="synth")stopSynthNote(+note);});dev.held.clear();}
+  function ctlReleaseHeld(dev){ctlReleaseNotes(dev);dev.knobs.forEach(k=>{ctlCommit(k);ctlHint(k,null);});dev.knobs.clear();}
   /* actions the profiles' buttons and Learn can press */
   function ctlAction(a){const tr=ensureGlobalTransportState();
     if(a==="playToggle"){tr.running?stopGlobalTransport():startGlobalTransport().catch(err=>console.error(err));}
@@ -10148,12 +10153,13 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   function ctlMessage(dev,data){
     if(!CTL.enabled||!dev.settings.on||!data||!data.length)return;
     const st=data[0];if(st>=0xf0)return;   /* active sensing, clock, start/stop/continue, sysex: ignored in this build */
-    const type=st&0xf0,ch=st&15,d1=data[1]|0,d2=data[2]|0,p=dev.profile;
+    const type=st&0xf0,ch=st&15,d1=data[1]|0,d2=data[2]|0,p=dev.profile;CTL.seq++;
     if(p&&p.touchNotes&&(type===0x90||type===0x80)&&d1<p.touchNotes)return;   /* Push finger-touch notes 0-12: never play, never light */
     if(dev.settings.channel&&ch!==dev.settings.channel-1)return;
     ctlActivity(dev);
     const isNote=type===0x90||type===0x80,on=type===0x90&&d2>0,src=isNote?`n${ch}:${d1}`:type===0xb0?`c${ch}:${d1}`:null;
-    if(CTL.learn.on&&CTL.learn.target&&src&&ctlLearnFrom(dev,src,isNote,on,d1,d2))return;
+    let prevRaw;if(type===0xb0){prevRaw=dev.lastRaw.get(src);dev.lastRaw.set(src,d2);}
+    if(CTL.learn.on&&CTL.learn.target&&src&&ctlLearnFrom(dev,src,isNote,on,d1,d2,prevRaw))return;
     if(src&&dev.settings.learned[src]){ctlRunLearned(dev,src,isNote,on,d1,d2);return;}
     if(p&&ctlProfileMessage(dev,type,ch,d1,d2,src,on))return;
     handleMidi({data},dev);
@@ -10173,8 +10179,8 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     if(p.id==="mpk49"){
       if(type===0x90||type===0x80){if(ch===p.keysChannel-1)return false;const hit=p.pads.find(x=>x.channel-1===ch&&x.note===d1);if(!hit)return false;on?ctlPadOn(dev,hit.pad-1,d2,src):ctlPadOff(dev,src);return true;}
       if(type===0xd0||type===0xa0)return ch!==p.keysChannel-1;   /* pad pressure ignored */
-      if(type===0xb0){const i=p.eight.indexOf(d1);if(i>=0){ctlAbsolute(dev,src,d2,ctlEightSet()[i]);return true;}
-        if(d1 in p.faders){if(p.faders[d1])ctlAbsolute(dev,src,d2,{t:"mix",ch:p.faders[d1],part:"level"});return true;}
+      if(type===0xb0){const i=p.eight.indexOf(d1);if(i>=0){ctlAbsolute(dev,src,d2,ctlEightSet()[i],d1,true);return true;}
+        if(d1 in p.faders){if(p.faders[d1])ctlAbsolute(dev,src,d2,{t:"mix",ch:p.faders[d1],part:"level"},d1,false);return true;}
         if(d1 in p.mutes){if(p.mutes[d1]&&ctlButton(dev,src,d2))ctlResolve({t:"mix",ch:p.mutes[d1],part:"mute"})?.click();return true;}
         if(d1 in p.transport){if(p.transport[d1]&&ctlButton(dev,src,d2))ctlAction(p.transport[d1]);return true;}
         return false;}
@@ -10186,33 +10192,42 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     if(t.t==="pad"){const fire=ctlButton(dev,src,d2);if(d2<64)ctlPadOff(dev,src);else if(fire)ctlPadOn(dev,t.i,127,src);return;}
     const el=ctlResolve(t);
     if(!ctlIsContinuous(el)){if(ctlButton(dev,src,d2))ctlPress(t);return;}
-    if(dev.profile&&dev.profile.relative.has(d1))ctlRelative(dev,src,d2,t);else ctlAbsolute(dev,src,d2,t);}
-  function ctlPress(t){const el=ctlResolve(t);if(!el)return;if(t.t==="id"&&["playBtn","stopBtn","seqRecordBtn","metronomeBtn"].includes(t.id)){if(t.id==="playBtn")ctlAction("play");else if(t.id==="stopBtn")ctlAction("stop");else el.click();ctlLightsSoon();return;}if(el.tagName==="BUTTON")el.click();}
+    if(dev.profile&&dev.profile.relative.has(d1))ctlRelative(dev,src,d2,t);else ctlAbsolute(dev,src,d2,t,d1,false);}
+  function ctlPress(t){const el=ctlResolve(t);if(!el)return;if(t.t==="act"){ctlAction(t.a);return;}if(t.t==="id"&&["playBtn","stopBtn","seqRecordBtn","metronomeBtn"].includes(t.id)){if(t.id==="playBtn")ctlAction("play");else if(t.id==="stopBtn")ctlAction("stop");else el.click();ctlLightsSoon();return;}if(el.tagName==="BUTTON")el.click();}
   /* S5 Learn */
   function ctlLearnTargetFrom(node){if(!(node instanceof Element)||node.closest("#performanceSetupMenu"))return null;
     const pad=node.closest("#padGrid .pad[data-pad]");if(pad)return{t:"pad",i:+pad.dataset.pad};
     const strip=node.closest(".mixer-strip[data-mixer-channel]");
     if(strip&&node.closest(".mixer-mini.mute"))return{t:"mix",ch:strip.dataset.mixerChannel,part:"mute"};
     if(strip&&node.closest(".mix-level"))return{t:"mix",ch:strip.dataset.mixerChannel,part:"level"};
-    const btn=node.closest("#playBtn,#stopBtn,#seqRecordBtn,#metronomeBtn");if(btn)return{t:"id",id:btn.id};
+    const btn=node.closest("#playBtn,#stopBtn,#seqRecordBtn,#metronomeBtn,#proRecBtn");if(btn)return{t:"id",id:btn.id};
+    const tp=node.closest(".pro-tp-play,.pro-tp-stop");if(tp)return{t:"act",a:tp.classList.contains("pro-tp-play")?"play":"stop"};   /* the top bar's Play and Stop */
     const knob=node.closest(".pro-knob,.fx-knob[data-rotary-for],.mixer-rotary[data-input-id]");
     if(knob){const id=knob.dataset.rotaryFor||knob.dataset.inputId||(knob.nextElementSibling&&knob.nextElementSibling.id);const input=id&&$(id);return input&&ctlIsContinuous(input)?{t:"id",id}:null;}
     const input=node.closest("input[type=range],select");if(input&&input.id&&!input.disabled)return{t:"id",id:input.id};
     return null;}
-  function ctlLearnFrom(dev,src,isNote,on,d1,d2){const t=CTL.learn.target,el=ctlResolve(t);if(!el)return false;const continuous=ctlIsContinuous(el);
+  /* Fix round 2 (S3): a knob or fader counts for Learn only once its filtered value has travelled 10 since Learn was armed on this
+     target. Onto a pad, mute or transport button only something that behaves like a button counts: 64 or more after a value under 32
+     (or a first-ever 127). Relative encoders count on any click, onto knobs and faders only. */
+  function ctlLearnFrom(dev,src,isNote,on,d1,d2,prevRaw){const t=CTL.learn.target,el=ctlResolve(t);if(!el)return false;const continuous=ctlIsContinuous(el);
     if(isNote){if(!on||continuous)return false;}
-    else if(!(dev.profile&&dev.profile.relative.has(d1))){const k=ctlMove(dev,src,d2);if(!k.woke&&!(!continuous&&d2===127))return false;}   /* buttons (127) are exempt from the deliberate-move rule */
+    else if(dev.profile&&dev.profile.relative.has(d1)){if(!continuous)return false;}
+    else if(continuous){const r=ctlFilter(dev,src,d2,ctlSlack(dev,d1)),k=r.k;if(k.learnArm!==CTL.learn.arm){k.learnArm=CTL.learn.arm;k.learnBase=r.changed?r.fPrev:r.f;}if(k.learnBase==null)k.learnBase=r.f;if(r.f==null||Math.abs(r.f-k.learnBase)<10)return false;}
+    else if(!(d2>=64&&(prevRaw==null?d2===127:prevRaw<32)))return false;
     dev.settings.learned[src]=t;ctlSave(dev);
     document.querySelectorAll(".ctl-learn-target").forEach(x=>x.classList.remove("ctl-learn-target"));
     CTL.learn.target=null;toast(`Learned: ${ctlControlName(el)}`);ctlRenderDevices();return true;}
-  function ctlSetLearn(on){CTL.learn.on=!!on;CTL.learn.target=null;document.querySelectorAll(".ctl-learn-target").forEach(x=>x.classList.remove("ctl-learn-target"));const b=$("midiLearnBtn");if(b){b.setAttribute("aria-pressed",String(CTL.learn.on));b.classList.toggle("active",CTL.learn.on);b.textContent=CTL.learn.on?"Learn on":"Learn";}document.body.classList.toggle("midi-learn-on",CTL.learn.on);toast(CTL.learn.on?"Learn is on: touch a control on screen, then move or press a control on your controller":"Learn is off");}
-  function ctlLearnPointer(ev){if(!CTL.learn.on||!CTL.enabled)return;const t=ctlLearnTargetFrom(ev.target);if(!t)return;ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();CTL.learn.target=t;CTL.learn.block=performance.now();document.querySelectorAll(".ctl-learn-target").forEach(x=>x.classList.remove("ctl-learn-target"));const el=ctlResolve(t);const host=el&&(el.classList.contains("pro-knobbed")&&el.previousElementSibling||el);host?.classList.add("ctl-learn-target");toast(`Now move or press a control on your controller for ${ctlControlName(el)}`);}
+  function ctlSetLearn(on){CTL.learn.on=!!on;CTL.learn.target=null;document.querySelectorAll(".ctl-learn-target").forEach(x=>x.classList.remove("ctl-learn-target"));const b=$("midiLearnBtn");if(b){b.setAttribute("aria-pressed",String(CTL.learn.on));b.classList.toggle("active",CTL.learn.on);b.textContent=CTL.learn.on?"Learn on":"Learn";}document.body.classList.toggle("midi-learn-on",CTL.learn.on);if(CTL.learn.on)document.documentElement.setAttribute("data-midi-learn","on");else document.documentElement.removeAttribute("data-midi-learn");toast(CTL.learn.on?"Learn is on: touch a control on screen, then move or press a control on your controller":"Learn is off");}
+  function ctlLearnPick(node,ev){if(!CTL.learn.on||!CTL.enabled)return false;const t=ctlLearnTargetFrom(node);if(!t)return false;ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();CTL.learn.target=t;CTL.learn.arm++;CTL.learn.block=performance.now();document.querySelectorAll(".ctl-learn-target").forEach(x=>x.classList.remove("ctl-learn-target"));const el=ctlResolve(t);const host=el&&(el.classList.contains("pro-knobbed")&&el.previousElementSibling||el);host?.classList.add("ctl-learn-target");toast(`Now move or press a control on your controller for ${ctlControlName(el)}`);return true;}
+  function ctlLearnPointer(ev){ctlLearnPick(ev.target,ev);}
+  /* keyboard: with Learn on, Enter or Space on a focused control picks it instead of operating it; Escape ends Learn */
+  function ctlLearnKey(ev){if(!CTL.learn.on)return;if(ev.key==="Escape"){ctlSetLearn(false);return;}if(ev.key==="Enter"||ev.key===" "||ev.key==="Spacebar")ctlLearnPick(ev.target,ev);}
   function ctlLearnClick(ev){if(CTL.learn.block&&performance.now()-CTL.learn.block<1500&&ctlLearnTargetFrom(ev.target)){ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();CTL.learn.block=null;}}
   /* S1 MIDI manager */
   function ctlScan(){const access=CTL.access;if(!access)return;const groups=new Map();
     for(const input of access.inputs.values()){if(input.state==="disconnected")continue;const name=input.name||"MIDI input",profile=CTL_PROFILES.find(p=>p.match(name))||null,key=profile?profile.name:name;let g=groups.get(key);if(!g){g={key,profile,main:null,folded:[]};groups.set(key,g);}if(profile&&profile.fold(name))g.folded.push(input);else if(!g.main)g.main=input;else g.folded.push(input);}
     for(const [key,dev] of CTL.devices)if(!groups.has(key)){ctlReleaseHeld(dev);if(dev.input)dev.input.onmidimessage=null;CTL.devices.delete(key);}
-    for(const [key,g] of groups){let dev=CTL.devices.get(key);if(!dev){dev={key,profile:g.profile,input:null,folded:[],output:null,settings:ctlSettings(key),knobs:new Map(),held:new Map(),heldPads:new Set(),sent:new Map(),actTimer:0};CTL.devices.set(key,dev);}
+    for(const [key,g] of groups){let dev=CTL.devices.get(key);if(!dev){dev={key,profile:g.profile,input:null,folded:[],output:null,settings:ctlSettings(key),knobs:new Map(),lastRaw:new Map(),held:new Map(),heldPads:new Set(),sent:new Map(),actTimer:0};CTL.devices.set(key,dev);}
       if(dev.input&&dev.input!==g.main){dev.input.onmidimessage=null;dev.sent.clear();}
       dev.input=g.main;dev.folded=g.folded;g.folded.forEach(i=>{if(i.onmidimessage)i.onmidimessage=null;});
       dev.output=null;if(g.profile&&g.profile.lights)for(const o of access.outputs.values())if(o.state!=="disconnected"&&g.profile.out(o.name||"")){dev.output=o;break;}
@@ -10233,8 +10248,8 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
       const folded=dev.folded.length?`<small class="midi-device-folded">Other ports, not needed: ${dev.folded.map(i=>escapeHtml(portName(i.name||""))).join(", ")}</small>`:"";
       row.innerHTML=`<div class="midi-device-head"><span class="midi-activity" aria-hidden="true"></span><b class="midi-device-name">${escapeHtml(dev.profile?dev.profile.name:dev.key)}</b><small class="midi-device-profile">${dev.profile?"Ready to play, no setting up":"Plays the MIDI target in Project &amp; tools"}${learnedCount?` · ${learnedCount} learned`:""}</small></div>${folded}<div class="midi-device-controls"><button type="button" class="button ghost midi-device-on" aria-pressed="${dev.settings.on}">${dev.settings.on?"On":"Off"}</button><label>Channel<select class="midi-device-channel" aria-label="${escapeHtml(dev.key)} channel"><option value="0">All</option>${Array.from({length:16},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join("")}</select></label><label class="toggle-row midi-device-full-row" title="Every pad hit plays at full strength"><input type="checkbox" class="midi-device-full" ${dev.settings.full?"checked":""}> Full level</label><button type="button" class="button ghost midi-device-forget" title="Forget everything this controller has learned" ${learnedCount?"":"disabled"}>Forget</button></div>`;
       row.querySelector(".midi-device-channel").value=String(dev.settings.channel);
-      row.querySelector(".midi-device-on").addEventListener("click",()=>{dev.settings.on=!dev.settings.on;ctlSave(dev);if(!dev.settings.on){ctlReleaseHeld(dev);ctlLightsOff(dev);}else dev.sent.clear();ctlListen(dev);ctlRenderDevices();ctlMidiButton();ctlLightsAll();ctlMarkers();ctlPoll();});
-      row.querySelector(".midi-device-channel").addEventListener("change",e=>{dev.settings.channel=+e.target.value||0;ctlSave(dev);});
+      row.querySelector(".midi-device-on").addEventListener("click",()=>{dev.settings.on=!dev.settings.on;ctlSave(dev);if(!dev.settings.on){ctlReleaseHeld(dev);ctlLightsOff(dev);}else dev.sent.clear();ctlListen(dev);ctlRenderDevices();ctlMidiButton();ctlLightsAll();ctlMarkers();ctlPoll();document.querySelector(`#midiDeviceList .midi-device[data-device="${CSS.escape(dev.key)}"] .midi-device-on`)?.focus();});
+      row.querySelector(".midi-device-channel").addEventListener("change",e=>{ctlReleaseNotes(dev);dev.settings.channel=+e.target.value||0;ctlSave(dev);});
       row.querySelector(".midi-device-full").addEventListener("change",e=>{dev.settings.full=e.target.checked;ctlSave(dev);});
       row.querySelector(".midi-device-forget").addEventListener("click",()=>{dev.settings.learned={};ctlSave(dev);ctlRenderDevices();toast(`Learned controls cleared for ${dev.profile?dev.profile.name:dev.key}`);});
       list.appendChild(row);}}
@@ -10245,7 +10260,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     catch(e){console.error(e);toast("MIDI permission was not granted");}}
   function disableMidi(){if(!CTL.enabled)return;CTL.devices.forEach(dev=>{ctlReleaseHeld(dev);ctlLightsOff(dev);if(dev.input)dev.input.onmidimessage=null;});CTL.enabled=false;if(CTL.learn.on)ctlSetLearn(false);if(CTL.access)CTL.access.onstatechange=null;CTL.devices.clear();CTL.access=null;state.midi.input=null;ctlRenderDevices();ctlMidiButton();ctlMarkers();ctlPoll();toast("MIDI off");}
   /* S4 markers 1-8 on the eight controls of the page shown, only while a controller with a ready-made layout is on */
-  function ctlMarkers(){const show=CTL.enabled&&[...CTL.devices.values()].some(d=>d.input&&d.settings.on&&d.profile);const set=show?ctlEightSet():[];const els=set.map(ctlResolve);const sig=show?ctlPage()+"|"+els.map(e=>e&&e.isConnected?1:0).join(""):"";const have=document.querySelectorAll(".ctl-eight-mark");if(sig===CTL.markSig&&have.length===(show?els.filter(Boolean).length:0)&&[...have].every(m=>m.isConnected))return;CTL.markSig=sig;have.forEach(m=>{m.parentElement?.classList.remove("ctl-eight-host");m.remove();});if(!show)return;
+  function ctlMarkers(){const pg=CTL.enabled?ctlPage():null;if(pg!==CTL.pageKey){CTL.pageKey=pg;ctlPageChanged();}const show=CTL.enabled&&[...CTL.devices.values()].some(d=>d.input&&d.settings.on&&d.profile);const set=show?ctlEightSet():[];const els=set.map(ctlResolve);const sig=show?ctlPage()+"|"+els.map(e=>e&&e.isConnected?1:0).join(""):"";const have=document.querySelectorAll(".ctl-eight-mark");if(sig===CTL.markSig&&have.length===(show?els.filter(Boolean).length:0)&&[...have].every(m=>m.isConnected))return;CTL.markSig=sig;have.forEach(m=>{m.parentElement?.classList.remove("ctl-eight-host");m.remove();});if(!show)return;
     els.forEach((el,i)=>{if(!el)return;const t=set[i];const head=t.t==="mix"?el.closest(".mixer-strip")?.querySelector(".mixer-channel-head"):null;const host=t.t==="mix"?(head&&head.querySelector(":scope>div")||head):(el.closest("label")||el.parentElement);   /* visual finish: on a mixer strip the number sits on the name's own line */if(!host)return;const m=document.createElement("span");m.className="ctl-eight-mark";m.setAttribute("aria-hidden","true");m.textContent=String(i+1);host.classList.add("ctl-eight-host");host.appendChild(m);});}
   /* Push 2 lights: note-on, channel 1, velocity = index of the Push's published default palette (Ableton push-interface doc, "Default
      Color Palettes"): 0 off, 122 white, 123 light grey, 124 dark grey, 125 blue, 126 green, 127 red. The doc publishes no other
@@ -10266,7 +10281,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   function ctlPadFlashed(index){if(!CTL.enabled)return;let any=false;CTL.devices.forEach(d=>{if(d.profile&&d.profile.lights&&d.output)any=true;});if(!any)return;CTL.flash.set(index,performance.now()+115);ctlLightsSoon();setTimeout(ctlLightsSoon,125);}
   function ctlPoll(){const need=CTL.enabled&&[...CTL.devices.values()].some(d=>d.input&&d.settings.on&&d.profile);if(need&&!CTL.poll){let n=0;CTL.poll=setInterval(()=>{if(++n%4===0)ctlMarkers();ctlLightsSoon();},150);}else if(!need&&CTL.poll){clearInterval(CTL.poll);CTL.poll=0;}}
   function initControllers(){$("midiOffBtn")?.addEventListener("click",disableMidi);$("midiPanicBtn")?.addEventListener("click",ctlPanic);$("midiLearnBtn")?.addEventListener("click",()=>ctlSetLearn(!CTL.learn.on));
-    window.addEventListener("pointerdown",ctlLearnPointer,{capture:true});window.addEventListener("click",ctlLearnClick,{capture:true});
+    window.addEventListener("pointerdown",ctlLearnPointer,{capture:true});window.addEventListener("keydown",ctlLearnKey,{capture:true});window.addEventListener("click",ctlLearnClick,{capture:true});
     document.addEventListener("click",ev=>{if(CTL.enabled&&ev.target instanceof Element&&ev.target.closest("nav.tabs .tab,#workspaceSwitch,#workspaceFullBtn"))setTimeout(ctlMarkers,0);});
     document.addEventListener("visibilitychange",()=>{if(!CTL.enabled)return;if(document.hidden)CTL.devices.forEach(ctlLightsOff);else{CTL.devices.forEach(d=>d.sent.clear());ctlLightsAll(true);}});
     window.addEventListener("pagehide",()=>{CTL.gone=true;if(CTL.enabled)CTL.devices.forEach(ctlLightsOff);});
