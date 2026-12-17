@@ -3785,7 +3785,13 @@ def t_c21(br, srv):
         hint = lambda: a.js("""()=>{const h=[...document.querySelectorAll('.ctl-pickup')];if(!h.length)return null;const e=document.getElementById('daybreakFeedback'),k=e.previousElementSibling.getBoundingClientRect(),r=h[0].getBoundingClientRect(),c=getComputedStyle(h[0]);
           return {n:h.length,dir:h[0].dataset.dir,text:h[0].textContent,attr:e.getAttribute('data-ctl-pickup'),under:r.top>=k.bottom-1&&r.top<k.bottom+30&&r.left<k.right&&r.right>k.left,shown:r.width>0&&c.visibility!=='hidden'&&+c.opacity>0,role:h[0].getAttribute('role'),font:parseFloat(c.fontSize),inFlow:c.position!=='absolute'&&c.position!=='fixed'}}""")
         layout = lambda: a.js("JSON.stringify([...document.querySelectorAll('#tab-daybreak label, #tab-daybreak .pro-knob, #tab-daybreak button')].map(e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(Math.round)}).concat([[document.documentElement.scrollWidth,document.documentElement.scrollHeight]]))")
-        f0 = ctl_val(a, "daybreakFeedback"); lay0 = layout()
+        # on a busy machine the page is still settling by 1 px here (seen with no controller message at all), so wait for two equal readings
+        lay0 = layout()
+        for _ in range(20):
+            a.page.wait_for_timeout(250); again = layout()
+            if again == lay0: break
+            lay0 = again
+        f0 = ctl_val(a, "daybreakFeedback")
         check(hint() is None, "a hint before any knob was touched")
         # knob 2 (Feedback) wakes well below the on-screen value: waiting, turn up
         ctl_sweep(a, MPK, 23, 0, 14)
