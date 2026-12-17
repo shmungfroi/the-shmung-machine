@@ -3777,7 +3777,8 @@ def t_c20(br, srv):
 @test("c21.pick_up_hint")
 def t_c21(br, srv):
     """Visual finish (B12): while a woken knob waits to pick up, a small tag under the on-screen control says which way to turn.
-    It goes the moment the control is picked up, or when the knob falls asleep, and showing it moves nothing on the page."""
+    It goes the moment the control is picked up, when the page changes and when the controller goes off, and showing it moves nothing on
+    the page. (Fix round 2: there is no "asleep" any more; a hint stays until one of those.)"""
     a = ctl_app(br, srv.url)
     try:
         ctl_page(a, "daybreak")
@@ -3799,17 +3800,17 @@ def t_c21(br, srv):
         f1 = ctl_val(a, "daybreakFeedback")
         check(f1 > f0, f"the knob did not pick up ({f0} -> {f1})")
         check(hint() is None and a.js("document.getElementById('daybreakFeedback').getAttribute('data-ctl-pickup')") is None, "the hint stayed after pick-up")
-        a.page.wait_for_timeout(1400)   # asleep
-        # the control is moved on screen to below the knob: waking now means turn down
+        # the control is moved on screen to below the knob: moving it now means turn down
         ctl_set(a, "daybreakFeedback", 20)
         ctl_sweep(a, MPK, 23, 70, 84)
         h = hint()
         check(h and h["n"] == 1 and h["dir"] == "down" and h["attr"] == "down" and h["text"] == "Turn down to pick up", f"wrong hint above the on-screen value: {h}")
         check(ctl_val(a, "daybreakFeedback") == 20, "the control moved while waiting (above)")
-        # the hand stops: the knob falls asleep and the hint goes with it
+        # the hand stops: the hint stays (a rest changes nothing); a page change takes it away
         a.page.wait_for_timeout(1400)
-        check(hint() is None, "the hint stayed after the knob fell asleep")
+        check(hint() is not None, "the hint went during a rest")
         check(ctl_val(a, "daybreakFeedback") == 20 and layout() == lay0, "value or layout changed by the end")
+        a.tab("synth"); a.page.wait_for_timeout(50); check(hint() is None, "the hint stayed after a page change")
         # a narrow control (a mixer strip): the short form, with the whole sentence still there for screen readers
         ctl_page(a, "mixer"); l0 = ctl_mix(a, "synth")
         ctl_sweep(a, MPK, 15, 0, 14)
@@ -3819,7 +3820,7 @@ def t_c21(br, srv):
         a.js("document.getElementById('midiOffBtn').click()"); a.page.wait_for_timeout(100)
         check(a.js("document.querySelectorAll('.ctl-pickup,[data-ctl-pickup]').length") == 0, "a hint was left behind after Turn MIDI off")
         check(not a.errors, f"console errors: {a.errors}")
-        return f"waiting below: 'Turn up to pick up' under Feedback, nothing moved; gone at pick-up ({f0} -> {f1}); waiting above: 'Turn down to pick up', gone when the knob fell asleep; mixer fader: fits its strip ({'short form' if m['short'] else 'full sentence'}); none left after Turn MIDI off"
+        return f"waiting below: 'Turn up to pick up' under Feedback, nothing moved; gone at pick-up ({f0} -> {f1}); waiting above: 'Turn down to pick up', kept through a rest, gone at a page change; mixer fader: fits its strip ({'short form' if m['short'] else 'full sentence'}); none left after Turn MIDI off"
     finally: a.close()
 
 
