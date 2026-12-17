@@ -4813,6 +4813,77 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
    the title block keeps its own width there, as it had with the shorter label. Wider than phones only. */
 @media (min-width:761px){body.daybreak-focus-mode .topbar>div:first-child{flex-shrink:0}}
 </style>
+<style id="controllers-finish">
+/* ===================== EXP 0.3.43 Controllers: visual finish (all Looks) =====================
+   The MIDI manager, the 1-8 index numbers on the eight, and the pick-up hint. Every colour is one the Look already has
+   (ink, muted, line, its own green and red), nothing is under 12 px, and everything you press is 44 px tall. */
+:root:root #midiManager{--ctl-quiet:color-mix(in srgb,var(--muted) 72%,var(--ink));display:grid;gap:0;max-height:min(66vh,580px);overflow:auto;margin:6px -4px -4px;padding:4px;scrollbar-width:thin}
+:root:root #midiManager[hidden]{display:none!important}
+:root:root #midiManager .button{width:auto;min-height:44px!important;height:44px;margin:0;padding:0 12px!important;font-size:13px!important;line-height:1.15;letter-spacing:0;text-transform:none}
+:root:root #midiManager :focus-visible{outline:2px solid var(--ink)!important;outline-offset:2px}
+/* Learn and Panic: always the first row, so Panic is in the same place however many controllers are listed */
+:root:root #midiManager .midi-manager-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+:root:root #midiManager .midi-manager-actions .button{width:100%;display:inline-flex;align-items:center;justify-content:center;gap:9px}
+:root:root #midiPanicBtn{border-color:color-mix(in srgb,var(--c-red) 50%,var(--line-strong))!important}
+:root:root #midiPanicBtn::before{content:"";flex:none;width:9px;height:9px;border-radius:2px;background:var(--c-red)}
+:root:root #midiPanicBtn:hover{border-color:var(--c-red)!important}
+:root:root #midiLearnBtn::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;border:1px solid var(--ctl-quiet);background:transparent}
+:root:root #midiLearnBtn[aria-pressed="true"]{border-color:var(--ink)!important}
+:root:root #midiLearnBtn[aria-pressed="true"]::before{border-color:var(--ink);background:var(--ink);animation:ctlLearnPulse 1.4s ease-in-out infinite}
+:root:root #midiManager .midi-manager-note{margin:12px 0 10px!important;padding:0;font-size:12.5px!important;line-height:1.4;text-align:left;letter-spacing:0;text-transform:none;color:var(--ctl-quiet)}
+/* the list: one controller under another, ruled off with a hairline rather than boxed */
+:root:root #midiManager .midi-device-list{display:block}
+:root:root #midiManager .midi-device{display:grid;grid-template-columns:20px minmax(0,1fr) auto auto;column-gap:0;row-gap:0;align-items:center;padding:11px 0 6px;border:0;border-top:1px solid var(--line);border-radius:0;background:none}
+:root:root #midiManager .midi-device-head,:root:root #midiManager .midi-device-controls{display:contents}
+/* the activity light: a small recessed lens, dark when idle, the Look's green for as long as the controller is talking */
+:root:root #midiManager .midi-activity{grid-column:1;grid-row:1;align-self:end;justify-self:start;width:9px;height:9px;margin:0 0 4px 1px;border-radius:50%;border:1px solid var(--line-strong);background:var(--s-well);box-shadow:none;transition:background-color .28s ease-out,border-color .28s ease-out,box-shadow .28s ease-out}
+:root:root #midiManager .midi-activity.is-on{background:var(--c-green);border-color:var(--c-green);box-shadow:0 0 0 2px color-mix(in srgb,var(--c-green) 26%,transparent);transition:none}
+:root:root #midiManager .midi-device-name{grid-column:2;grid-row:1;align-self:end;min-width:0;padding-top:0;font-size:14px;font-weight:600;line-height:1.25;letter-spacing:0;color:var(--ink)!important;overflow-wrap:anywhere}
+:root:root #midiManager .midi-device-profile{grid-column:2;grid-row:2;align-self:start;padding-bottom:2px;font-size:12px;line-height:1.35;letter-spacing:0;text-transform:none;color:var(--ctl-quiet)}
+:root:root #midiManager .midi-device-folded{grid-column:2/5;grid-row:3;padding:0 0 4px;font-size:12px;line-height:1.35;letter-spacing:0;text-transform:none;color:var(--ctl-quiet);overflow-wrap:anywhere}
+/* On / Off: a switch, with the word beside it */
+:root:root #midiManager .midi-device-on{grid-column:3/5;grid-row:1/3;justify-self:end;align-self:center;margin:-5px 0!important;position:relative;display:inline-flex;align-items:center;justify-content:flex-end;width:auto;min-width:78px;height:44px;padding:0 44px 0 6px!important;border:0!important;border-radius:6px!important;background:none!important;background-image:none!important;box-shadow:none!important;color:var(--ink)!important;font-size:12.5px!important;font-weight:600!important;transform:none!important;cursor:pointer}
+:root:root #midiManager .midi-device-on::before{content:"";position:absolute;right:0;top:50%;width:36px;height:20px;margin-top:-10px;box-sizing:border-box;border-radius:999px;border:1px solid var(--ctl-quiet);background:var(--s-well);transition:background-color .15s ease,border-color .15s ease}
+:root:root #midiManager .midi-device-on::after{content:"";position:absolute;right:19px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--ctl-quiet);transition:right .15s ease,background-color .15s ease}
+:root:root #midiManager .midi-device-on[aria-pressed="true"]::before{background:var(--ink);border-color:var(--ink)}
+:root:root #midiManager .midi-device-on[aria-pressed="true"]::after{right:5px;background:var(--s-bg)}
+:root:root #midiManager .midi-device-on[aria-pressed="false"]{color:var(--ctl-quiet)!important}
+:root:root #midiManager .midi-device:has(.midi-device-on[aria-pressed="false"]) .midi-device-name{color:var(--ctl-quiet)!important}
+/* Channel, Full level, Forget: one row under the name */
+:root:root #midiManager .midi-device-controls>label{margin:0;min-width:0;min-height:44px;font-size:12.5px!important;font-weight:500;line-height:1.2;letter-spacing:0;text-transform:none;color:var(--ink);cursor:pointer}
+:root:root #midiManager .midi-device-controls>label:not(.toggle-row){grid-column:2;grid-row:4;justify-self:start;display:flex;flex-direction:row;align-items:center;gap:9px;color:var(--ctl-quiet)}
+:root:root #midiManager .midi-device-channel{width:76px;min-width:0;height:44px;min-height:44px;margin:0;padding:0 26px 0 12px;font-size:13px!important;letter-spacing:0;text-transform:none}
+:root:root #midiManager .midi-device-full-row{grid-column:3;grid-row:4;display:inline-flex;align-items:center;gap:8px;width:auto;padding:0 14px 0 4px!important;border:0!important;border-radius:6px;background:none!important;box-shadow:none!important;white-space:nowrap}
+:root:root #midiManager .midi-device-full{flex:none;width:18px;height:18px;min-height:0;margin:0;padding:0;accent-color:var(--ink)}
+:root:root #midiManager .midi-device-forget{grid-column:4;grid-row:4;justify-self:end;min-width:72px}
+:root:root #midiManager .midi-device-forget:disabled{opacity:1!important;color:var(--ctl-quiet)!important;border:1px solid var(--line)!important;background:transparent!important;background-image:none!important;box-shadow:none!important;cursor:default}
+:root:root #midiOffBtn{width:100%;margin-top:0;border-color:var(--line)!important;background:none!important;background-image:none!important;box-shadow:none!important;color:var(--ctl-quiet)!important}
+:root:root #midiManager .midi-device-list:not(:empty){border-bottom:1px solid var(--line);margin-bottom:10px}
+:root:root #midiOffBtn:hover{color:var(--ink)!important;border-color:var(--line-strong)!important}
+@keyframes ctlLearnPulse{0%,100%{opacity:1}50%{opacity:.35}}
+/* ---- the 1-8 index numbers: plain numerals in the Look's own type, like the numbers printed beside a row of encoders.
+   Each sits on its control's label line at the right; beside a small knob it sits at the knob's shoulder instead. */
+:root:root .ctl-eight-mark{position:absolute;top:auto;right:auto;bottom:auto;left:auto;z-index:1;width:auto;min-width:9px;margin:0;padding:0;font-family:inherit;font-size:12px!important;font-weight:600!important;font-style:normal;line-height:14px!important;letter-spacing:0!important;text-transform:none;text-align:center;text-shadow:none;color:color-mix(in srgb,var(--muted) 80%,var(--ink))!important;opacity:1;font-variant-numeric:tabular-nums lining-nums;pointer-events:none;user-select:none;-webkit-user-select:none}
+:root:root .core-control>.ctl-eight-mark{top:15px;right:3px}
+:root:root .daybreak-character-control>.ctl-eight-mark{top:0;right:0}
+:root:root .input-filter-control>.ctl-eight-mark{top:15px;right:48px}
+:root:root .daybreak-return-control>.ctl-eight-mark{top:26px;left:calc(100% + 9px)}
+:root:root .knob-cell>.ctl-eight-mark{bottom:62px;left:9px}
+:root:root .mixer-channel-head>.ctl-eight-mark,:root:root .mixer-channel-head>div>.ctl-eight-mark{top:0;right:0}
+/* ---- the pick-up hint: a small tag under a control whose knob or fader has woken and is waiting to pick up.
+   It floats over the page (nothing moves) and goes the moment the control is picked up or the knob falls asleep. */
+:root:root .ctl-pickup{position:absolute;z-index:40;display:inline-flex;align-items:center;gap:7px;box-sizing:border-box;height:24px;margin:0;padding:0 11px 0 9px;border:1px solid var(--line-strong);border-radius:999px;background:var(--s-bg);color:var(--ink);font-family:inherit;font-size:12px;font-weight:500;line-height:1;letter-spacing:0;text-transform:none;white-space:nowrap;pointer-events:none;user-select:none;-webkit-user-select:none;transform:translateX(-50%);animation:ctlPickupIn .16s ease-out}
+:root:root .ctl-pickup::before{content:"";flex:none;width:6px;height:6px;border-left:1.5px solid currentColor;border-top:1.5px solid currentColor;transform:translateY(2px) rotate(45deg);animation:ctlPickupUp 1.1s ease-in-out infinite}
+:root:root .ctl-pickup[data-dir="down"]::before{transform:translateY(-2px) rotate(225deg);animation-name:ctlPickupDown}
+.ctl-pickup.is-short .ctl-pickup-rest{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@keyframes ctlPickupIn{from{opacity:0}to{opacity:1}}
+@keyframes ctlPickupUp{0%,100%{transform:translateY(3px) rotate(45deg)}50%{transform:translateY(0) rotate(45deg)}}
+@keyframes ctlPickupDown{0%,100%{transform:translateY(-3px) rotate(225deg)}50%{transform:translateY(0) rotate(225deg)}}
+@media (prefers-reduced-motion:reduce){
+  :root:root .ctl-pickup,:root:root .ctl-pickup::before,:root:root #midiLearnBtn[aria-pressed="true"]::before{animation:none}
+  :root:root #midiManager .midi-activity,:root:root #midiManager .midi-device-on::before,:root:root #midiManager .midi-device-on::after{transition:none}
+}
+</style>
 </head>
 <body class="daybreak-focus-mode">
   <div class="ambient ambient-a"></div>
@@ -4840,12 +4911,12 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
            .midi-device-full, .midi-device-forget, .midi-manager-actions, #midiLearnBtn, #midiPanicBtn, #midiOffBtn; markers .ctl-eight-mark;
            Learn's chosen control .ctl-learn-target; body.midi-learn-on -->
       <div id="midiManager" class="midi-manager" hidden>
-        <p id="midiManagerNote" class="small-note midi-manager-note"></p>
-        <div id="midiDeviceList" class="midi-device-list" role="list" aria-label="MIDI controllers"></div>
         <div class="midi-manager-actions">
           <button id="midiLearnBtn" class="button ghost" type="button" aria-pressed="false">Learn</button>
           <button id="midiPanicBtn" class="button ghost" type="button">Panic</button>
         </div>
+        <p id="midiManagerNote" class="small-note midi-manager-note"></p>
+        <div id="midiDeviceList" class="midi-device-list" role="list" aria-label="MIDI controllers"></div>
         <button id="midiOffBtn" class="button ghost" type="button">Turn MIDI off</button>
       </div>
         </div>
@@ -6045,8 +6116,8 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
               <li><b>Computer keyboard:</b> switch it on beside the Sampling keyboard or Synth keys. <b>Z</b> to <b>,</b> and <b>Q</b> to <b>I</b> play two chromatic octaves.</li>
               <li><b>Space</b> starts and stops the transport (not while you're typing in a box).</li>
               <li><b>MIDI:</b> open <b>MIDI &amp; Keys</b> → <b>Enable MIDI</b> and plug in a controller. Every controller you plug in shows in a list there, and every one that's <b>On</b> plays at the same time. Each has a <b>Channel</b> (All, or 1 to 16), <b>Full level</b> (every pad hit plays at full strength, good for soft pads) and <b>Forget</b>.</li>
-              <li><b>Ableton Push 2 and Akai MPK49</b> are ready to play with no setting up. Push 2: the bottom-left 16 pads are the 16 drum pads, in the same places as on screen and lit in their colours; Play, Record and Metronome work; the eight knobs above the screen change the page you're on (small numbers 1 to 8 show which controls); Tempo, Swing and Master do what they say. MPK49: the keys play what <b>Project → MIDI target</b> chooses, the eight knobs change the page you're on, faders 2 to 8 and the buttons under them are mixer levels and mutes, and the transport buttons play, stop, go back to the start and record. Its pads play by note number for now.</li>
-              <li><b>Knobs and faders wait for a real move</b>, so a knob that wobbles by itself changes nothing. Once you move one, it takes over when it reaches the place the control on screen is set to.</li>
+              <li><b>Ableton Push 2 and Akai MPK49</b> are ready to play with no setting up. Push 2: the bottom-left 16 pads are the 16 drum pads, in the same places as on screen and lit in their colours; Play, Record and Metronome work; the eight knobs above the screen work the eight main controls of the page you're on (small numbers 1 to 8 show which); Tempo, Swing and Master do what they say. MPK49: the keys play what <b>Project → MIDI target</b> chooses, the eight knobs work the same eight controls, faders 2 to 8 and the buttons under them are mixer levels and mutes, and the transport buttons play, stop, go back to the start and record. Its pads aren't matched to the pads on screen yet: use <b>Learn</b> to place them.</li>
+              <li><b>Knobs and faders wait for a real move</b>, so a knob that wobbles by itself changes nothing. Once you move one, it takes over when it reaches the place the control on screen is set to. Until then a small tag under that control says which way to turn.</li>
               <li><b>Any other controller</b> plays what <b>Project → MIDI target</b> chooses: Drum pads, Sampler or Synth.</li>
               <li><b>Learn:</b> press <b>Learn</b>, touch a fader, knob, pad, mute or transport button on screen, then move or press a control on your controller. It's remembered on this computer. <b>Forget</b> clears everything one controller has learned.</li>
               <li><b>Panic</b> stops every note that's stuck on.</li>
@@ -10008,7 +10079,18 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
      without moving more than 3. Spec change 2 (18 Dec): on waking, pick-up: nothing moves until the controller reaches or crosses
      the on-screen value (or is within 3 of it). An on-screen change while following asks for pick-up again. */
   function ctlKnob(dev,key){let k=dev.knobs.get(key);if(!k){k={awake:false,hist:[],anchor:0,anchorT:0,dir:0,front:0,lastExtT:0,holding:false,holdT:0,follow:false,prob:0,lastGap:0,prev:null,picked:false,written:null,el:null,timer:0,began:false,lastBtn:null,lastTrig:0,acc:0};dev.knobs.set(key,k);}return k;}
-  function ctlSleep(k){clearTimeout(k.timer);k.timer=0;const wasAwake=k.awake;k.awake=false;k.hist=[];k.picked=false;k.holding=false;k.follow=false;k.prob=0;k.acc=0;if(wasAwake&&k.began&&k.el&&k.el.isConnected)k.el.dispatchEvent(new Event("change",{bubbles:true}));k.began=false;k.el=null;}
+  /* Visual finish (B12): the pick-up hint. Display only: it reads the waiting state below and never changes a value.
+     el = the on-screen control that is waiting, dir = "up" or "down" (which way to turn the controller); el = null takes it away. */
+  function ctlHint(k,el,dir){
+    if(k.hint&&(!el||k.hintFor!==el||k.hint.dataset.dir!==dir)){k.hint.remove();k.hint=null;if(k.hintFor)k.hintFor.removeAttribute("data-ctl-pickup");k.hintFor=null;}
+    if(!el||k.hint)return;
+    const a=el.classList.contains("pro-knobbed")&&el.previousElementSibling||el,r=a.getBoundingClientRect();if(!r.width||!r.height)return;
+    const h=document.createElement("span");h.className="ctl-pickup";h.dataset.dir=dir;h.setAttribute("role","status");h.innerHTML=`${dir==="up"?"Turn up":"Turn down"}<span class="ctl-pickup-rest"> to pick up</span>`;
+    document.body.appendChild(h);if(h.offsetWidth>(el.closest(".mixer-strip,label")||a).getBoundingClientRect().width-4)h.classList.add("is-short");   /* a narrow control: the arrow and two words; the whole sentence stays for screen readers */
+    const w=h.offsetWidth,vw=document.documentElement.clientWidth;
+    h.style.left=Math.round(Math.max(w/2+6,Math.min(vw-w/2-6,r.left+r.width/2))+window.scrollX)+"px";h.style.top=Math.round(r.bottom+window.scrollY+5)+"px";
+    el.setAttribute("data-ctl-pickup",dir);k.hint=h;k.hintFor=el;}
+  function ctlSleep(k){clearTimeout(k.timer);k.timer=0;const wasAwake=k.awake;ctlHint(k,null);k.awake=false;k.hist=[];k.picked=false;k.holding=false;k.follow=false;k.prob=0;k.acc=0;if(wasAwake&&k.began&&k.el&&k.el.isConnected)k.el.dispatchEvent(new Event("change",{bubbles:true}));k.began=false;k.el=null;}
   /* Follow-up (B11): staying awake is direction-based. Once awake, a value is followed only if it goes further in the direction of
      the move ("the front"). The first value that does not (a repeat or a step back) means the hand has stopped: the control holds
      and nothing it sends moves the screen; it falls asleep 900 ms later (or 1.2 s after the front last moved). While holding, only a
@@ -10035,7 +10117,8 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     const s=ctlRead(el);
     if(k.picked&&k.written!=null&&Math.abs(s-k.written)>1.01)k.picked=false;   /* moved on screen (mouse, load, another controller) */
     if(!k.picked){const pv=k.prevV;if(Math.abs(v-s)<=3||(pv!=null&&(pv-s)*(v-s)<=0))k.picked=true;}
-    if(k.picked){ctlBegin(k,el);ctlWrite(el,v);k.written=ctlRead(el);}
+    if(k.picked){ctlHint(k,null);ctlBegin(k,el);ctlWrite(el,v);k.written=ctlRead(el);}
+    else ctlHint(k,el,v<s?"up":"down");   /* visual finish: say which way to turn (display only) */
     return k;}
   function ctlRelative(dev,key,d2,target){const clicks=d2<64?d2:d2-128;if(!clicks)return;const el=ctlResolve(target);if(!ctlIsContinuous(el))return;const k=ctlKnob(dev,key);k.awake=true;k.anchorT=performance.now();clearTimeout(k.timer);k.timer=setTimeout(()=>ctlSleep(k),1200);ctlBegin(k,el);ctlNudge(el,k,clicks);}
   function ctlButton(dev,key,d2){const k=ctlKnob(dev,key),now=performance.now();let fire=false;if(d2>=64&&(k.lastBtn==null||k.lastBtn<64||(d2===127&&now-k.lastTrig>120))){fire=true;k.lastTrig=now;}k.lastBtn=d2;return fire;}
@@ -10140,8 +10223,9 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     list.innerHTML="";
     for(const dev of devs){const row=document.createElement("div");row.className="midi-device";row.dataset.device=dev.key;row.setAttribute("role","listitem");
       const learnedCount=Object.keys(dev.settings.learned).length;
-      const folded=dev.folded.length?`<small class="midi-device-folded">Also on this controller: ${dev.folded.map(i=>escapeHtml(i.name||"")).join(", ")}</small>`:"";
-      row.innerHTML=`<div class="midi-device-head"><span class="midi-activity" aria-hidden="true"></span><b class="midi-device-name">${escapeHtml(dev.profile?dev.profile.name:dev.key)}</b><small class="midi-device-profile">${dev.profile?"Ready to play: layout built in":"Plays the MIDI target"}${learnedCount?` · ${learnedCount} learned`:""}</small></div>${folded}<div class="midi-device-controls"><button type="button" class="button ghost midi-device-on" aria-pressed="${dev.settings.on}">${dev.settings.on?"On":"Off"}</button><label>Channel<select class="midi-device-channel" aria-label="${escapeHtml(dev.key)} channel"><option value="0">All</option>${Array.from({length:16},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join("")}</select></label><label class="toggle-row midi-device-full-row"><input type="checkbox" class="midi-device-full" ${dev.settings.full?"checked":""}> Full level</label><button type="button" class="button ghost midi-device-forget" ${learnedCount?"":"disabled"}>Forget</button></div>`;
+      const pn=dev.profile?dev.profile.name.toLowerCase()+" ":"",portName=n=>pn&&n.toLowerCase().startsWith(pn)?n.slice(pn.length):n;   /* visual finish: "Port 2", not the controller's name again */
+      const folded=dev.folded.length?`<small class="midi-device-folded">Other ports, not needed: ${dev.folded.map(i=>escapeHtml(portName(i.name||""))).join(", ")}</small>`:"";
+      row.innerHTML=`<div class="midi-device-head"><span class="midi-activity" aria-hidden="true"></span><b class="midi-device-name">${escapeHtml(dev.profile?dev.profile.name:dev.key)}</b><small class="midi-device-profile">${dev.profile?"Ready to play, no setting up":"Plays the MIDI target in Project &amp; tools"}${learnedCount?` · ${learnedCount} learned`:""}</small></div>${folded}<div class="midi-device-controls"><button type="button" class="button ghost midi-device-on" aria-pressed="${dev.settings.on}">${dev.settings.on?"On":"Off"}</button><label>Channel<select class="midi-device-channel" aria-label="${escapeHtml(dev.key)} channel"><option value="0">All</option>${Array.from({length:16},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join("")}</select></label><label class="toggle-row midi-device-full-row" title="Every pad hit plays at full strength"><input type="checkbox" class="midi-device-full" ${dev.settings.full?"checked":""}> Full level</label><button type="button" class="button ghost midi-device-forget" title="Forget everything this controller has learned" ${learnedCount?"":"disabled"}>Forget</button></div>`;
       row.querySelector(".midi-device-channel").value=String(dev.settings.channel);
       row.querySelector(".midi-device-on").addEventListener("click",()=>{dev.settings.on=!dev.settings.on;ctlSave(dev);if(!dev.settings.on){ctlReleaseHeld(dev);ctlLightsOff(dev);}else dev.sent.clear();ctlListen(dev);ctlRenderDevices();ctlMidiButton();ctlLightsAll();ctlMarkers();ctlPoll();});
       row.querySelector(".midi-device-channel").addEventListener("change",e=>{dev.settings.channel=+e.target.value||0;ctlSave(dev);});
@@ -10156,7 +10240,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   function disableMidi(){if(!CTL.enabled)return;CTL.devices.forEach(dev=>{ctlReleaseHeld(dev);ctlLightsOff(dev);if(dev.input)dev.input.onmidimessage=null;});CTL.enabled=false;if(CTL.learn.on)ctlSetLearn(false);if(CTL.access)CTL.access.onstatechange=null;CTL.devices.clear();CTL.access=null;state.midi.input=null;ctlRenderDevices();ctlMidiButton();ctlMarkers();ctlPoll();toast("MIDI off");}
   /* S4 markers 1-8 on the eight controls of the page shown, only while a controller with a ready-made layout is on */
   function ctlMarkers(){const show=CTL.enabled&&[...CTL.devices.values()].some(d=>d.input&&d.settings.on&&d.profile);const set=show?ctlEightSet():[];const els=set.map(ctlResolve);const sig=show?ctlPage()+"|"+els.map(e=>e&&e.isConnected?1:0).join(""):"";const have=document.querySelectorAll(".ctl-eight-mark");if(sig===CTL.markSig&&have.length===(show?els.filter(Boolean).length:0)&&[...have].every(m=>m.isConnected))return;CTL.markSig=sig;have.forEach(m=>{m.parentElement?.classList.remove("ctl-eight-host");m.remove();});if(!show)return;
-    els.forEach((el,i)=>{if(!el)return;const t=set[i];const host=t.t==="mix"?el.closest(".mixer-strip")?.querySelector(".mixer-channel-head"):(el.closest("label")||el.parentElement);if(!host)return;const m=document.createElement("span");m.className="ctl-eight-mark";m.setAttribute("aria-hidden","true");m.textContent=String(i+1);host.classList.add("ctl-eight-host");host.appendChild(m);});}
+    els.forEach((el,i)=>{if(!el)return;const t=set[i];const head=t.t==="mix"?el.closest(".mixer-strip")?.querySelector(".mixer-channel-head"):null;const host=t.t==="mix"?(head&&head.querySelector(":scope>div")||head):(el.closest("label")||el.parentElement);   /* visual finish: on a mixer strip the number sits on the name's own line */if(!host)return;const m=document.createElement("span");m.className="ctl-eight-mark";m.setAttribute("aria-hidden","true");m.textContent=String(i+1);host.classList.add("ctl-eight-host");host.appendChild(m);});}
   /* Push 2 lights: note-on, channel 1, velocity = index of the Push's published default palette (Ableton push-interface doc, "Default
      Color Palettes"): 0 off, 122 white, 123 light grey, 124 dark grey, 125 blue, 126 green, 127 red. The doc publishes no other
      entries (the rest needs sysex), so no other index is used. */

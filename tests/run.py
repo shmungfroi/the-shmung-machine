@@ -3818,6 +3818,55 @@ def t_c20(br, srv):
     finally: a.close()
 
 
+@test("c21.pick_up_hint")
+def t_c21(br, srv):
+    """Visual finish (B12): while a woken knob waits to pick up, a small tag under the on-screen control says which way to turn.
+    It goes the moment the control is picked up, or when the knob falls asleep, and showing it moves nothing on the page."""
+    a = ctl_app(br, srv.url)
+    try:
+        ctl_page(a, "daybreak")
+        hint = lambda: a.js("""()=>{const h=[...document.querySelectorAll('.ctl-pickup')];if(!h.length)return null;const e=document.getElementById('daybreakFeedback'),k=e.previousElementSibling.getBoundingClientRect(),r=h[0].getBoundingClientRect(),c=getComputedStyle(h[0]);
+          return {n:h.length,dir:h[0].dataset.dir,text:h[0].textContent,attr:e.getAttribute('data-ctl-pickup'),under:r.top>=k.bottom-1&&r.top<k.bottom+30&&r.left<k.right&&r.right>k.left,shown:r.width>0&&c.visibility!=='hidden'&&+c.opacity>0,role:h[0].getAttribute('role'),font:parseFloat(c.fontSize),inFlow:c.position!=='absolute'&&c.position!=='fixed'}}""")
+        layout = lambda: a.js("JSON.stringify([...document.querySelectorAll('#tab-daybreak label, #tab-daybreak .pro-knob, #tab-daybreak button')].map(e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(Math.round)}).concat([[document.documentElement.scrollWidth,document.documentElement.scrollHeight]]))")
+        f0 = ctl_val(a, "daybreakFeedback"); lay0 = layout()
+        check(hint() is None, "a hint before any knob was touched")
+        # knob 2 (Feedback) wakes well below the on-screen value: waiting, turn up
+        ctl_sweep(a, MPK, 23, 0, 14)
+        h = hint()
+        check(h and h["n"] == 1, f"no hint while waiting to pick up: {h}")
+        check(h["dir"] == "up" and h["attr"] == "up" and h["text"] == "Turn up to pick up", f"wrong direction or words below the on-screen value: {h}")
+        check(h["under"] and h["shown"] and h["role"] == "status" and h["font"] >= 12 and not h["inFlow"], f"hint not shown under its control, or part of the layout: {h}")
+        check(ctl_val(a, "daybreakFeedback") == f0, "the control moved while waiting")
+        check(layout() == lay0, "the page layout moved when the hint appeared")
+        # carry on up through the on-screen value: picked up, and the hint is gone at once
+        ctl_sweep(a, MPK, 23, 15, 70)
+        f1 = ctl_val(a, "daybreakFeedback")
+        check(f1 > f0, f"the knob did not pick up ({f0} -> {f1})")
+        check(hint() is None and a.js("document.getElementById('daybreakFeedback').getAttribute('data-ctl-pickup')") is None, "the hint stayed after pick-up")
+        a.page.wait_for_timeout(1400)   # asleep
+        # the control is moved on screen to below the knob: waking now means turn down
+        ctl_set(a, "daybreakFeedback", 20)
+        ctl_sweep(a, MPK, 23, 70, 84)
+        h = hint()
+        check(h and h["n"] == 1 and h["dir"] == "down" and h["attr"] == "down" and h["text"] == "Turn down to pick up", f"wrong hint above the on-screen value: {h}")
+        check(ctl_val(a, "daybreakFeedback") == 20, "the control moved while waiting (above)")
+        # the hand stops: the knob falls asleep and the hint goes with it
+        a.page.wait_for_timeout(1400)
+        check(hint() is None, "the hint stayed after the knob fell asleep")
+        check(ctl_val(a, "daybreakFeedback") == 20 and layout() == lay0, "value or layout changed by the end")
+        # a narrow control (a mixer strip): the short form, with the whole sentence still there for screen readers
+        ctl_page(a, "mixer"); l0 = ctl_mix(a, "synth")
+        ctl_sweep(a, MPK, 15, 0, 14)
+        m = a.js("()=>{const h=document.querySelector('.ctl-pickup');if(!h)return null;const s=document.querySelector(\".mixer-strip[data-mixer-channel='synth']\").getBoundingClientRect(),r=h.getBoundingClientRect();return {dir:h.dataset.dir,text:h.textContent,inside:r.left>=s.left-1&&r.right<=s.right+1,short:h.classList.contains('is-short')}}")
+        check(m and m["dir"] == "up" and m["text"] == "Turn up to pick up" and m["inside"], f"mixer fader hint: {m}")
+        check(ctl_mix(a, "synth") == l0, "the fader moved while waiting")
+        a.js("document.getElementById('midiOffBtn').click()"); a.page.wait_for_timeout(100)
+        check(a.js("document.querySelectorAll('.ctl-pickup,[data-ctl-pickup]').length") == 0, "a hint was left behind after Turn MIDI off")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"waiting below: 'Turn up to pick up' under Feedback, nothing moved; gone at pick-up ({f0} -> {f1}); waiting above: 'Turn down to pick up', gone when the knob fell asleep; mixer fader: fits its strip ({'short form' if m['short'] else 'full sentence'}); none left after Turn MIDI off"
+    finally: a.close()
+
+
 # ------------------------------------------------------------------ Controllers follow-up (B11 stricter stay-awake; visibilitychange)
 CTL_TRACE = """async ([p,cc,steps,id])=>{const e=document.getElementById(id);const out=[];const t0=performance.now();
   for(const [v,gap] of steps){window.__T.send(p,[0xB0,cc,v]);out.push([performance.now()-t0,v,+e.value]);await new Promise(r=>setTimeout(r,gap));}
