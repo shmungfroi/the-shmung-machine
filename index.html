@@ -4883,7 +4883,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
 :root:root .ctl-pickup[data-dir="down"]::before{transform:translateY(-2px) rotate(225deg);animation-name:ctlPickupDown}
 .ctl-pickup.is-short .ctl-pickup-rest,.ctl-pickup.is-mark .ctl-pickup-word,.ctl-pickup.is-mark .ctl-pickup-rest{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* follow-up after the independent check: on a small control (a Synth knob, a mixer strip) the hint is only its arrow, in a small
-   ring beside the value it is asking you to reach, so the value and the name stay readable */
+   ring at the knob's right shoulder or beside the fader's dB readout, so the value and the name stay readable */
 :root:root .ctl-pickup.is-mark{justify-content:center;width:18px;height:18px;padding:0;border-radius:50%}
 :root:root .ctl-pickup.is-mark::before{margin-right:0}
 :root:root .ctl-pickup.is-out{visibility:hidden}
@@ -6139,9 +6139,9 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
               <li><b>Space</b> starts and stops the transport (not while you're typing in a box).</li>
               <li><b>MIDI:</b> open <b>MIDI &amp; Keys</b> → <b>Enable MIDI</b> and plug in a controller. Every controller you plug in shows in a list there, and every one that's <b>On</b> plays at the same time. Each has a <b>Channel</b> (All, or 1 to 16), <b>Full level</b> (every pad hit plays at full strength, good for soft pads) and <b>Forget</b>.</li>
               <li><b>Ableton Push 2 and Akai MPK49</b> are ready to play with no setting up. Push 2: the bottom-left 16 pads are the 16 drum pads, in the same places as on screen and lit in their colours; Play, Record and Metronome work; the eight knobs above the screen work the eight main controls of the page you're on (small numbers 1 to 8 show which); Tempo, Swing and Master do what they say. MPK49: the keys play what <b>Project → MIDI target</b> chooses, the eight knobs work the same eight controls, faders 2 to 8 and the buttons under them are mixer levels and mutes, and the transport buttons play, stop, go back to the start and record. Its pads aren't matched to the pads on screen yet: use <b>Learn</b> to place them.</li>
-              <li><b>Knobs and faders wait for a real move</b>, so a knob that wobbles by itself changes nothing. Once you move one, it takes over when it reaches the place the control on screen is set to. Until then a small tag under that control says which way to turn.</li>
+              <li><b>Knobs and faders have a little slack</b>, like the play in a gear, so a tiny move or a knob that wobbles by itself changes nothing. Turn one further and it waits until it reaches the value the control on screen is set to, then takes over from there, so nothing jumps. While it waits, a small tag or arrow beside that control shows which way to turn.</li>
               <li><b>Any other controller</b> plays what <b>Project → MIDI target</b> chooses: Drum pads, Sampler or Synth.</li>
-              <li><b>Learn:</b> press <b>Learn</b>, touch a fader, knob, pad, mute or transport button on screen, then move or press a control on your controller. It's remembered on this computer. <b>Forget</b> clears everything one controller has learned.</li>
+              <li><b>Learn:</b> press <b>Learn</b>, touch a fader, knob, pad, mute, or Play, Stop or Record on screen, then move or press a control on your controller. It's remembered on this computer. While Learn is on, the <b>MIDI &amp; Keys</b> button reads <b>Learn on</b> and what you touch is chosen, not played. Press <b>Learn on</b> or the Escape key to finish. <b>Forget</b> clears everything one controller has learned.</li>
               <li><b>Panic</b> stops every note that's stuck on.</li>
               <li>Controller settings stay on this computer, never in your project, so a project opens the same with or without a controller.</li>
               <li>Safari has no MIDI for web pages. Use Chrome or Edge on a computer.</li>
@@ -10128,30 +10128,36 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     document.body.appendChild(h);h.ctlEl=el;h.ctlAnchor=a;ctlHintPlace(h);
     el.setAttribute("data-ctl-pickup",dir);k.hint=h;k.hintFor=el;}
   /* Follow-up after the independent check (S5): where the hint sits. Placement only. It must leave the control's own words and
-     numbers readable (its name, its value readout, its 1-8 number) and its other knobs and buttons clear. In order: the tag under the
-     control; the tag above it; on a small control with no clear room (a Synth knob, a mixer strip) just the arrow, in a small ring
-     beside the value it is asking you to reach (the whole sentence stays for screen readers). A control scrolled out of its panel
-     shows no hint until it is scrolled back. */
-  function ctlHintPlace(h){const el=h.ctlEl,a=h.ctlAnchor;if(!el||!el.isConnected||!a||!a.isConnected)return;const r=a.getBoundingClientRect();if(!r.width||!r.height){h.classList.add("is-out");return;}
-    const host=el.closest(".mixer-strip,label")||a,hr=host.getBoundingClientRect(),vw=document.documentElement.clientWidth,keep=[],rg=document.createRange();
+     numbers readable (its name, its value readout, its 1-8 number), keep off its other knobs and buttons, and stay inside its panel.
+     In order: the tag under the control (under a long slider, at the nearest clear place to its middle); the tag above it; where
+     neither is clear (a Synth knob, a mixer strip) just the arrow in a small ring, at a knob's right shoulder or beside a fader's
+     value readout (the whole sentence stays for screen readers). Each place is tried first keeping off the neighbouring controls' words and knobs as
+     well, then keeping off this control's own only. A control scrolled out of its panel shows no hint until it is scrolled back. */
+  function ctlHintPlace(h){const el=h.ctlEl,a=h.ctlAnchor;if(!el||!el.isConnected||!a||!a.isConnected)return;const r=a.getBoundingClientRect();
+    h.classList.remove("is-short","is-mark","is-out");h.style.left=h.style.top="0px";if(!r.width||!r.height){h.classList.add("is-out");return;}
+    const host=el.closest(".mixer-strip,label")||a,hr=host.getBoundingClientRect(),keep=[],rg=document.createRange(),controls="button,select,input,summary,a,.pro-knob,.mixer-rotary";
+    let L=0,R=document.documentElement.clientWidth,T=-1e9,B=1e9;   /* the edges of every panel that would cut the hint off */
+    for(let e=host.parentElement;e&&e!==document.body;e=e.parentElement){const c=getComputedStyle(e);if(c.overflowX==="visible"&&c.overflowY==="visible")continue;const q=e.getBoundingClientRect();if(c.overflowX!=="visible"){L=Math.max(L,q.left);R=Math.min(R,q.right);}if(c.overflowY!=="visible"){T=Math.max(T,q.top);B=Math.min(B,q.bottom);}}
     const seen=e=>!e.checkVisibility||e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true});
     const w=document.createTreeWalker(host,NodeFilter.SHOW_TEXT);for(let n=w.nextNode();n;n=w.nextNode()){if(!n.nodeValue.trim()||!seen(n.parentElement))continue;rg.selectNodeContents(n);for(const q of rg.getClientRects())if(q.width>1&&q.height>1)keep.push(q);}
-    host.querySelectorAll("button,select,input,.pro-knob,.mixer-rotary,.mixer-meter").forEach(e=>{if(e===a||e===el||e.contains(a)||!seen(e))return;const q=e.getBoundingClientRect();if(q.width>1&&q.height>1)keep.push(q);});
-    const clear=b=>!keep.some(q=>b.left<q.right-.5&&q.left<b.right-.5&&b.top<q.bottom-.5&&q.top<b.bottom-.5);
-    h.classList.remove("is-short","is-mark","is-out");h.style.left=h.style.top="0px";
+    host.querySelectorAll(controls+",.mixer-meter").forEach(e=>{if(e===a||e===el||e.contains(a)||!seen(e))return;const q=e.getBoundingClientRect();if(q.width>1&&q.height>1)keep.push(q);});
+    const own=b=>keep.some(q=>b.left<q.right-.5&&q.left<b.right-.5&&b.top<q.bottom-.5&&q.top<b.bottom-.5);
+    const near=b=>{const bw=b.right-b.left-4,n=Math.max(1,Math.ceil(bw/10));for(let iy=0;iy<3;iy++)for(let ix=0;ix<=n;ix++){const px=b.left+2+bw*ix/n,py=b.top+2+(b.bottom-b.top-4)*iy/2,e=document.elementFromPoint(px,py);if(!e||e===a||e===el)continue;
+        const c=e.closest(controls);if(c&&c!==a&&c!==el&&!c.contains(a))return true;
+        for(const t of e.childNodes)if(t.nodeType===3&&t.nodeValue.trim()){rg.selectNodeContents(t);for(const q of rg.getClientRects())if(px>=q.left-1&&px<=q.right+1&&py>=q.top-1&&py<=q.bottom+1)return true;}}return false;};
+    const inside=b=>b.left>=L-1&&b.right<=R+1&&b.top>=T-1&&b.bottom<=B+1;
     if(h.offsetWidth>hr.width-4)h.classList.add("is-short");   /* a narrow control: the arrow and two words */
-    let W=h.offsetWidth,H=h.offsetHeight,x=Math.max(W/2+6,Math.min(vw-W/2-6,r.left+r.width/2)),box=y=>({left:x-W/2,right:x+W/2,top:y,bottom:y+H}),spot=null;
-    const fits=b=>clear(b)&&(!h.classList.contains("is-short")||(b.left>=hr.left-1&&b.right<=hr.right+1));
-    for(const y of [r.bottom+5,r.top-5-H])if(!spot&&y>=0&&fits(box(y)))spot={x,y};
-    if(!spot){const strip=el.closest(".mixer-strip"),val=strip?strip.querySelector(".mix-level-readout"):(el.id&&document.getElementById(el.id+"Value"))||host.querySelector("strong,output");let vr=null;
-      if(val&&seen(val)){rg.selectNodeContents(val);const q=rg.getBoundingClientRect();if(q.width>1&&q.height>1)vr=q;}
-      if(vr){h.classList.add("is-mark");W=h.offsetWidth;H=h.offsetHeight;const y=vr.top+vr.height/2-H/2;
-        for(const cx of [vr.left-5-W/2,vr.right+5+W/2]){x=cx;const b=box(y);if(!spot&&b.left>=hr.left+1&&b.right<=hr.right-1&&clear(b))spot={x,y};}
-        if(!spot){h.classList.remove("is-mark");W=h.offsetWidth;H=h.offsetHeight;x=Math.max(W/2+6,Math.min(vw-W/2-6,r.left+r.width/2));}}}
-    if(!spot)spot={x,y:r.bottom+5};   /* nowhere clear: under the control, as before */
-    const b={left:spot.x-W/2,right:spot.x+W/2,top:spot.y,bottom:spot.y+H};
-    for(let e=host.parentElement;e&&e!==document.body;e=e.parentElement){const c=getComputedStyle(e);if(c.overflowX==="visible"&&c.overflowY==="visible")continue;const q=e.getBoundingClientRect();
-      if((c.overflowX!=="visible"&&(b.left<q.left||b.right>q.right))||(c.overflowY!=="visible"&&(b.top<q.top||b.bottom>q.bottom))){h.classList.add("is-out");break;}}
+    const short=h.classList.contains("is-short"),W0=h.offsetWidth,H0=h.offsetHeight;h.classList.add("is-mark");const W1=h.offsetWidth,H1=h.offsetHeight;h.classList.remove("is-mark");
+    const box=(x,y,W,H)=>({left:x-W/2,right:x+W/2,top:y,bottom:y+H}),mid=W=>Math.max(L+W/2+4,Math.min(R-W/2-4,r.left+r.width/2));
+    const strip=el.closest(".mixer-strip"),val=strip?strip.querySelector(".mix-level-readout"):(el.id&&document.getElementById(el.id+"Value"))||host.querySelector("strong,output");let vr=null,spot=null;
+    if(val&&seen(val)){rg.selectNodeContents(val);const q=rg.getBoundingClientRect();if(q.width>1&&q.height>1)vr=q;}
+    const slide=[0];for(let d=24;d<=r.width/2-W0/2;d+=24)slide.push(-d,d);   /* along a long slider */
+    for(const strict of [true,false]){if(spot)break;
+      for(const y of [r.bottom+5,r.top-5-H0])for(const d of slide){if(spot)break;const x=mid(W0)+d,b=box(x,y,W0,H0);if(inside(b)&&!own(b)&&(!short||(b.left>=hr.left-1&&b.right<=hr.right+1))&&!(strict&&near(b)))spot={x,y};}
+      const marks=[];if(a!==el)marks.push([r.right+2+W1/2,r.top+r.height/2-H1/2]);if(vr)marks.push([vr.left-5-W1/2,vr.top+vr.height/2-H1/2],[vr.right+5+W1/2,vr.top+vr.height/2-H1/2]);   /* the arrow: at a knob's right shoulder, else beside the value */
+      for(const [x,y] of marks){if(spot)break;const b=box(x,y,W1,H1);if(inside(b)&&b.left>=hr.left+1&&b.right<=hr.right-1&&!own(b)&&!(strict&&near(b)))spot={x,y,mark:true};}}
+    if(!spot){spot={x:mid(W0),y:r.bottom+5};if(!inside(box(spot.x,spot.y,W0,H0)))h.classList.add("is-out");}   /* nowhere clear: under the control, as before */
+    if(spot.mark)h.classList.add("is-mark");
     h.style.left=Math.round(spot.x+window.scrollX)+"px";h.style.top=Math.round(spot.y+window.scrollY)+"px";}
   let ctlHintFrame=0;
   function ctlHintsMoved(){if(ctlHintFrame||!document.querySelector(".ctl-pickup"))return;ctlHintFrame=requestAnimationFrame(()=>{ctlHintFrame=0;document.querySelectorAll(".ctl-pickup").forEach(ctlHintPlace);});}
@@ -10261,7 +10267,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     dev.settings.learned[src]=t;ctlSave(dev);
     document.querySelectorAll(".ctl-learn-target").forEach(x=>x.classList.remove("ctl-learn-target"));
     CTL.learn.target=null;toast(`Learned: ${ctlControlName(el)}`);ctlRenderDevices();return true;}
-  function ctlSetLearn(on){CTL.learn.on=!!on;CTL.learn.target=null;document.querySelectorAll(".ctl-learn-target").forEach(x=>x.classList.remove("ctl-learn-target"));const b=$("midiLearnBtn");if(b){b.setAttribute("aria-pressed",String(CTL.learn.on));b.classList.toggle("active",CTL.learn.on);b.textContent=CTL.learn.on?"Learn on":"Learn";}document.body.classList.toggle("midi-learn-on",CTL.learn.on);if(CTL.learn.on)document.documentElement.setAttribute("data-midi-learn","on");else document.documentElement.removeAttribute("data-midi-learn");ctlLearnSign();toast(CTL.learn.on?"Learn is on: touch a control on screen, then move or press a control on your controller":"Learn is off");}
+  function ctlSetLearn(on){CTL.learn.on=!!on;CTL.learn.target=null;document.querySelectorAll(".ctl-learn-target").forEach(x=>x.classList.remove("ctl-learn-target"));const b=$("midiLearnBtn");if(b){b.setAttribute("aria-pressed",String(CTL.learn.on));b.classList.toggle("active",CTL.learn.on);b.textContent=CTL.learn.on?"Learn on":"Learn";}document.body.classList.toggle("midi-learn-on",CTL.learn.on);if(CTL.learn.on)document.documentElement.setAttribute("data-midi-learn","on");else document.documentElement.removeAttribute("data-midi-learn");ctlLearnSign();toast(CTL.learn.on?"Learn is on: touch a control on screen (it won't play), then move or press one on your controller. Escape ends Learn.":"Learn is off");}
   /* Follow-up after the independent check (S4): the sign that Learn is on. Display only: while Learn is on the top bar's MIDI & Keys
      button reads "Learn on" (its own box, so the bar does not change size), and a press on it with the menu closed ends Learn. */
   function ctlLearnSign(){const m=$("performanceSetupMenu"),s=m&&m.querySelector("summary");if(!s)return;let g=s.querySelector(".ctl-learn-sign");

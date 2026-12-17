@@ -42,7 +42,12 @@ def run(br, url, out, w, h, look, scenes, prefix=""):
             a.tab("daybreak")
             pg.evaluate("document.querySelectorAll('#tab-daybreak details').forEach(d=>{if(d.querySelector('.ctl-eight-mark')||d.querySelector('#daybreakHPF'))d.open=true})"); pg.wait_for_timeout(800)
             all_hints(a, range(22, 30), DAYBREAK)
-            pg.screenshot(path=name(scene), full_page=True)
+            if w < 500:   # phone: one window at a time, each scrolled to as a player would
+                for n, sel in enumerate(("#daybreakFeedback", "#daybreakLPF", "#daybreakReturnLevel", "#daybreakCharacter")):
+                    pg.evaluate("s=>document.querySelector(s).closest('label').scrollIntoView({block:'center'})", sel); pg.wait_for_timeout(350)
+                    pg.screenshot(path=name(f"{scene}-{n+1}"))
+                pg.evaluate("scrollTo(0,0)")
+            else: pg.screenshot(path=name(scene), full_page=True)
         elif scene == "hint-synth":
             a.tab("synth"); pg.wait_for_timeout(700); all_hints(a, range(22, 30), SYNTH)
             pg.screenshot(path=name(scene), full_page=True, clip=pg.evaluate(union, "#tab-synth .knob-cell"))

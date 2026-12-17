@@ -3826,12 +3826,12 @@ def t_c21(br, srv):
         check(hint() is not None, "the hint went during a rest")
         check(ctl_val(a, "daybreakFeedback") == 20 and layout() == lay0, "value or layout changed by the end")
         a.tab("synth"); a.page.wait_for_timeout(50); check(hint() is None, "the hint stayed after a page change")
-        # a Synth knob: no room for words without covering the value, so the arrow alone sits beside the value, inside the knob's cell
+        # a Synth knob: no room for words without covering the value, so the arrow alone sits at the knob's right shoulder, inside its cell
         a.page.wait_for_timeout(300); slay = a.js("JSON.stringify([...document.querySelectorAll('#tab-synth label, #tab-synth .pro-knob')].map(e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(Math.round)}))")
         c0 = ctl_val(a, "synthCutoff"); ctl_sweep(a, MPK, 26, 0, 14)
         c2 = clear("#synthCutoff", "#synthCutoffValue")
         check(c2 and c2["shown"] and c2["valueShown"] and c2["nameShown"] and not c2["onValue"] and not c2["onName"], f"the Synth knob hint covers its value or its name: {c2}")
-        check(c2["dir"] == "up" and c2["text"] == "Turn up to pick up" and c2["role"] == "status" and c2["inside"] and c2["inWindow"] and c2["gap"] <= 12, f"the Synth knob hint is not beside its value, inside its cell, with the whole sentence for screen readers: {c2}")
+        check(c2["dir"] == "up" and c2["text"] == "Turn up to pick up" and c2["role"] == "status" and c2["inside"] and c2["inWindow"], f"the Synth knob hint is not inside its knob's cell, with the whole sentence for screen readers: {c2}")
         check(ctl_val(a, "synthCutoff") == c0 and a.js("JSON.stringify([...document.querySelectorAll('#tab-synth label, #tab-synth .pro-knob')].map(e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(Math.round)}))") == slay, "the Synth knob or the Synth page layout moved while waiting")
         # a narrow control (a mixer strip): the short form, with the whole sentence still there for screen readers
         ctl_page(a, "mixer"); l0 = ctl_mix(a, "synth")
@@ -3844,7 +3844,7 @@ def t_c21(br, srv):
         a.js("document.getElementById('midiOffBtn').click()"); a.page.wait_for_timeout(100)
         check(a.js("document.querySelectorAll('.ctl-pickup,[data-ctl-pickup]').length") == 0, "a hint was left behind after Turn MIDI off")
         check(not a.errors, f"console errors: {a.errors}")
-        return f"waiting below: 'Turn up to pick up' under Feedback, nothing moved; gone at pick-up ({f0} -> {f1}); waiting above: 'Turn down to pick up', kept through a rest, gone at a page change; mixer fader: fits its strip ({'arrow beside the dB readout' if c3['mark'] else 'short form' if m['short'] else 'full sentence'}); the hint's box clear of the value readout and the name on Feedback, on Synth Cutoff ({'arrow beside the value' if c2['mark'] else 'tag'}) and on the Synth strip; none left after Turn MIDI off"
+        return f"waiting below: 'Turn up to pick up' under Feedback, nothing moved; gone at pick-up ({f0} -> {f1}); waiting above: 'Turn down to pick up', kept through a rest, gone at a page change; mixer fader: fits its strip ({'arrow beside the dB readout' if c3['mark'] else 'short form' if m['short'] else 'full sentence'}); the hint's box clear of the value readout and the name on Feedback, on Synth Cutoff ({'arrow beside the knob' if c2['mark'] else 'tag'}) and on the Synth strip; none left after Turn MIDI off"
     finally: a.close()
 
 
