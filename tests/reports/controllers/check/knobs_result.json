@@ -1,0 +1,14 @@
+{
+ "K2 sweep then 3 s wobble (30 runs: 5 speeds x 6, half slowing to a stop)": {
+  "ok": false,
+  "detail": "10 of 30 runs break 'ends on the knob value, at most one later change inside 300 ms'; worst screen-vs-knob at the end of the sweep 30.5 cv; worst drift after the sweep 2.6 cv; runs with a change later than 300 ms: 1 || gap 25 seed 5 down slowing: at sweep end screen 80 (knob 80), later changes [(129, 78.7), (177, 77.5)], final 77.5 | gap 45 seed 1 down: at sweep end screen 82.6 (knob 80), later changes [], final 82.6 | gap 45 seed 3 down slowing: at sweep end screen 80 (knob 80), later changes [(228, 78.7), (307, 77.5)], final 77.5 | gap 45 seed 4 up slowing: at sweep end screen 80 (knob 80), later changes [(228, 81.3), (266, 82.6)], final 82.6 | gap 70 seed 0 up: at sweep end screen 49.5 (knob 80), later changes [], final 49.5 | gap 70 seed 1 down: at sweep end screen 95.3 (knob 80), later changes [], final 95.3 | gap 70 seed 2 up: at sweep end screen 49.5 (knob 80), later changes [], final 49.5 | gap 70 seed 3 down slowing: at sweep end screen 95.3 (knob 80), later changes [], final 95.3 | gap 70 seed 4 up slowing: at sweep end screen 49.5 (knob 80), later changes [], final 49.5 | gap 70 seed 5 down slowing: at sweep end screen 95.3 (knob 80), later changes [], final 95.3"
+ },
+ "K9 wobble while another knob moves, and during Learn": {
+  "ok": true,
+  "detail": "knob 2 swept 20-109 with knob 4 wobbling: Feedback ends 109.2, Character changes [] ok | Learn waiting on Echo level (toast 'Now move or press a control on your controller for Daybreak echo level'), 15 s of wobble on knob 4: learned {}, changes [] [] ok | then knob 6 turned while knob 4 wobbles: learned {'c0:27': {'t': 'id', 'id': 'daybreakMix'}}, toast 'Learned: Daybreak echo level' ok"
+ },
+ "K9b Learn waiting on a pad; an untouched knob wobbling 121-127 at the top of its travel": {
+  "ok": false,
+  "detail": "learned now {'c0:27': {'t': 'id', 'id': 'daybreakMix'}, 'c0:28': {'t': 'pad', 'i': 5}} -> the sleeping knob was learned as a pad button (a 127 from any knob counts as a press)"
+ }
+}

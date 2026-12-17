@@ -1,0 +1,84 @@
+PASS U1 laptop 1366x900: no controller, MIDI never enabled, against main: as loaded (Daybreak Focus): markup same True; boxes that differ 3 ['DIV', 'DIV.eyebrow', 'H1'] e.g. ('DIV', [16, 8, 225.5, 29.5], [16, 8, 256, 29.5]); pixels that differ 497 in box (181, 10, 271, 17) 
+ Full Machine, daybreak: markup same True; boxes that differ 1 ['SPAN'] e.g. ('SPAN', [24, 1201, 175.5, 14.5], [24, 1201, 191.5, 14.5]); pixels that differ 497 in box (183, 10, 273, 17) 
+ Full Machine, pads: markup same True; boxes that differ 1 ['SPAN'] e.g. ('SPAN', [25, 1887, 175.5, 14.5], [25, 1887, 191.5, 14.5]); pixels that differ 498 in box (184, 11, 274, 18) 
+ Full Machine, keyboard: markup same True; boxes that differ 1 ['SPAN'] e.g. ('SPAN', [25, 1671, 175.5, 14.5], [25, 1671, 191.5, 14.5]); pixels that differ 498 in box (184, 11, 274, 18) 
+ Full Machine, synth: markup same True; boxes that differ 1 ['SPAN'] e.g. ('SPAN', [25, 1310.5, 175.5, 14.5], [25, 1310.5, 191.5, 14.5]); pixels that differ 498 in box (184, 11, 274, 18) 
+ Full Machine, sequencer: markup same True; boxes that differ 1 ['SPAN'] e.g. ('SPAN', [25, 1692, 175.5, 14.5], [25, 1692, 191.5, 14.5]); pixels that differ 498 in box (184, 11, 274, 18) 
+ Full Machine, mixer: markup same True; boxes that differ 1 ['SPAN'] e.g. ('SPAN', [25, 992.5, 175.5, 14.5], [25, 992.5, 191.5, 14.5]); pixels that differ 498 in box (184, 11, 274, 18) 
+ Full Machine, effects: markup same True; boxes that differ 7 ['I', 'I#fxAutoFilterDot', 'SPAN', 'SPAN#fxAutoFilterTrail'] e.g. ('I#fxAutoFilterDot', [433.5, 311.5, 15, 15], [551, 311.5, 15, 15]); pixels that differ 1988 in box (184, 11, 1202, 900) 
+ Full Machine, guide: markup same True; boxes that differ 3 ['DIV.sg-body', 'SPAN', 'UL'] e.g. ('DIV.sg-body', [41, 1497, 1284, 150.5], [41, 1497, 1284, 512.5]); pixels that differ 498 in box (184, 11, 274, 18) 
+ (control: main's Effects page against itself 0.7 s later: pixels that differ (1712, (391, 311, 1205, 900))) 
+ MIDI & Keys menu open, MIDI not enabled: markup same True; boxes that differ 1 ['SPAN'] e.g. ('SPAN', [25, 1202, 175.5, 14.5], [25, 1202, 191.5, 14.5]); pixels that differ 498 in box (184, 11, 274, 18) 
+ Project & tools menu open: markup same True; boxes that differ 1 ['SPAN'] e.g. ('SPAN', [25, 1202, 175.5, 14.5], [25, 1202, 191.5, 14.5]); pixels that differ 498 in box (184, 11, 274, 18) 
+ localStorage identical: True (['shmungGardenV1', 'shmungThemeV2']) 
+ console errors main/branch ([], [])
+FAIL U1 phone 390x844: no controller, MIDI never enabled, against main:    first markup difference at 288136: main '...label="Help" aria-expanded="false">?</button></strong><span id="expEchoSummary"></span></div><div class="db-view-foot"><p id="expEchoHint" class="db-view-hint">Start the delay, then play or press Test' HERE '...label="Help" aria-expanded="false">?</button></strong><span id="expEchoSummary">600 ms apart · Stopped</span></div><div class="db-view-foot"><p id="expEchoHint" class="db-view-hint">Start the delay, t' 
+ as loaded (Daybreak Focus): markup same False; boxes that differ 1 ['SPAN#expEchoSummary'] e.g. ('SPAN#expEchoSummary', [366, 1212.5, 0, 0], [242.5, 1199.5, 123.5, 17.5]); pixels that differ 0 
+    first markup difference at 288245: main '...label="Help" aria-expanded="false">?</button></strong><span id="expEchoSummary"></span></div><div class="db-view-foot"><p id="expEchoHint" class="db-view-hint">Start the delay, then play or press Test' HERE '...label="Help" aria-expanded="false">?</button></strong><span id="expEchoSummary">600 ms apart · Stopped</span></div><div class="db-view-foot"><p id="expEchoHint" class="db-view-hint">Start the delay, t' 
+ Full Machine, daybreak: markup same False; boxes that differ 1 ['SPAN#expEchoSummary'] e.g. ('SPAN#expEchoSummary', [366, 1212.5, 0, 0], [242.5, 1199.5, 123.5, 17.5]); pixels that differ 0 
+    first markup difference at 288245: main '...label="Help" aria-expanded="false">?</button></strong><span id="expEchoSummary"></span></div><div class="db-view-foot"><p id="expEchoHint" class="db-view-hint">Start the delay, then play or press Test' HERE '...label="Help" aria-expanded="false">?</button></strong><span id="expEchoSummary">600 ms apart · Stopped</span></div><div class="db-view-foot"><p id="expEchoHint" class="db-view-hint">Start the delay, t' 
+ Full Machine, pads: markup same False; boxes that differ 0 []; pixels that differ 0 
+    first markup difference at 288245: main '...label="Help" aria-expanded="false">?</button></strong><span id="expEchoSummary"></span></div><div class="db-view-foot"><p id="expEchoHint" class="db-view-hint">Start the delay, then play or press Test' HERE '...label="Help" aria-expanded="false">?</button></strong><span id="expEchoSummary">600 ms apart · Stopped</span></div><div class="db-view-foot"><p id="expEchoHint" class="db-view-hint">Start the delay, t' 
+ Full Machine, keyboard: markup same False; boxes that differ 0 []; pixels that differ 0 
+    first markup difference at 288245: main '...label="Help" aria-expanded="false">?</button></strong><span id="expEchoSummary"></span></div><div class="db-view-foot"><p id="expEchoHint" class="db-view-hint">Start the delay, then play or press Test' HERE '...label="Help" aria-expanded="false">?</button></strong><span id="expEchoSummary">600 ms apart · Stopped</span></div><div class="db-view-foot"><p id="expEchoHint" class="db-view-hint">Start the delay, t' 
+ Full Machine, synth: markup same False; boxes that differ 0 []; pixels that differ 0 
+    first markup difference at 288260: mai
+PASS U1 1100x800: no controller, MIDI never enabled, against main: as loaded (Daybreak Focus): markup same True; boxes that differ 3 ['DIV', 'DIV.eyebrow', 'H1'] e.g. ('DIV', [16, 8, 225.5, 29.5], [16, 8, 256, 29.5]); pixels that differ 498 in box (181, 10, 271, 17) 
+ Full Machine, daybreak: markup same True; boxes that differ 1 ['SPAN'] e.g. ('SPAN', [24, 1201, 175.5, 14.5], [24, 1201, 191.5, 14.5]); pixels that differ 498 in box (183, 10, 273, 17) 
+ Full Machine, pads: markup same True; boxes that differ 1 ['SPAN'] e.g. ('SPAN', [25, 1868, 175.5, 14.5], [25, 1868, 191.5, 14.5]); pixels that differ 0 
+ Full Machine, keyboard: markup same True; boxes that differ 1 ['SPAN'] e.g. ('SPAN', [25, 1737.5, 175.5, 14.5], [25, 1737.5, 191.5, 14.5]); pixels that differ 498 in box (184, 11, 274, 18) 
+ Full Machine, synth: markup same True; boxes that differ 1 ['SPAN'] e.g. ('SPAN', [25, 1297.5, 175.5, 14.5], [25, 1297.5, 191.5, 14.5]); pixels that differ 498 in box (184, 11, 274, 18) 
+ Full Machine, sequencer: markup same True; boxes that differ 1 ['SPAN'] e.g. ('SPAN', [25, 1692, 175.5, 14.5], [25, 1692, 191.5, 14.5]); pixels that differ 498 in box (184, 11, 274, 18) 
+ Full Machine, mixer: markup same True; boxes that differ 1 ['SPAN'] e.g. ('SPAN', [25, 1054, 175.5, 14.5], [25, 1054, 191.5, 14.5]); pixels that differ 498 in box (184, 11, 274, 18) 
+ Full Machine, effects: markup same True; boxes that differ 7 ['I', 'I#fxAutoFilterDot', 'SPAN', 'SPAN#fxAutoFilterTrail'] e.g. ('I#fxAutoFilterDot', [628.5, 311.5, 15, 15], [582.5, 311.5, 15, 15]); pixels that differ 1662 in box (184, 11, 612, 327) 
+ Full Machine, guide: markup same True; boxes that differ 3 ['DIV.sg-body', 'SPAN', 'UL'] e.g. ('DIV.sg-body', [41, 1584.5, 1018, 150.5], [41, 1584.5, 1018, 537.5]); pixels that differ 497 in box (184, 11, 274, 18) 
+ (control: main's Effects page against itself 0.7 s later: pixels that differ (1282, (412, 311, 644, 327))) 
+ MIDI & Keys menu open, MIDI not enabled: markup same True; boxes that differ 1 ['SPAN'] e.g. ('SPAN', [25, 1202, 175.5, 14.5], [25, 1202, 191.5, 14.5]); pixels that differ 498 in box (184, 11, 274, 18) 
+ Project & tools menu open: markup same True; boxes that differ 1 ['SPAN'] e.g. ('SPAN', [25, 1202, 175.5, 14.5], [25, 1202, 191.5, 14.5]); pixels that differ 498 in box (184, 11, 274, 18) 
+ localStorage identical: True (['shmungGardenV1', 'shmungThemeV2']) 
+ console errors main/branch ([], [])
+FAIL U2 nine other Looks, Daybreak / Mixer / Synth pages at 1366x900 against main: pro/daybreak: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 448 (192, 10, 284, 17) 
+ pro/mixer: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 455 (192, 8, 1097, 38) 
+ pro/synth: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 455 (192, 8, 1097, 38) 
+ sky/daybreak: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 452 (192, 10, 284, 17) 
+ sky/mixer: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 452 (192, 10, 284, 17) 
+ sky/synth: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 452 (192, 10, 284, 17) 
+ neon/daybreak: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 454 (192, 10, 284, 17) 
+ neon/mixer: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 454 (192, 10, 284, 17) 
+ neon/synth: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 454 (192, 10, 284, 17) 
+ dark/daybreak: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 451 (192, 10, 284, 17) 
+ dark/mixer: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 451 (192, 10, 284, 17) 
+ dark/synth: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 451 (192, 10, 284, 17) 
+ storm/daybreak: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 451 (192, 10, 284, 17) 
+ storm/mixer: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 451 (192, 10, 284, 17) 
+ storm/synth: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 451 (192, 10, 284, 17) 
+ reggae/daybreak: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 451 (192, 10, 284, 17) 
+ reggae/mixer: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 451 (192, 10, 284, 17) 
+ reggae/synth: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 451 (192, 10, 284, 17) 
+ primary/daybreak: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 454 (192, 10, 284, 17) 
+ primary/mixer: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 454 (192, 10, 284, 17) 
+ primary/synth: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 454 (192, 10, 284, 17) 
+ swiss/daybreak: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 454 (192, 10, 284, 17) 
+ swiss/mixer: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 454 (192, 10, 284, 17) 
+ swiss/synth: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 454 (192, 10, 284, 17) 
+ regal/daybreak: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 451 (192, 10, 284, 17) 
+ regal/mixer: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 451 (192, 10, 284, 17) 
+ regal/synth: boxes differ 4 ['DIV', 'DIV.eyebrow', 'H1', 'SPAN'], pixels 451 (192, 10, 284, 17)
+FAIL U3 top bar height against main, 700-1000 px every 3 px plus six wider (five Looks): garden focus: same at every width tested 
+ garden full: differs at 22 widths, ranges [(784, 793), (808, 826), (919, 949)], e.g. (784, 99.2, 111.1) and (949, 75.5, 87.3) (width, main px, here px) 
+ sky focus: same at every width tested 
+ sky full: differs at 21 widths, ranges [(802, 811), (826, 844), (955, 982)], e.g. (802, 87.2, 99.1) and (982, 47, 58.5) (width, main px, here px) 
+ swiss focus: same at every width tested 
+ swiss full: differs at 21 widths, ranges [(802, 811), (826, 844), (955, 982)], e.g. (802, 87.2, 99.1) and (982, 47, 58.5) (width, main px, here px) 
+ regal focus: same at every width tested 
+ regal full: differs at 21 widths, ranges [(802, 811), (826, 844), (955, 982)], e.g. (802, 87.2, 99.1) and (982, 47, 58.5) (width, main px, here px) 
+ pro focus: same at every width tested 
+ pro full: differs at 21 widths, ranges [(802, 811), (826, 844), (955, 982)], e.g. (802, 87.2, 99.1) and (982, 47, 58.5) (width, main px, here px)
+FAIL U4 Undo/Redo and autosave with controller moves: MPK knob takes Feedback 30 -> 71; history then {'undo': 'Undo Daybreak feedback', 'redo': None}; Undo -> 30; Redo -> 71 ok 
+ Push encoder 3 x10 takes Echo level 52 -> 62; history {'undo': 'Undo Daybreak echo level', 'redo': None}; one Undo -> 52 ok 
+ Undo pressed straight after a knob move (knob still awake): Feedback 71 -> 30, 1.5 s later 30, history {'undo': 'Undo Load drum kit', 'redo': 'Redo Daybreak feedback'} 
+ tempo encoder 100 -> 107; Undo -> 100; history title {'undo': None, 'redo': 'Redo Load drum kit'} 
+ after a knob move, stored within 5 s: writes ['autosave:1797526439658', 'autosave:1797526441165', 'autosave:1797526444158', 'refs:autosave:1797526439658']; page reopened: Feedback 38 BAD 
+ errors []
+PASS U4b Undo/Redo by keyboard with MIDI never enabled: same as main: main (40, {'undo': 'Undo Daybreak feedback', 'redo': None}, 38, {'undo': None, 'redo': 'Redo Daybreak feedback'}) 
+ here (40, {'undo': 'Undo Daybreak feedback', 'redo': None}, 38, {'undo': None, 'redo': 'Redo Daybreak feedback'})

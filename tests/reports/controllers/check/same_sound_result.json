@@ -1,0 +1,79 @@
+{
+ "rows": [
+  [
+   "A built by the same clicks in each build",
+   2.682209014892578e-07,
+   2.682209014892578e-07,
+   2.682209014892578e-07,
+   {
+    "samples": 301199,
+    "peak": 0.7595,
+    "rms": 0.08708,
+    "first_export_main_vs_branch": 2.5331974029541016e-07,
+    "second_export_main_vs_branch": 2.682209014892578e-07
+   }
+  ],
+  [
+   "B same, Daybreak delay running",
+   2.5331974029541016e-07,
+   2.682209014892578e-07,
+   2.682209014892578e-07,
+   {
+    "samples": 327341,
+    "peak": 0.758,
+    "rms": 0.08327,
+    "first_export_main_vs_branch": 2.5331974029541016e-07,
+    "second_export_main_vs_branch": 2.5331974029541016e-07
+   }
+  ],
+  [
+   "C file saved by main, opened in both",
+   2.682209014892578e-07,
+   2.682209014892578e-07,
+   2.4586915969848633e-07,
+   {
+    "samples": 301199,
+    "peak": 0.7595,
+    "rms": 0.08708,
+    "first_export_main_vs_branch": 2.682209014892578e-07,
+    "second_export_main_vs_branch": 2.5331974029541016e-07
+   }
+  ],
+  [
+   "D file saved by this branch, opened in both",
+   2.682209014892578e-07,
+   2.682209014892578e-07,
+   2.4586915969848633e-07,
+   {
+    "samples": 301199,
+    "peak": 0.7595,
+    "rms": 0.08708,
+    "first_export_main_vs_branch": 2.682209014892578e-07,
+    "second_export_main_vs_branch": 2.4586915969848633e-07
+   }
+  ],
+  [
+   "E file saved by main, Daybreak running",
+   2.682209014892578e-07,
+   2.682209014892578e-07,
+   2.5331974029541016e-07,
+   {
+    "samples": 327341,
+    "peak": 0.758,
+    "rms": 0.08327,
+    "first_export_main_vs_branch": 2.682209014892578e-07,
+    "second_export_main_vs_branch": 2.5331974029541016e-07
+   }
+  ]
+ ],
+ "file_diffs": [
+  [
+   ".app",
+   "('Shmung Machine EXP 0.3.42 Returns', 'Shmung Machine EXP 0.3.43 Controllers')"
+  ],
+  [
+   ".savedAt",
+   "('2026-12-17T16:11:13.497Z', '2026-12-17T16:11:30.576Z')"
+  ]
+ ]
+}

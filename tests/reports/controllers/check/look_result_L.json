@@ -1,0 +1,1100 @@
+{
+ "L": {
+  "bad": [
+   "garden 1366x900 number 1 on the Daybreak page: contrast 1.0:1",
+   "garden 1366x900 number 2 on the Daybreak page: contrast 2.79:1",
+   "garden 1366x900 number 3 on the Daybreak page: contrast 1.0:1",
+   "garden 1366x900 Mixer hint 'Turn down to pick up' lies over text: ['-40.0 dB']",
+   "garden 1366x900 Mixer hint 'Turn up to pick up' lies over text: ['6.0 dB']",
+   "garden 1366x900 Synth hint 'Turn up to pick up' lies over text: ['8.0 kHz']",
+   "pro 1366x900 number 1 on the Daybreak page: contrast 1.0:1",
+   "pro 1366x900 number 3 on the Daybreak page: contrast 1.0:1",
+   "pro 1366x900 Mixer hint 'Turn down to pick up' lies over text: ['-40.0 dB']",
+   "pro 1366x900 Mixer hint 'Turn up to pick up' lies over text: ['6.0 dB']",
+   "pro 1366x900 Synth hint 'Turn up to pick up' lies over text: ['8.0 kHz']",
+   "sky 1366x900 number 1 on the Daybreak page: contrast 1.0:1",
+   "sky 1366x900 number 3 on the Daybreak page: contrast 1.0:1",
+   "sky 1366x900 Mixer hint 'Turn down to pick up' lies over text: ['-40.0 dB']",
+   "sky 1366x900 Mixer hint 'Turn up to pick up' lies over text: ['6.0 dB']",
+   "sky 1366x900 Synth hint 'Turn up to pick up' lies over text: ['8.0 kHz']",
+   "neon 1366x900 number 1 on the Daybreak page: contrast 1.0:1",
+   "neon 1366x900 number 3 on the Daybreak page: contrast 1.0:1",
+   "neon 1366x900 Mixer hint 'Turn down to pick up' lies over text: ['-40.0 dB']",
+   "neon 1366x900 Mixer hint 'Turn up to pick up' lies over text: ['6.0 dB']",
+   "neon 1366x900 Synth hint 'Turn up to pick up' lies over text: ['8.0 kHz']",
+   "dark 1366x900 number 1 on the Daybreak page: contrast 1.0:1",
+   "dark 1366x900 number 3 on the Daybreak page: contrast 1.0:1",
+   "dark 1366x900 Mixer hint 'Turn down to pick up' lies over text: ['-40.0 dB']",
+   "dark 1366x900 Mixer hint 'Turn up to pick up' lies over text: ['6.0 dB']",
+   "dark 1366x900 Synth hint 'Turn up to pick up' lies over text: ['8.0 kHz']",
+   "storm 1366x900 number 1 on the Daybreak page: contrast 1.0:1",
+   "storm 1366x900 number 3 on the Daybreak page: contrast 1.0:1",
+   "storm 1366x900 Mixer hint 'Turn down to pick up' lies over text: ['-40.0 dB']",
+   "storm 1366x900 Mixer hint 'Turn up to pick up' lies over text: ['6.0 dB']",
+   "storm 1366x900 Synth hint 'Turn up to pick up' lies over text: ['8.0 kHz']",
+   "reggae 1366x900 number 1 on the Daybreak page: contrast 1.0:1",
+   "reggae 1366x900 number 3 on the Daybreak page: contrast 1.0:1",
+   "reggae 1366x900 Mixer hint 'Turn down to pick up' lies over text: ['-40.0 dB']",
+   "reggae 1366x900 Mixer hint 'Turn up to pick up' lies over text: ['6.0 dB']",
+   "reggae 1366x900 Synth hint 'Turn up to pick up' lies over text: ['8.0 kHz']",
+   "primary 1366x900 number 1 on the Daybreak page: contrast 1.0:1",
+   "primary 1366x900 number 3 on the Daybreak page: contrast 1.0:1",
+   "primary 1366x900 Mixer hint 'Turn down to pick up' lies over text: ['-40.0 dB']",
+   "primary 1366x900 Mixer hint 'Turn up to pick up' lies over text: ['6.0 dB']",
+   "primary 1366x900 Synth hint 'Turn up to pick up' lies over text: ['8.0 kHz']",
+   "swiss 1366x900 number 1 on the Daybreak page: contrast 1.0:1",
+   "swiss 1366x900 number 3 on the Daybreak page: contrast 1.0:1",
+   "swiss 1366x900 Mixer hint 'Turn down to pick up' lies over text: ['-40.0 dB']",
+   "swiss 1366x900 Mixer hint 'Turn up to pick up' lies over text: ['6.0 dB']",
+   "swiss 1366x900 Synth hint 'Turn up to pick up' lies over text: ['8.0 kHz']",
+   "regal 1366x900 number 1 on the Daybreak page: contrast 1.0:1",
+   "regal 1366x900 number 3 on the Daybreak page: contrast 1.0:1",
+   "regal 1366x900 Mixer hint 'Turn down to pick up' lies over text: ['-40.0 dB']",
+   "regal 1366x900 Mixer hint 'Turn up to pick up' lies over text: ['6.0 dB']",
+   "regal 1366x900 Synth hint 'Turn up to pick up' lies over text: ['8.0 kHz']"
+  ],
+  "notes": {
+   "garden": {
+    "menu": "worst live-text contrast 7.99:1, smallest type 12 px, shortest target 44 px",
+    "menu_box": {
+     "panel": [
+      605,
+      49,
+      390,
+      642
+     ],
+     "offRight": false,
+     "offBottom": false,
+     "scrollsInside": false,
+     "sideways": false,
+     "pageSideways": false
+    },
+    "rings": {
+     "#midiLearnBtn": [
+      "solid",
+      2,
+      "rgb(236, 226, 200)"
+     ],
+     "#midiPanicBtn": [
+      "solid",
+      2,
+      "rgb(236, 226, 200)"
+     ],
+     ".midi-device-on": [
+      "solid",
+      2,
+      "rgb(236, 226, 200)"
+     ]
+    },
+    "daybreak_marks": "8 of 8 numbers visible (More opened by the probe: 1 panel)",
+    "daybreak_hints": [
+     {
+      "text": "Turn up to pick up",
+      "short": false,
+      "x": 814,
+      "y": 237,
+      "w": 130,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": []
+     },
+     {
+      "text": "Turn down to pick up",
+      "short": false,
+      "x": 1199,
+      "y": 237,
+      "w": 146,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": []
+     }
+    ],
+    "hint_contrast": 15.42,
+    "number_contrast_daybreak": 1.0,
+    "mixer_hints": [
+     {
+      "text": "Turn down to pick up",
+      "short": true,
+      "x": 216,
+      "y": 620,
+      "w": 93,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "-40.0 dB"
+      ]
+     },
+     {
+      "text": "Turn up to pick up",
+      "short": true,
+      "x": 480,
+      "y": 620,
+      "w": 77,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "6.0 dB"
+      ]
+     }
+    ],
+    "number_contrast_mixer": 7.34,
+    "synth_hints": [
+     {
+      "text": "Turn up to pick up",
+      "short": true,
+      "x": 746,
+      "y": 484,
+      "w": 77,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "8.0 kHz"
+      ]
+     }
+    ]
+   },
+   "pro": {
+    "menu": "worst live-text contrast 6.72:1, smallest type 12 px, shortest target 44 px",
+    "menu_box": {
+     "panel": [
+      595,
+      46,
+      390,
+      642
+     ],
+     "offRight": false,
+     "offBottom": false,
+     "scrollsInside": false,
+     "sideways": false,
+     "pageSideways": false
+    },
+    "rings": {
+     "#midiLearnBtn": [
+      "solid",
+      2,
+      "rgb(228, 228, 231)"
+     ],
+     "#midiPanicBtn": [
+      "solid",
+      2,
+      "rgb(228, 228, 231)"
+     ],
+     ".midi-device-on": [
+      "solid",
+      2,
+      "rgb(228, 228, 231)"
+     ]
+    },
+    "daybreak_marks": "8 of 8 numbers visible (More opened by the probe: 1 panel)",
+    "daybreak_hints": [
+     {
+      "text": "Turn up to pick up",
+      "short": false,
+      "x": 809,
+      "y": 237,
+      "w": 141,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": []
+     },
+     {
+      "text": "Turn down to pick up",
+      "short": false,
+      "x": 1193,
+      "y": 237,
+      "w": 158,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": []
+     }
+    ],
+    "hint_contrast": 14.86,
+    "number_contrast_daybreak": 1.0,
+    "mixer_hints": [
+     {
+      "text": "Turn down to pick up",
+      "short": true,
+      "x": 213,
+      "y": 619,
+      "w": 98,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "-40.0 dB"
+      ]
+     },
+     {
+      "text": "Turn up to pick up",
+      "short": true,
+      "x": 477,
+      "y": 619,
+      "w": 81,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "6.0 dB"
+      ]
+     }
+    ],
+    "number_contrast_mixer": 5.96,
+    "synth_hints": [
+     {
+      "text": "Turn up to pick up",
+      "short": true,
+      "x": 743,
+      "y": 484,
+      "w": 81,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "8.0 kHz"
+      ]
+     }
+    ]
+   },
+   "sky": {
+    "menu": "worst live-text contrast 6.57:1, smallest type 12 px, shortest target 44 px",
+    "menu_box": {
+     "panel": [
+      595,
+      46,
+      390,
+      642
+     ],
+     "offRight": false,
+     "offBottom": false,
+     "scrollsInside": false,
+     "sideways": false,
+     "pageSideways": false
+    },
+    "rings": {
+     "#midiLearnBtn": [
+      "solid",
+      2,
+      "rgb(34, 33, 37)"
+     ],
+     "#midiPanicBtn": [
+      "solid",
+      2,
+      "rgb(34, 33, 37)"
+     ],
+     ".midi-device-on": [
+      "solid",
+      2,
+      "rgb(34, 33, 37)"
+     ]
+    },
+    "daybreak_marks": "8 of 8 numbers visible (More opened by the probe: 1 panel)",
+    "daybreak_hints": [
+     {
+      "text": "Turn up to pick up",
+      "short": false,
+      "x": 809,
+      "y": 237,
+      "w": 141,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": []
+     },
+     {
+      "text": "Turn down to pick up",
+      "short": false,
+      "x": 1193,
+      "y": 237,
+      "w": 158,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": []
+     }
+    ],
+    "hint_contrast": 14.92,
+    "number_contrast_daybreak": 1.0,
+    "mixer_hints": [
+     {
+      "text": "Turn down to pick up",
+      "short": true,
+      "x": 213,
+      "y": 619,
+      "w": 98,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "-40.0 dB"
+      ]
+     },
+     {
+      "text": "Turn up to pick up",
+      "short": true,
+      "x": 477,
+      "y": 619,
+      "w": 81,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "6.0 dB"
+      ]
+     }
+    ],
+    "number_contrast_mixer": 5.34,
+    "synth_hints": [
+     {
+      "text": "Turn up to pick up",
+      "short": true,
+      "x": 743,
+      "y": 484,
+      "w": 81,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "8.0 kHz"
+      ]
+     }
+    ]
+   },
+   "neon": {
+    "menu": "worst live-text contrast 7.84:1, smallest type 12 px, shortest target 44 px",
+    "menu_box": {
+     "panel": [
+      595,
+      46,
+      390,
+      642
+     ],
+     "offRight": false,
+     "offBottom": false,
+     "scrollsInside": false,
+     "sideways": false,
+     "pageSideways": false
+    },
+    "rings": {
+     "#midiLearnBtn": [
+      "solid",
+      2,
+      "rgb(33, 19, 41)"
+     ],
+     "#midiPanicBtn": [
+      "solid",
+      2,
+      "rgb(33, 19, 41)"
+     ],
+     ".midi-device-on": [
+      "solid",
+      2,
+      "rgb(33, 19, 41)"
+     ]
+    },
+    "daybreak_marks": "8 of 8 numbers visible (More opened by the probe: 1 panel)",
+    "daybreak_hints": [
+     {
+      "text": "Turn up to pick up",
+      "short": false,
+      "x": 809,
+      "y": 237,
+      "w": 141,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": []
+     },
+     {
+      "text": "Turn down to pick up",
+      "short": false,
+      "x": 1193,
+      "y": 237,
+      "w": 158,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": []
+     }
+    ],
+    "hint_contrast": 16.65,
+    "number_contrast_daybreak": 1.0,
+    "mixer_hints": [
+     {
+      "text": "Turn down to pick up",
+      "short": true,
+      "x": 213,
+      "y": 619,
+      "w": 98,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "-40.0 dB"
+      ]
+     },
+     {
+      "text": "Turn up to pick up",
+      "short": true,
+      "x": 477,
+      "y": 619,
+      "w": 81,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "6.0 dB"
+      ]
+     }
+    ],
+    "number_contrast_mixer": 7.37,
+    "synth_hints": [
+     {
+      "text": "Turn up to pick up",
+      "short": true,
+      "x": 743,
+      "y": 484,
+      "w": 81,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "8.0 kHz"
+      ]
+     }
+    ]
+   },
+   "dark": {
+    "menu": "worst live-text contrast 10.91:1, smallest type 12 px, shortest target 44 px",
+    "menu_box": {
+     "panel": [
+      595,
+      46,
+      390,
+      642
+     ],
+     "offRight": false,
+     "offBottom": false,
+     "scrollsInside": false,
+     "sideways": false,
+     "pageSideways": false
+    },
+    "rings": {
+     "#midiLearnBtn": [
+      "solid",
+      2,
+      "rgb(244, 244, 242)"
+     ],
+     "#midiPanicBtn": [
+      "solid",
+      2,
+      "rgb(244, 244, 242)"
+     ],
+     ".midi-device-on": [
+      "solid",
+      2,
+      "rgb(244, 244, 242)"
+     ]
+    },
+    "daybreak_marks": "8 of 8 numbers visible (More opened by the probe: 1 panel)",
+    "daybreak_hints": [
+     {
+      "text": "Turn up to pick up",
+      "short": false,
+      "x": 809,
+      "y": 237,
+      "w": 141,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": []
+     },
+     {
+      "text": "Turn down to pick up",
+      "short": false,
+      "x": 1193,
+      "y": 237,
+      "w": 158,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": []
+     }
+    ],
+    "hint_contrast": 17.28,
+    "number_contrast_daybreak": 1.0,
+    "mixer_hints": [
+     {
+      "text": "Turn down to pick up",
+      "short": true,
+      "x": 213,
+      "y": 619,
+      "w": 98,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "-40.0 dB"
+      ]
+     },
+     {
+      "text": "Turn up to pick up",
+      "short": true,
+      "x": 477,
+      "y": 619,
+      "w": 81,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "6.0 dB"
+      ]
+     }
+    ],
+    "number_contrast_mixer": 8.74,
+    "synth_hints": [
+     {
+      "text": "Turn up to pick up",
+      "short": true,
+      "x": 743,
+      "y": 484,
+      "w": 81,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "8.0 kHz"
+      ]
+     }
+    ]
+   },
+   "storm": {
+    "menu": "worst live-text contrast 11.23:1, smallest type 12 px, shortest target 44 px",
+    "menu_box": {
+     "panel": [
+      595,
+      46,
+      390,
+      642
+     ],
+     "offRight": false,
+     "offBottom": false,
+     "scrollsInside": false,
+     "sideways": false,
+     "pageSideways": false
+    },
+    "rings": {
+     "#midiLearnBtn": [
+      "solid",
+      2,
+      "rgb(245, 243, 248)"
+     ],
+     "#midiPanicBtn": [
+      "solid",
+      2,
+      "rgb(245, 243, 248)"
+     ],
+     ".midi-device-on": [
+      "solid",
+      2,
+      "rgb(245, 243, 248)"
+     ]
+    },
+    "daybreak_marks": "8 of 8 numbers visible (More opened by the probe: 1 panel)",
+    "daybreak_hints": [
+     {
+      "text": "Turn up to pick up",
+      "short": false,
+      "x": 809,
+      "y": 237,
+      "w": 141,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": []
+     },
+     {
+      "text": "Turn down to pick up",
+      "short": false,
+      "x": 1193,
+      "y": 237,
+      "w": 158,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": []
+     }
+    ],
+    "hint_contrast": 16.96,
+    "number_contrast_daybreak": 1.0,
+    "mixer_hints": [
+     {
+      "text": "Turn down to pick up",
+      "short": true,
+      "x": 213,
+      "y": 619,
+      "w": 98,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "-40.0 dB"
+      ]
+     },
+     {
+      "text": "Turn up to pick up",
+      "short": true,
+      "x": 477,
+      "y": 619,
+      "w": 81,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "6.0 dB"
+      ]
+     }
+    ],
+    "number_contrast_mixer": 8.73,
+    "synth_hints": [
+     {
+      "text": "Turn up to pick up",
+      "short": true,
+      "x": 743,
+      "y": 484,
+      "w": 81,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "8.0 kHz"
+      ]
+     }
+    ]
+   },
+   "reggae": {
+    "menu": "worst live-text contrast 9.73:1, smallest type 12 px, shortest target 44 px",
+    "menu_box": {
+     "panel": [
+      595,
+      46,
+      390,
+      642
+     ],
+     "offRight": false,
+     "offBottom": false,
+     "scrollsInside": false,
+     "sideways": false,
+     "pageSideways": false
+    },
+    "rings": {
+     "#midiLearnBtn": [
+      "solid",
+      2,
+      "rgb(248, 241, 215)"
+     ],
+     "#midiPanicBtn": [
+      "solid",
+      2,
+      "rgb(248, 241, 215)"
+     ],
+     ".midi-device-on": [
+      "solid",
+      2,
+      "rgb(248, 241, 215)"
+     ]
+    },
+    "daybreak_marks": "8 of 8 numbers visible (More opened by the probe: 1 panel)",
+    "daybreak_hints": [
+     {
+      "text": "Turn up to pick up",
+      "short": false,
+      "x": 809,
+      "y": 237,
+      "w": 141,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": []
+     },
+     {
+      "text": "Turn down to pick up",
+      "short": false,
+      "x": 1193,
+      "y": 237,
+      "w": 158,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": []
+     }
+    ],
+    "hint_contrast": 14.96,
+    "number_contrast_daybreak": 1.0,
+    "mixer_hints": [
+     {
+      "text": "Turn down to pick up",
+      "short": true,
+      "x": 213,
+      "y": 619,
+      "w": 98,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "-40.0 dB"
+      ]
+     },
+     {
+      "text": "Turn up to pick up",
+      "short": true,
+      "x": 477,
+      "y": 619,
+      "w": 81,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "6.0 dB"
+      ]
+     }
+    ],
+    "number_contrast_mixer": 7.19,
+    "synth_hints": [
+     {
+      "text": "Turn up to pick up",
+      "short": true,
+      "x": 743,
+      "y": 484,
+      "w": 81,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "8.0 kHz"
+      ]
+     }
+    ]
+   },
+   "primary": {
+    "menu": "worst live-text contrast 7.8:1, smallest type 12 px, shortest target 44 px",
+    "menu_box": {
+     "panel": [
+      595,
+      46,
+      390,
+      642
+     ],
+     "offRight": false,
+     "offBottom": false,
+     "scrollsInside": false,
+     "sideways": false,
+     "pageSideways": false
+    },
+    "rings": {
+     "#midiLearnBtn": [
+      "solid",
+      2,
+      "rgb(17, 17, 17)"
+     ],
+     "#midiPanicBtn": [
+      "solid",
+      2,
+      "rgb(17, 17, 17)"
+     ],
+     ".midi-device-on": [
+      "solid",
+      2,
+      "rgb(17, 17, 17)"
+     ]
+    },
+    "daybreak_marks": "8 of 8 numbers visible (More opened by the probe: 1 panel)",
+    "daybreak_hints": [
+     {
+      "text": "Turn up to pick up",
+      "short": false,
+      "x": 809,
+      "y": 237,
+      "w": 141,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": []
+     },
+     {
+      "text": "Turn down to pick up",
+      "short": false,
+      "x": 1193,
+      "y": 237,
+      "w": 158,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": []
+     }
+    ],
+    "hint_contrast": 17.15,
+    "number_contrast_daybreak": 1.0,
+    "mixer_hints": [
+     {
+      "text": "Turn down to pick up",
+      "short": true,
+      "x": 213,
+      "y": 619,
+      "w": 98,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "-40.0 dB"
+      ]
+     },
+     {
+      "text": "Turn up to pick up",
+      "short": true,
+      "x": 477,
+      "y": 619,
+      "w": 81,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "6.0 dB"
+      ]
+     }
+    ],
+    "number_contrast_mixer": 7.1,
+    "synth_hints": [
+     {
+      "text": "Turn up to pick up",
+      "short": true,
+      "x": 743,
+      "y": 484,
+      "w": 81,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "8.0 kHz"
+      ]
+     }
+    ]
+   },
+   "swiss": {
+    "menu": "worst live-text contrast 7.21:1, smallest type 12 px, shortest target 44 px",
+    "menu_box": {
+     "panel": [
+      595,
+      46,
+      390,
+      642
+     ],
+     "offRight": false,
+     "offBottom": false,
+     "scrollsInside": false,
+     "sideways": false,
+     "pageSideways": false
+    },
+    "rings": {
+     "#midiLearnBtn": [
+      "solid",
+      2,
+      "rgb(17, 17, 15)"
+     ],
+     "#midiPanicBtn": [
+      "solid",
+      2,
+      "rgb(17, 17, 15)"
+     ],
+     ".midi-device-on": [
+      "solid",
+      2,
+      "rgb(17, 17, 15)"
+     ]
+    },
+    "daybreak_marks": "8 of 8 numbers visible (More opened by the probe: 1 panel)",
+    "daybreak_hints": [
+     {
+      "text": "Turn up to pick up",
+      "short": false,
+      "x": 809,
+      "y": 237,
+      "w": 141,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": []
+     },
+     {
+      "text": "Turn down to pick up",
+      "short": false,
+      "x": 1193,
+      "y": 237,
+      "w": 158,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": []
+     }
+    ],
+    "hint_contrast": 16.73,
+    "number_contrast_daybreak": 1.0,
+    "mixer_hints": [
+     {
+      "text": "Turn down to pick up",
+      "short": true,
+      "x": 213,
+      "y": 619,
+      "w": 98,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "-40.0 dB"
+      ]
+     },
+     {
+      "text": "Turn up to pick up",
+      "short": true,
+      "x": 477,
+      "y": 619,
+      "w": 81,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "6.0 dB"
+      ]
+     }
+    ],
+    "number_contrast_mixer": 6.31,
+    "synth_hints": [
+     {
+      "text": "Turn up to pick up",
+      "short": true,
+      "x": 743,
+      "y": 484,
+      "w": 81,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "8.0 kHz"
+      ]
+     }
+    ]
+   },
+   "regal": {
+    "menu": "worst live-text contrast 10.3:1, smallest type 12 px, shortest target 44 px",
+    "menu_box": {
+     "panel": [
+      595,
+      46,
+      390,
+      642
+     ],
+     "offRight": false,
+     "offBottom": false,
+     "scrollsInside": false,
+     "sideways": false,
+     "pageSideways": false
+    },
+    "rings": {
+     "#midiLearnBtn": [
+      "solid",
+      2,
+      "rgb(247, 238, 216)"
+     ],
+     "#midiPanicBtn": [
+      "solid",
+      2,
+      "rgb(247, 238, 216)"
+     ],
+     ".midi-device-on": [
+      "solid",
+      2,
+      "rgb(247, 238, 216)"
+     ]
+    },
+    "daybreak_marks": "8 of 8 numbers visible (More opened by the probe: 1 panel)",
+    "daybreak_hints": [
+     {
+      "text": "Turn up to pick up",
+      "short": false,
+      "x": 809,
+      "y": 237,
+      "w": 141,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": []
+     },
+     {
+      "text": "Turn down to pick up",
+      "short": false,
+      "x": 1193,
+      "y": 237,
+      "w": 158,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": []
+     }
+    ],
+    "hint_contrast": 15.81,
+    "number_contrast_daybreak": 1.0,
+    "mixer_hints": [
+     {
+      "text": "Turn down to pick up",
+      "short": true,
+      "x": 213,
+      "y": 619,
+      "w": 98,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "-40.0 dB"
+      ]
+     },
+     {
+      "text": "Turn up to pick up",
+      "short": true,
+      "x": 477,
+      "y": 619,
+      "w": 81,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "6.0 dB"
+      ]
+     }
+    ],
+    "number_contrast_mixer": 8.06,
+    "synth_hints": [
+     {
+      "text": "Turn up to pick up",
+      "short": true,
+      "x": 743,
+      "y": 484,
+      "w": 81,
+      "h": 24,
+      "size": "12px",
+      "inView": true,
+      "covers": [
+       "8.0 kHz"
+      ]
+     }
+    ]
+   }
+  },
+  "errors": []
+ }
+}

@@ -1,0 +1,14 @@
+{
+ "P1 Push touch notes 0-12 never sound, light or get learned": {
+  "ok": true,
+  "detail": "target pads: sounds started 0, synth voices 0, activity light [], pads lit [] ok | target sample: sounds started 0, synth voices 0, activity light [], pads lit [] ok | target synth: sounds started 0, synth voices 0, activity light [], pads lit [] ok | Learn waiting on pad 03: 13 touch notes, 50 active-sensing, clock, start, stop: learned [] ok | then the top-right Push pad (note 99, a dark one) pressed: learned {'n0:99': {'t': 'pad', 'i': 2}} | console errors []"
+ },
+ "P2 Push 4x4 in screen position; the other 48 silent and dark": {
+  "ok": true,
+  "detail": "on-screen grid 4x4; 16 Push pads pressed by position: wrong [] | target pads: the other 48 grid notes plus every note 13-35 and 100-127: sounds 0, synth voices 0, pads lit [] ok | target sample: the other 48 grid notes plus every note 13-35 and 100-127: sounds 0, synth voices 0, pads lit [] ok | target synth: the other 48 grid notes plus every note 13-35 and 100-127: sounds 0, synth voices 0, pads lit [] ok | notes outside the 4x4 ever sent a colour: [] | errors []"
+ },
+ "P3 lights: only the Push Live Port, never before Enable, all off on Off / hidden / unplug / MIDI off / page close": {
+  "ok": false,
+  "detail": "MIDI never enabled, pattern played and pads pressed: messages sent 0, inputs listened to [] ok | on Enable MIDI: 67 messages, ports ['Ableton Push 2 Live Port'], all 3-byte note-on/controller on channel 1: True; colours used [0, 125, 127] | after playing the MPK49, another synth and the pattern: ports written to ['Ableton Push 2 Live Port'] ok | white flashes seen 4 | Push switched Off: 67 messages, every light off: True [] | while Off, a pad pressed on screen: messages sent 0 ok | switched On again: 16 pads lit again: True | tab hidden: every light off: True [] | pattern playing while hidden: messages sent 0 ok | tab shown again: 16 pads lit: True | Push unplugged, pattern played: messages to other ports 0, to the (gone) Push 0; list ['Akai MPK49', 'Other Synth'] | replugged: 67 messages, 16 pads lit from scratch: True | Turn MIDI off: every light off: True; listening []; manager hidden True; markers 0; button 'Enable MIDI' | after MIDI off, pattern played: sent 0 ok | page left (real navigation): 0 messages on the way out, all lights off: False, ports []"
+ }
+}

@@ -1,0 +1,41 @@
+--- M pro: 6 measured problems; {"menu": "worst live-text contrast 6.72:1, smallest type 12 px, shortest target 44 px", "menu_box": {"panel": [329, 46, 390, 642], "offRight": false, "offBottom": false, "scrollsInside": false, "sideways": false, "pageSideways": false}, "rings": {"#midiLearnBtn": ["solid", 2, "rgb(228, 228, 231)"], "#midiPanicBtn": ["solid", 2, "rgb(228, 228, 231)"], ".midi-device-on": ["solid", 2, "rgb(228, 228, 231)"]}, "daybreak_marks": "8 of 8 numbers visible (More opened by the probe: 1 panel)", "daybreak_hints": [{"text": "Turn up to pick up", "short": false, "x": 625, "y": 237, "w": 141, "h": 24, "size": "12px", "inView": true, "covers": []}, {"text": "Turn down to pick up", "short": false, "x": 927, "y": 237, "w": 158, "h": 24, "size": "12px", "inView": true, "covers": []}], "hint_contrast": 14.86, "number_contrast_daybreak": 1.0, "mixer_hints": [{"text": "Turn down to pick up", "short": true, "x
+    pro 1100x800 number 1 on the Daybreak page: contrast 1.0:1
+    pro 1100x800 number 3 on the Daybreak page: contrast 1.0:1
+    pro 1100x800 Mixer numbers: [['number 7 off the window', 1120]]
+    pro 1100x800 Mixer hint 'Turn down to pick up' lies over text: ['-40.0 dB']
+    pro 1100x800 Mixer hint 'Turn up to pick up' lies over text: ['6.0 dB']
+    pro 1100x800 Synth hint 'Turn up to pick up' lies over text: ['8.0 kHz']
+--- M neon: 6 measured problems; {"menu": "worst live-text contrast 7.84:1, smallest type 12 px, shortest target 44 px", "menu_box": {"panel": [329, 46, 390, 642], "offRight": false, "offBottom": false, "scrollsInside": false, "sideways": false, "pageSideways": false}, "rings": {"#midiLearnBtn": ["solid", 2, "rgb(33, 19, 41)"], "#midiPanicBtn": ["solid", 2, "rgb(33, 19, 41)"], ".midi-device-on": ["solid", 2, "rgb(33, 19, 41)"]}, "daybreak_marks": "8 of 8 numbers visible (More opened by the probe: 1 panel)", "daybreak_hints": [{"text": "Turn up to pick up", "short": false, "x": 625, "y": 237, "w": 141, "h": 24, "size": "12px", "inView": true, "covers": []}, {"text": "Turn down to pick up", "short": false, "x": 927, "y": 237, "w": 158, "h": 24, "size": "12px", "inView": true, "covers": []}], "hint_contrast": 16.65, "number_contrast_daybreak": 1.0, "mixer_hints": [{"text": "Turn down to pick up", "short": true, "x": 213, "
+    neon 1100x800 number 1 on the Daybreak page: contrast 1.05:1
+    neon 1100x800 number 3 on the Daybreak page: contrast 1.0:1
+    neon 1100x800 Mixer numbers: [['number 7 off the window', 1120]]
+    neon 1100x800 Mixer hint 'Turn down to pick up' lies over text: ['-40.0 dB']
+    neon 1100x800 Mixer hint 'Turn up to pick up' lies over text: ['6.0 dB']
+    neon 1100x800 Synth hint 'Turn up to pick up' lies over text: ['8.0 kHz']
+--- M reggae: 5 measured problems; {"menu": "worst live-text contrast 9.73:1, smallest type 12 px, shortest target 44 px", "menu_box": {"panel": [329, 46, 390, 642], "offRight": false, "offBottom": false, "scrollsInside": false, "sideways": false, "pageSideways": false}, "rings": {"#midiLearnBtn": ["solid", 2, "rgb(248, 241, 215)"], "#midiPanicBtn": ["solid", 2, "rgb(248, 241, 215)"], ".midi-device-on": ["solid", 2, "rgb(248, 241, 215)"]}, "daybreak_marks": "8 of 8 numbers visible (More opened by the probe: 1 panel)", "daybreak_hints": [{"text": "Turn up to pick up", "short": false, "x": 625, "y": 237, "w": 141, "h": 24, "size": "12px", "inView": true, "covers": []}, {"text": "Turn down to pick up", "short": false, "x": 927, "y": 237, "w": 158, "h": 24, "size": "12px", "inView": true, "covers": []}], "hint_contrast": 14.96, "number_contrast_daybreak": 1.0, "mixer_hints": [{"text": "Turn down to pick up", "short": true, "x
+    reggae 1100x800 number 3 on the Daybreak page: contrast 1.0:1
+    reggae 1100x800 Mixer numbers: [['number 7 off the window', 1120]]
+    reggae 1100x800 Mixer hint 'Turn down to pick up' lies over text: ['-40.0 dB']
+    reggae 1100x800 Mixer hint 'Turn up to pick up' lies over text: ['6.0 dB']
+    reggae 1100x800 Synth hint 'Turn up to pick up' lies over text: ['8.0 kHz']
+--- M regal: 5 measured problems; {"menu": "worst live-text contrast 10.3:1, smallest type 12 px, shortest target 44 px", "menu_box": {"panel": [329, 46, 390, 642], "offRight": false, "offBottom": false, "scrollsInside": false, "sideways": false, "pageSideways": false}, "rings": {"#midiLearnBtn": ["solid", 2, "rgb(247, 238, 216)"], "#midiPanicBtn": ["solid", 2, "rgb(247, 238, 216)"], ".midi-device-on": ["solid", 2, "rgb(247, 238, 216)"]}, "daybreak_marks": "8 of 8 numbers visible (More opened by the probe: 1 panel)", "daybreak_hints": [{"text": "Turn up to pick up", "short": false, "x": 625, "y": 237, "w": 141, "h": 24, "size": "12px", "inView": true, "covers": []}, {"text": "Turn down to pick up", "short": false, "x": 927, "y": 237, "w": 158, "h": 24, "size": "12px", "inView": true, "covers": []}], "hint_contrast": 15.81, "number_contrast_daybreak": 1.0, "mixer_hints": [{"text": "Turn down to pick up", "short": true, "x
+    regal 1100x800 number 3 on the Daybreak page: contrast 1.0:1
+    regal 1100x800 Mixer numbers: [['number 7 off the window', 1120]]
+    regal 1100x800 Mixer hint 'Turn down to pick up' lies over text: ['-40.0 dB']
+    regal 1100x800 Mixer hint 'Turn up to pick up' lies over text: ['6.0 dB']
+    regal 1100x800 Synth hint 'Turn up to pick up' lies over text: ['8.0 kHz']
+--- M swiss: 6 measured problems; {"menu": "worst live-text contrast 7.21:1, smallest type 12 px, shortest target 44 px", "menu_box": {"panel": [329, 46, 390, 642], "offRight": false, "offBottom": false, "scrollsInside": false, "sideways": false, "pageSideways": false}, "rings": {"#midiLearnBtn": ["solid", 2, "rgb(17, 17, 15)"], "#midiPanicBtn": ["solid", 2, "rgb(17, 17, 15)"], ".midi-device-on": ["solid", 2, "rgb(17, 17, 15)"]}, "daybreak_marks": "8 of 8 numbers visible (More opened by the probe: 1 panel)", "daybreak_hints": [{"text": "Turn up to pick up", "short": false, "x": 625, "y": 237, "w": 141, "h": 24, "size": "12px", "inView": true, "covers": []}, {"text": "Turn down to pick up", "short": false, "x": 927, "y": 237, "w": 158, "h": 24, "size": "12px", "inView": true, "covers": []}], "hint_contrast": 16.73, "number_contrast_daybreak": 1.0, "mixer_hints": [{"text": "Turn down to pick up", "short": true, "x": 213, "
+    swiss 1100x800 number 1 on the Daybreak page: contrast 1.0:1
+    swiss 1100x800 number 3 on the Daybreak page: contrast 1.0:1
+    swiss 1100x800 Mixer numbers: [['number 7 off the window', 1120]]
+    swiss 1100x800 Mixer hint 'Turn down to pick up' lies over text: ['-40.0 dB']
+    swiss 1100x800 Mixer hint 'Turn up to pick up' lies over text: ['6.0 dB']
+    swiss 1100x800 Synth hint 'Turn up to pick up' lies over text: ['8.0 kHz']
+console errors []
+--- P phone: 5 measured problems; {"menu": "worst live-text contrast 7.99:1, smallest type 12 px, shortest target 44 px", "menu_box": {"panel": [8, 58, 374, 647], "offRight": false, "offBottom": false, "scrollsInside": false, "sideways": false, "pageSideways": false}, "rings": {"#midiLearnBtn": ["solid", 2, "rgb(236, 226, 200)"], "#midiPanicBtn": ["solid", 2, "rgb(236, 226, 200)"], ".midi-device-on": ["solid", 2, "rgb(236, 226, 200)"]}, "daybreak_marks": "8 of 8 numbers visible (More opened by the probe: 1 panel)", "daybreak_hints": [{"text": "Turn up to pick up", "short": false, "x": 254, "y": 433, "w": 130, "h": 24, "size": "12px", "inView": true, "covers": []}, {"text": "Turn down to pick up", "short": false, "x": 238, "y": 566, "w": 146, "h": 24, "size": "12px", "inView": true, "covers": []}], "hint_contrast": 15.42, "number_contrast_daybreak": 7.09, "mixer_hints": [{"text": "Turn down to pick up", "short": true, "x"
+    phone 390x844 Mixer numbers: [['number 3 off the window', 385], ['number 4 off the window', 475], ['number 5 off the window', 607], ['number 6 off the window', 697], ['number 7 off the window', 787]]
+    phone 390x844 Mixer hint 'Turn down to pick up' lies over text: ['-40.0 dB']
+    phone 390x844 Mixer hint 'Turn up to pick up' lies over text: ['6.0 dB']
+    phone 390x844 number 3 on the Mixer page: contrast 1.04:1
+    phone 390x844 Synth hint 'Turn up to pick up' lies over text: ['8.0 kHz']
+console errors []
