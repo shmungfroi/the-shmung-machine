@@ -3877,21 +3877,21 @@ class Slack:
 class Follow:
     """the app's pick-up (ctlFollow) for one slider: min, max, step; screen = the slider's value"""
     def __init__(self, B, mn, mx, step, screen):
-        self.s, self.mn, self.mx, self.step, self.screen, self.picked, self.written = Slack(B), mn, mx, step, screen, False, None
+        self.s, self.mn, self.mx, self.step, self.screen, self.picked, self.written, self.hint = Slack(B), mn, mx, step, screen, False, None, None
     def cv(self, v): return (v - self.mn) / (self.mx - self.mn) * 127
     def write(self, f):
         raw = self.mn + max(0, min(127, f)) / 127 * (self.mx - self.mn)
         return min(self.mx, max(self.mn, _jsround((raw - self.mn) / self.step) * self.step + self.mn))
     def set_screen(self, v): self.screen = v
     def feed(self, raw):
-        ch, f, fp = self.s.feed(raw); hint = None
+        ch, f, fp = self.s.feed(raw)
         if ch:
             sv = self.cv(self.screen)
             if self.picked and self.written is not None and abs(sv - self.written) > 1.01: self.picked = False
             if not self.picked and (abs(f - sv) <= 3 or (fp is not None and (fp - sv) * (f - sv) <= 0)): self.picked = True
-            if self.picked: self.screen = self.write(f); self.written = self.cv(self.screen)
-            else: hint = "up" if f < sv else "down"
-        return self.screen, hint
+            if self.picked: self.screen = self.write(f); self.written = self.cv(self.screen); self.hint = None
+            else: self.hint = "up" if f < sv else "down"   # the hint stays until pick-up (or a page change / switch-off)
+        return self.screen, self.hint
 
 
 # send [value, wait ms] pairs on one controller number; after each: [value sent, the control's value, pick-up hint direction or None]
@@ -3908,10 +3908,9 @@ def ctl_run(a, cc, steps, sel, port=None):
 def ctl_compare(got, model, steps, label):
     """the app's screen value after every message must equal the model's (and the hint must agree)"""
     bad = []
-    for i, ((v, w), (gv, sc, gh)) in enumerate(zip(steps, got)):
+    for i, ((v, w), (_sent, gv, gh)) in enumerate(zip(steps, got)):
         mv, mh = model.feed(v)
         if abs(gv - mv) > 1e-6 or gh != mh: bad.append(f"#{i} raw {v}: screen {gv} hint {gh} (model {mv} {mh})")
-        sc_ = sc
     check(not bad, f"{label}: {len(bad)} of {len(steps)} messages differ from the rule: " + "; ".join(bad[:6]))
     return [g[1] for g in got]
 
@@ -3956,7 +3955,7 @@ def t_c9a(br, srv):
         r = random.Random(9); ctl_run(a, 28, [[r.randint(121, 127), 0] for _ in range(2000)], "#daybreakCharacter")
         check(not ctl_learned(a), f"a knob wobbling 121-127 was learned onto a pad: {ctl_learned(a)}")
         check(not a.errors, f"console errors: {a.errors}")
-        return f"6 x 2000 messages of a 76-83 wobble (knob 4 on Character, on-screen value inside the wobble; one run on knob 6 on LPF; one run with Learn waiting; a fresh filter for each run, first values ' + ', '.join(o.split()[-1] for o in out) + '): nothing moved, hint never shown, nothing learned; 2000 messages of 121-127 on knob 7 with Learn waiting on a pad: not learned"
+        return f"6 x 2000 messages of a 76-83 wobble (knob 4 on Character, on-screen value inside the wobble; one run on knob 6 on LPF; one run with Learn waiting; a fresh filter for each run, first values {', '.join(o.split()[-1] for o in out)}): nothing moved, hint never shown, nothing learned; 2000 messages of 121-127 on knob 7 with Learn waiting on a pad: not learned"
     finally: a.close()
 
 
@@ -4049,7 +4048,7 @@ def t_c9e(br, srv):
     import random
     a = ctl_app(br, srv.url)
     try:
-        rows, n0 = [], 0
+        rows, n0, models = [], 0, {}
         for run in range(30):
             r = random.Random(500 + run)
             knob = run % 2 == 0
@@ -4059,7 +4058,7 @@ def t_c9e(br, srv):
             if run % 5 == 4: start, stop = r.randint(60, 127), 0          # a pull to raw 0
             mid = (start + stop) / 2; screen = mn + mid / 127 * (mx - mn); screen = round(screen / step) * step
             ctl_set_sel(a, sel, screen)
-            m = Follow(B, mn, mx, step, screen)
+            m = models.setdefault(cc, Follow(B, mn, mx, step, screen)); m.set_screen(screen)   # one model per control: it keeps the knob's history
             # the knob's history: one far value first, so this run starts from a known window
             st0 = [[start, 0]]; ctl_compare(ctl_run(a, cc, st0, sel), m, st0, f"run {run} start")
             d = 1 if stop > start else -1
@@ -4095,12 +4094,12 @@ def t_c9f(br, srv):
         check(hint() is None and ctl_val(a, "daybreakFeedback") < 20, "not picked up from above")
         # waiting again, then a page change: the hint goes at once
         ctl_set(a, "daybreakFeedback", 90); st = [[v, 0] for v in range(9, 1, -1)] + [[v, 0] for v in range(2, 30)]; ctl_run(a, 23, st, FB_SEL)
-        check(hint() == "down", f"no hint while waiting: {hint()}")
+        check(hint() == "up", f"no 'Turn up' hint while waiting below the screen value: {hint()}")
         a.tab("mixer"); a.page.wait_for_timeout(50)
         check(hint() is None, "the hint stayed after a page change")
         a.tab("daybreak"); a.page.wait_for_timeout(50)
         # switching the controller off takes a hint away too
-        ctl_run(a, 23, [[v, 0] for v in range(30, 45)], FB_SEL); check(hint() == "down", "no hint before switching off")
+        ctl_run(a, 23, [[v, 0] for v in range(30, 45)], FB_SEL); check(hint() == "up", "no hint before switching off")
         a.js("document.querySelector(\"#midiDeviceList .midi-device[data-device='Akai MPK49'] .midi-device-on\").click()")
         check(hint() is None, "the hint stayed after the controller was switched off")
         check(not a.errors, f"console errors: {a.errors}")
