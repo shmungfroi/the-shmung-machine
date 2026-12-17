@@ -66,6 +66,36 @@
   const access = { inputs: new Map([["t1", input]]), outputs: new Map(), onstatechange: null };
   navigator.requestMIDIAccess = () => Promise.resolve(access);
   T.midi = bytes => input.onmidimessage && input.onmidimessage({ data: new Uint8Array(bytes) });
+  // EXP 0.3.43 Controllers (c tests), only when a test asks:
+  // CFG.noMidi: a browser without Web MIDI (Safari stand-in).
+  // CFG.midi === "controllers": fake controllers named exactly like Justin's: Akai MPK49 Port 1-3 in, Port 1-2 out; Ableton Push 2
+  //   Live Port and User Port in and out (plus CFG.extraMidi: an unprofiled "Other Synth" in and out). Active sensing on both Push
+  //   ports every 300 ms, clock on MPK49 Port 1 every 40 ms. T.send(name, bytes) plays from a port; T.unplug(prefix) / T.plug(prefix)
+  //   remove and return ports (with a state-change event); T.sent: every message the app sent out [port name, bytes, wall ms].
+  // T.liveOsc(): oscillators started and not yet told to stop (Synth notes held on), for the Panic test
+  const oscLive = new Set(), oscStart0 = OscillatorNode.prototype.start, oscStop0 = OscillatorNode.prototype.stop;
+  OscillatorNode.prototype.start = function (...a) { oscLive.add(this); return oscStart0.apply(this, a); };
+  OscillatorNode.prototype.stop = function (...a) { oscLive.delete(this); return oscStop0.apply(this, a); };
+  T.liveOsc = () => oscLive.size;
+  if (CFG.noMidi) { navigator.requestMIDIAccess = undefined; }
+  else if (CFG.midi === "controllers") {
+    const ins = [["mpk1", "Akai MPK49 Port 1"], ["mpk2", "Akai MPK49 Port 2"], ["mpk3", "Akai MPK49 Port 3"], ["pushL", "Ableton Push 2 Live Port"], ["pushU", "Ableton Push 2 User Port"]];
+    const outs = [["mpkO1", "Akai MPK49 Port 1"], ["mpkO2", "Akai MPK49 Port 2"], ["pushOL", "Ableton Push 2 Live Port"], ["pushOU", "Ableton Push 2 User Port"]];
+    if (CFG.extraMidi) { ins.push(["other", "Other Synth"]); outs.push(["otherO", "Other Synth"]); }
+    T.sent = [];
+    const allIn = new Map(ins.map(([id, name]) => [id, { id, name, type: "input", state: "connected", onmidimessage: null }]));
+    const allOut = new Map(outs.map(([id, name]) => [id, { id, name, type: "output", state: "connected", send(b) { T.sent.push([name, Array.from(b), performance.now()]); } }]));
+    const acc = { inputs: new Map(allIn), outputs: new Map(allOut), onstatechange: null };
+    navigator.requestMIDIAccess = () => Promise.resolve(acc);
+    const byName = name => [...acc.inputs.values()].find(i => i.name === name);
+    T.send = (name, bytes) => { const i = byName(name); if (i && i.onmidimessage) i.onmidimessage({ data: new Uint8Array(bytes) }); return !!(i && i.onmidimessage); };
+    T.listening = () => [...acc.inputs.values()].filter(i => i.onmidimessage).map(i => i.name);
+    const change = (port) => { if (acc.onstatechange) acc.onstatechange({ port }); };
+    T.unplug = prefix => { for (const m of [acc.inputs, acc.outputs]) for (const [id, p] of [...m]) if (p.name.startsWith(prefix)) { m.delete(id); p.state = "disconnected"; change(p); } };
+    T.plug = prefix => { for (const [all, m] of [[allIn, acc.inputs], [allOut, acc.outputs]]) for (const [id, p] of all) if (p.name.startsWith(prefix) && !m.has(id)) { p.state = "connected"; m.set(id, p); change(p); } };
+    si0.call(window, () => { T.send("Ableton Push 2 Live Port", [0xFE]); T.send("Ableton Push 2 User Port", [0xFE]); }, 300);
+    si0.call(window, () => T.send("Akai MPK49 Port 1", [0xF8]), 40);
+  }
   // fire a MIDI note when the audio clock reaches a given time
   T.midiAt = (time, bytes) => new Promise(res => {
     const tick = () => { if (T.ctx.currentTime >= time) { T.midi(bytes); res(T.ctx.currentTime); } else setTimeout(tick, 1); };

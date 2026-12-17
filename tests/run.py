@@ -3142,6 +3142,679 @@ def t_r10(br, srv):
         msrv.stop(); shutil.rmtree(tmp, ignore_errors=True)
 
 
+# ------------------------------------------------------------------ EXP 0.3.43 Controllers (c tests; SPEC tests/reports/controllers/SPEC.md)
+CTL_CFG = {"midi": "controllers"}
+PUSH, PUSH_U, MPK = "Ableton Push 2 Live Port", "Ableton Push 2 User Port", "Akai MPK49 Port 1"
+PUSH_NAMES = {PUSH}
+
+
+def ctl_app(br, url, cfg=None, kit=True, enable=True, n=2):
+    a = App(br, url, cfg={**CTL_CFG, **(cfg or {})}).open()
+    a.start_audio(kit=kit)
+    if enable: ctl_enable(a, n)
+    # every on-screen pad that lights up as playing, in order
+    a.js("""()=>{window.__played=[];new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList.contains('playing')&&!(m.oldValue||'').includes('playing'))window.__played.push(+m.target.dataset.pad)})).observe(document.getElementById('padGrid'),{subtree:true,attributes:true,attributeFilter:['class'],attributeOldValue:true})}""")
+    return a
+
+
+def ctl_enable(a, n=2):
+    a.js("document.getElementById('midiBtn').click()")
+    a.page.wait_for_function(f"document.querySelectorAll('#midiDeviceList .midi-device').length>={n}")
+    a.page.wait_for_timeout(150)
+
+
+def ctl_send(a, port, b):
+    return a.js("([p,b])=>window.__T.send(p,b)", [port, b])
+
+
+def ctl_hit(a, port, note, vel=100, ch=0, wait=160):
+    ctl_send(a, port, [0x90 | ch, note, vel]); a.page.wait_for_timeout(wait); ctl_send(a, port, [0x80 | ch, note, 0])
+
+
+def ctl_played(a):
+    a.page.wait_for_timeout(60)
+    return a.js("window.__played.splice(0)")
+
+
+def ctl_sweep(a, port, cc, frm, to, ch=0, gap=12):
+    a.js("""async ([p,cc,f,t,ch,gap])=>{const s=f<=t?1:-1;for(let v=f;s>0?v<=t:v>=t;v+=s){window.__T.send(p,[0xB0|ch,cc,v]);await new Promise(r=>setTimeout(r,gap));}}""", [port, cc, frm, to, ch, gap])
+
+
+def ctl_val(a, el_id):
+    return a.js("id=>{const e=document.getElementById(id);return e.tagName==='SELECT'?e.selectedIndex:+e.value}", el_id)
+
+
+def ctl_mix(a, ch):
+    return a.js("c=>+document.querySelector(`.mixer-strip[data-mixer-channel='${c}'] .mix-level`).value", ch)
+
+
+def ctl_set(a, el_id, v):   # what a mouse drag does to a slider: value, then input and change
+    a.js("([id,v])=>{const e=document.getElementById(id);e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));}", [el_id, v])
+
+
+def ctl_devices(a):
+    return a.js("[...document.querySelectorAll('#midiDeviceList .midi-device')].map(d=>d.dataset.device)")
+
+
+def ctl_store(a):
+    return a.js("JSON.parse(localStorage.getItem('shmungControllersV1')||'{}')")
+
+
+def ctl_sent(a):
+    return a.js("window.__T.sent")
+
+
+def ctl_last_lights(sent):
+    """the last value sent to each Push light: {'n36': v, 'c85': v, ...}"""
+    out = {}
+    for name, b, _ in sent:
+        if name == PUSH and len(b) == 3: out[("n" if b[0] & 0xF0 == 0x90 else "c") + str(b[1])] = b[2]
+    return out
+
+
+def ctl_page(a, name):
+    a.tab(name); a.page.wait_for_timeout(80)
+
+
+def push_expected_slots(a):
+    """which on-screen pad each Push note 36-99 must play: same row and column as on screen (rows counted from the bottom)"""
+    rects = a.js("[...document.querySelectorAll('#padGrid .pad')].map(e=>{const r=e.getBoundingClientRect();return [+e.dataset.pad,r.left,r.top]})")
+    lefts = sorted({round(r[1]) for r in rects}); tops = sorted({round(r[2]) for r in rects})
+    want = {}
+    for pad, l, t in rects:
+        col = lefts.index(round(l)); row_from_bottom = len(tops) - 1 - tops.index(round(t))
+        want[36 + row_from_bottom * 8 + col] = pad
+    return want
+
+
+@test("c1.first_device_bug_gone")
+def t_c1(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        devs = ctl_devices(a)
+        check(devs[:2] == ["Akai MPK49", "Ableton Push 2"], f"list {devs}")
+        check(a.js("window.__T.listening()") == [MPK, PUSH], f"listening to {a.js('window.__T.listening()')}")
+        ctl_hit(a, PUSH, 36)
+        p = ctl_played(a)
+        want = push_expected_slots(a)[36]
+        check(p == [want], f"Push note 36 played pads {p}, expected [{want}]")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"MPK49 listed first ({devs}); Push bottom-left pad (note 36) still plays on-screen pad {want + 1:02d}; listening to MPK49 Port 1 and Push Live Port only"
+    finally: a.close()
+
+
+@test("c2.two_controllers_at_once")
+def t_c2(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        ctl_send(a, MPK, [0x90, 60, 100]); ctl_send(a, PUSH, [0x90, 63, 100]); a.page.wait_for_timeout(160)
+        ctl_send(a, MPK, [0x80, 60, 0]); ctl_send(a, PUSH, [0x80, 63, 0])
+        p = sorted(ctl_played(a)); want = sorted([(60 - 36) % 16, push_expected_slots(a)[63]])
+        check(p == want, f"played {p}, expected {want}")
+        ctl_page(a, "daybreak"); f0 = ctl_val(a, "daybreakFeedback")
+        ctl_send(a, PUSH, [0xB0, 72, 5]); a.page.wait_for_timeout(80)   # Push encoder 2 -> Feedback (relative, +5)
+        f1 = ctl_val(a, "daybreakFeedback")
+        ctl_sweep(a, MPK, 24, 120, 0)   # MPK knob 3 -> Echo level, crosses the on-screen value
+        m = ctl_val(a, "daybreakMix")
+        check(f1 > f0, f"Push encoder did not move Feedback ({f0} -> {f1})")
+        check(m == 0, f"MPK knob 3 did not bring Echo level to 0 ({m})")
+        check(a.js("document.getElementById('midiBtn').textContent") == "MIDI: 2 controllers", "button label")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"MPK49 key and Push pad at the same moment played pads {p}; Push encoder 2 moved Feedback {f0}->{f1} while MPK49 knob 3 set Echo level to {m}"
+    finally: a.close()
+
+
+@test("c3.unplug_replug_keeps_settings_never_swaps")
+def t_c3(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        a.js("()=>{const s=document.querySelector(\"#midiDeviceList .midi-device[data-device='Akai MPK49'] .midi-device-channel\");s.value='2';s.dispatchEvent(new Event('change',{bubbles:true}));}")
+        a.js("()=>{const c=document.querySelector(\"#midiDeviceList .midi-device[data-device='Ableton Push 2'] .midi-device-full\");c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));}")
+        a.js("window.__T.unplug('Ableton Push 2')"); a.page.wait_for_timeout(150)
+        check(ctl_devices(a) == ["Akai MPK49"], f"after unplug: {ctl_devices(a)}")
+        check(a.js("window.__T.listening()") == [MPK], f"after unplug listening to {a.js('window.__T.listening()')}")
+        check(a.js("document.getElementById('midiBtn').textContent") == f"MIDI: {MPK}", "button after unplug")
+        ctl_hit(a, MPK, 37, ch=1); check(ctl_played(a) == [1], "MPK49 (channel 2 only) stopped playing after the Push left")
+        a.js("window.__T.plug('Ableton Push 2')"); a.page.wait_for_timeout(150)
+        check(ctl_devices(a) == ["Akai MPK49", "Ableton Push 2"], f"after replug: {ctl_devices(a)}")
+        check(a.js("window.__T.listening()") == [MPK, PUSH], f"after replug listening to {a.js('window.__T.listening()')}")
+        full = a.js("document.querySelector(\"#midiDeviceList .midi-device[data-device='Ableton Push 2'] .midi-device-full\").checked")
+        chan = a.js("document.querySelector(\"#midiDeviceList .midi-device[data-device='Akai MPK49'] .midi-device-channel\").value")
+        check(full and chan == "2", f"settings after replug: Push full level {full}, MPK49 channel {chan}")
+        ctl_hit(a, PUSH, 60); check(ctl_played(a) == [push_expected_slots(a)[60]], "Push pad after replug")
+        a.reload(); a.full_machine(); ctl_enable(a)
+        chan = a.js("document.querySelector(\"#midiDeviceList .midi-device[data-device='Akai MPK49'] .midi-device-channel\").value")
+        check(chan == "2", f"MPK49 channel after reload: {chan}")
+        check(not a.errors, f"console errors: {a.errors}")
+        return "Push unplugged: list and button show only the MPK49, which keeps playing; replugged: both back in the same order with Full level and channel 2 kept; settings survive a reload"
+    finally: a.close()
+
+
+@test("c4.channel_choice_filters")
+def t_c4(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        sel = "document.querySelector(\"#midiDeviceList .midi-device[data-device='Akai MPK49'] .midi-device-channel\")"
+        a.js(f"()=>{{const s={sel};s.value='1';s.dispatchEvent(new Event('change',{{bubbles:true}}));}}")
+        ctl_hit(a, MPK, 64, ch=1); p2 = ctl_played(a)
+        ctl_hit(a, MPK, 37, ch=0); p1 = ctl_played(a)
+        a.js(f"()=>{{const s={sel};s.value='0';s.dispatchEvent(new Event('change',{{bubbles:true}}));}}")
+        ctl_hit(a, MPK, 64, ch=1); pall = ctl_played(a)
+        check(p2 == [] and p1 == [1] and pall == [(64 - 36) % 16], f"channel 1: ch2 {p2}, ch1 {p1}; All: ch2 {pall}")
+        check(ctl_store(a)["devices"]["Akai MPK49"]["channel"] == 0, "channel not saved")
+        return "MPK49 on channel 1: a channel-2 pad note is ignored and a channel-1 key plays; on All the channel-2 note plays again"
+    finally: a.close()
+
+
+@test("c5.push_touch_notes_silent_no_activity")
+def t_c5(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        a.js("""()=>{window.__lit={};for(const d of document.querySelectorAll('#midiDeviceList .midi-device')){const k=d.dataset.device;window.__lit[k]=0;new MutationObserver(()=>{if(d.querySelector('.midi-activity').classList.contains('is-on'))window.__lit[k]++;}).observe(d.querySelector('.midi-activity'),{attributes:true});}}""")
+        n0 = len(a.js("window.__T.starts")); o0 = a.js("window.__T.liveOsc()")
+        a.js("window.__T.sent.length=0")
+        for note in range(0, 13):
+            ctl_send(a, PUSH, [0x90, note, 127]); ctl_send(a, PUSH, [0x80, note, 0])
+        a.page.wait_for_timeout(900)   # active sensing on both Push ports and clock on the MPK49 keep arriving meanwhile
+        n1 = len(a.js("window.__T.starts")); lit = a.js("window.__lit")
+        check(n1 == n0 and a.js("window.__T.liveOsc()") == o0, f"touch notes made sound ({n1 - n0} buffers)")
+        check(ctl_played(a) == [], "touch notes flashed a pad")
+        check(lit == {"Akai MPK49": 0, "Ableton Push 2": 0}, f"activity light lit by touch / sensing / clock: {lit}")
+        ctl_hit(a, PUSH, 40)   # a grid note outside the 4x4: silent, but it is playing, so the light shows activity
+        a.page.wait_for_timeout(50)
+        check(a.js("window.__lit")["Ableton Push 2"] >= 1, "activity light did not show a real pad press")
+        return "notes 0-12 from the Push: no sound, no pad, no activity light; 0.9 s of active sensing and MPK49 clock lit nothing; a real pad press does"
+    finally: a.close()
+
+
+@test("c6.push_grid_matches_screen_rest_silent_dark")
+def t_c6(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        want = push_expected_slots(a)
+        bad = []
+        for note, pad in sorted(want.items()):
+            ctl_hit(a, PUSH, note, wait=40); p = ctl_played(a)
+            if p != [pad]: bad.append(f"note {note}: {p} (want {pad})")
+        check(not bad, "; ".join(bad))
+        n0 = len(a.js("window.__T.starts"))
+        others = [n for n in range(36, 100) if n not in want]
+        for note in others:
+            ctl_send(a, PUSH, [0x90, note, 100]); ctl_send(a, PUSH, [0x80, note, 0])
+        a.page.wait_for_timeout(200)
+        check(len(a.js("window.__T.starts")) == n0 and ctl_played(a) == [], "one of the other 48 grid notes made sound")
+        lit = {k: v for k, v in ctl_last_lights(ctl_sent(a)).items() if k.startswith("n") and int(k[1:]) in others}
+        ever = [s for s in ctl_sent(a) if s[0] == PUSH and s[1][0] == 0x90 and s[1][1] in others and s[1][2] != 0]
+        check(len(lit) == 48 and not ever, f"other grid lights: {len(lit)} set, {len(ever)} ever lit")
+        rows = {}
+        for note, pad in want.items(): rows.setdefault((note - 36) // 8, []).append(pad + 1)
+        return "Push 4x4 matches the screen (Push bottom row plays " + str(sorted(rows[0])) + ", top row " + str(sorted(rows[3])) + "); the other 48 grid notes are silent and were only ever sent 'off'"
+    finally: a.close()
+
+
+def push_palette_index(hexcol, loaded):
+    if not loaded: return 124
+    r, g, b = (int(hexcol[i:i + 2], 16) for i in (1, 3, 5))
+    mx, mn = max(r, g, b), min(r, g, b)
+    if mx == 0 or (mx - mn) / mx < .25: return 123
+    if mx == r: h = ((g - b) / (mx - mn)) % 6
+    elif mx == g: h = (b - r) / (mx - mn) + 2
+    else: h = (r - g) / (mx - mn) + 4
+    h *= 60
+    return min([(0, 127), (120, 126), (240, 125), (360, 127)], key=lambda c: abs(c[0] - h))[1]
+
+
+@test("c7.lights_only_push_live_port")
+def t_c7(br, srv):
+    a = ctl_app(br, srv.url, cfg={"extraMidi": True}, n=3)
+    try:
+        a.page.wait_for_timeout(300)
+        names = {s[0] for s in ctl_sent(a)}
+        check(names == PUSH_NAMES, f"lights went to {names}")
+        last = ctl_last_lights(ctl_sent(a)); want = push_expected_slots(a)
+        cols = a.js("[...document.querySelectorAll('#padGrid .pad')].map(e=>[getComputedStyle(e).getPropertyValue('--pc').trim(),e.classList.contains('loaded')])")
+        bad = [f"note {n}: {last.get('n' + str(n))} (want {push_palette_index(*cols[p])})" for n, p in want.items() if last.get("n" + str(n)) != push_palette_index(*cols[p])]
+        check(not bad, "on load: " + "; ".join(bad))
+        check(set(last.get("n" + str(n)) for n in want) <= {123, 125, 126, 127}, "a loaded pad is not in a published palette colour")
+        # flash: from the screen and from the sequencer
+        a.js("window.__T.sent.length=0")
+        a.page.click("#padGrid .pad[data-pad='5']"); a.page.wait_for_timeout(300)
+        note5 = [n for n, p in want.items() if p == 5][0]
+        seq = [s[1][2] for s in ctl_sent(a) if s[1][:2] == [0x90, note5]]
+        check(seq[:1] == [122] and seq[-1] == push_palette_index(*cols[5]), f"screen hit on pad 6 sent {seq}")
+        a.tab("sequencer"); a.click_step(2, 0); a.js("window.__T.sent.length=0"); a.play(); a.page.wait_for_timeout(1500); a.stop(); a.page.wait_for_timeout(600)
+        note2 = [n for n, p in want.items() if p == 2][0]
+        seq = [s[1][2] for s in ctl_sent(a) if s[1][:2] == [0x90, note2]]
+        check(122 in seq and seq[-1] == push_palette_index(*cols[2]), f"sequencer on pad 3 sent {seq}")
+        play = [s[1][2] for s in ctl_sent(a) if s[1][:2] == [0xB0, 85]]
+        check(play[:1] == [126] and play[-1] == 0, f"Play button light {play}")
+        # a busy pattern is throttled: 16 steps on 4 pads at 220 BPM for 1.5 s
+        for pd in (0, 1, 2, 3):
+            for st in range(16):
+                if not (pd == 2 and st == 0): a.click_step(pd, st)
+        a.set_tempo(220); a.js("window.__T.sent.length=0"); a.play(); a.page.wait_for_timeout(1500); a.stop()
+        busy = len(ctl_sent(a))
+        check(busy < 1.5 * 25 * 8, f"{busy} light messages in 1.5 s")
+        # empty pads: dark grey
+        b = ctl_app(br, srv.url, kit=False); b.page.wait_for_timeout(300)
+        lb = ctl_last_lights(ctl_sent(b)); b.close()
+        check(all(lb.get("n" + str(n)) == 124 for n in want), f"pads with no sound: {[lb.get('n' + str(n)) for n in want]}")
+        # off when MIDI is turned off, and on pagehide; back on enable
+        a.js("window.__T.sent.length=0"); a.js("document.getElementById('midiOffBtn').click()"); a.page.wait_for_timeout(100)
+        off = ctl_last_lights(ctl_sent(a))
+        check(len([k for k in off if k.startswith('n')]) == 64 and set(off.values()) == {0}, f"MIDI off: {len(off)} lights, values {set(off.values())}")
+        ctl_enable(a, 3); a.page.wait_for_timeout(200)
+        check(ctl_last_lights(ctl_sent(a)).get("n" + str(note5)) == push_palette_index(*cols[5]), "not redrawn on enable")
+        a.js("window.__T.sent.length=0"); a.js("window.dispatchEvent(new Event('pagehide'))"); a.page.wait_for_timeout(100)
+        off = ctl_last_lights(ctl_sent(a))
+        check(len([k for k in off if k.startswith('n')]) == 64 and set(off.values()) == {0}, "pagehide did not turn lights off")
+        # a switched-off Push goes dark
+        a.js("document.dispatchEvent(new Event('visibilitychange'))"); a.page.wait_for_timeout(100)
+        a.js("window.__T.sent.length=0"); a.js("document.querySelector(\"#midiDeviceList .midi-device[data-device='Ableton Push 2'] .midi-device-on\").click()"); a.page.wait_for_timeout(100)
+        off = ctl_last_lights(ctl_sent(a)); a.page.wait_for_timeout(700)
+        check(set(off.values()) == {0} and len(ctl_last_lights(ctl_sent(a))) == len(off), "switching the Push off did not leave it dark")
+        names = {s[0] for s in ctl_sent(a)}
+        check(names <= PUSH_NAMES, f"something went to {names}")
+        check(not a.errors, f"console errors: {a.errors}")
+        return (f"only the Push Live Port ever received anything (never MPK49 Port 1/2, Push User Port or Other Synth); load colours match the screen; "
+                f"white flash from screen and sequencer; Play light; {busy} messages in 1.5 s of a dense 220 BPM pattern; empty pads dark grey; "
+                "all 64 off on MIDI off, pagehide and switching the Push off; redrawn on enable")
+    finally: a.close()
+
+
+@test("c8.push_buttons_and_encoders")
+def t_c8(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        ctl_send(a, PUSH, [0xB0, 85, 127]); ctl_send(a, PUSH, [0xB0, 85, 0])
+        a.page.wait_for_function("document.getElementById('globalTransportState').textContent.trim()==='Running'")
+        a.page.wait_for_timeout(200)
+        ctl_send(a, PUSH, [0xB0, 85, 127]); ctl_send(a, PUSH, [0xB0, 85, 0])
+        a.page.wait_for_function("document.getElementById('globalTransportState').textContent.trim()==='Stopped'")
+        ctl_send(a, PUSH, [0xB0, 9, 127]); a.page.wait_for_timeout(200)
+        metro = a.js("document.getElementById('metronomeBtn').getAttribute('aria-pressed')")
+        ctl_send(a, PUSH, [0xB0, 86, 127]); a.page.wait_for_timeout(100)
+        rec = a.js("document.getElementById('seqRecordBtn').getAttribute('aria-pressed')")
+        a.page.wait_for_timeout(200); lights = ctl_last_lights(ctl_sent(a))
+        check(metro == "true" and rec == "true", f"metronome {metro}, record {rec}")
+        check(lights.get("c9") == 127 and lights.get("c86") == 127 and lights.get("c85") == 0, f"button lights {lights.get('c9')}, {lights.get('c86')}, {lights.get('c85')}")
+        ctl_send(a, PUSH, [0xB0, 9, 127]); a.page.wait_for_timeout(200)
+        check(ctl_last_lights(ctl_sent(a)).get("c9") == 0, "metronome light stayed on")
+        t0 = a.js("+document.getElementById('tempoInput').value")
+        for _ in range(3): ctl_send(a, PUSH, [0xB0, 14, 1])
+        a.page.wait_for_timeout(400); t1 = a.js("+document.getElementById('tempoInput').value")
+        for _ in range(5): ctl_send(a, PUSH, [0xB0, 14, 127])
+        a.page.wait_for_timeout(400); t2 = a.js("+document.getElementById('tempoInput').value")
+        check(t1 == t0 + 3 and t2 == t1 - 5, f"tempo {t0} -> {t1} -> {t2}")
+        m0 = ctl_mix(a, "master"); ctl_send(a, PUSH, [0xB0, 79, 5]); m1 = ctl_mix(a, "master"); ctl_send(a, PUSH, [0xB0, 79, 128 - 9]); m2 = ctl_mix(a, "master")
+        check(m1 > m0 and m2 < m1, f"master {m0} -> {m1} -> {m2}")
+        ctl_page(a, "daybreak"); f0 = ctl_val(a, "daybreakFeedback")
+        ctl_send(a, PUSH, [0xB0, 72, 3]); f1 = ctl_val(a, "daybreakFeedback"); ctl_send(a, PUSH, [0xB0, 72, 125]); f2 = ctl_val(a, "daybreakFeedback")
+        check(f1 > f0 and f2 < f1, f"encoder 2 on Feedback {f0} -> {f1} -> {f2}")
+        s0 = ctl_val(a, "swingRange"); ctl_send(a, PUSH, [0xB0, 15, 10]); s1 = ctl_val(a, "swingRange")
+        check(s1 > s0, f"swing {s0} -> {s1}")
+        before = a.js("[document.getElementById('globalTransportState').textContent,document.getElementById('seqRecordBtn').getAttribute('aria-pressed'),document.getElementById('metronomeBtn').getAttribute('aria-pressed')]")
+        ctl_send(a, PUSH, [0xB0, 3, 127]); ctl_send(a, PUSH, [0xB0, 59, 127]); a.page.wait_for_timeout(150)
+        after = a.js("[document.getElementById('globalTransportState').textContent,document.getElementById('seqRecordBtn').getAttribute('aria-pressed'),document.getElementById('metronomeBtn').getAttribute('aria-pressed')]")
+        check(before == after, "Tap Tempo or User changed something")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"Play toggles start/stop, Metronome and Record toggle with lights following; tempo {t0}->{t1}->{t2} (+3, -5 clicks); master {m0}->{m1}->{m2} dB; Feedback {f0}->{f1}->{f2}; swing {s0}->{s1}; Tap Tempo (no tap tempo in the app) and User do nothing"
+    finally: a.close()
+
+
+def ctl_wander(a, port, cc, seconds, lo=76, hi=83):
+    a.js("""async ([p,cc,s,lo,hi])=>{let v=Math.round((lo+hi)/2);const end=performance.now()+s*1000;let seed=7;while(performance.now()<end){seed=(seed*1103515245+12345)&0x7fffffff;v=Math.max(lo,Math.min(hi,v+(seed%3)-1+((seed>>8)%5===0?(seed%2?3:-3):0)));window.__T.send(p,[0xB0,cc,v]);await new Promise(r=>setTimeout(r,25));}}""", [port, cc, seconds, lo, hi])
+
+
+@test("c9.deliberate_move_and_pick_up")
+def t_c9(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        ctl_page(a, "daybreak")
+        ctl_set(a, "daybreakCharacter", 63)   # on screen 80 of 127: inside the wander, so a woken wander would pick it up
+        ctl_wander(a, MPK, 25, 3)
+        c = ctl_val(a, "daybreakCharacter")
+        check(c == 63, f"wandering knob 4 moved Character to {c}")
+        # Learn: the wander cannot be learned
+        a.js("document.getElementById('midiLearnBtn').click()")
+        a.js("document.getElementById('daybreakMix').previousElementSibling.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))")
+        ctl_wander(a, MPK, 25, 2)
+        learned = ctl_store(a).get("devices", {}).get("Akai MPK49", {}).get("learned", {})
+        check(not learned, f"the wander was learned: {learned}")
+        a.js("document.getElementById('midiLearnBtn').click()")
+        # pick-up: knob 2 drives Feedback (on screen 38 of 100 = 48 of 127)
+        f0 = ctl_val(a, "daybreakFeedback")
+        ctl_sweep(a, MPK, 23, 90, 110)   # wakes well above the on-screen value: no jump
+        f1 = ctl_val(a, "daybreakFeedback")
+        check(f1 == f0, f"Feedback jumped on wake: {f0} -> {f1}")
+        ctl_sweep(a, MPK, 23, 110, 20)   # crosses 48: picked up, then followed down to 20
+        f2 = ctl_val(a, "daybreakFeedback")
+        check(f2 == round(20 / 127 * 100), f"after crossing Feedback is {f2}, expected {round(20 / 127 * 100)}")
+        ctl_set(a, "daybreakFeedback", 80)   # moved on screen while the knob is following
+        ctl_sweep(a, MPK, 23, 20, 40)
+        f3 = ctl_val(a, "daybreakFeedback")
+        check(f3 == 80, f"after an on-screen change the knob moved Feedback without picking up: {f3}")
+        ctl_sweep(a, MPK, 23, 40, 115)   # crosses 80% (102): followed again
+        f4 = ctl_val(a, "daybreakFeedback")
+        check(f4 == round(115 / 127 * 100), f"after crossing again Feedback is {f4}")
+        # sleeps after 1.2 s at rest; a small wobble then moves nothing
+        a.page.wait_for_timeout(1400); ctl_set(a, "daybreakFeedback", 90)
+        for v in (114, 116, 113, 117, 115): ctl_send(a, MPK, [0xB0, 23, v]); a.page.wait_for_timeout(30)
+        check(ctl_val(a, "daybreakFeedback") == 90, "a resting knob's wobble moved Feedback")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"3 s of controller 25 wandering 76-83 left Character at 63 and could not be learned; Feedback {f0}: no jump on wake ({f1}), followed after crossing ({f2}), held at 80 after an on-screen change until crossed ({f3} -> {f4}), asleep after 1.2 s"
+    finally: a.close()
+
+
+@test("c10.mpk_knobs_follow_the_page")
+def t_c10(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        out = []
+        for page, expect_ids in (("synth", ["synthAttack", "synthDecay", "synthSustain", "synthRelease", "synthCutoff", "synthRes", "synthEnvAmount", "synthLevel"]),
+                                 ("daybreak", [None, "daybreakFeedback", "daybreakMix", "daybreakCharacter", "daybreakHPF", "daybreakLPF", "daybreakSpread", "daybreakReturnLevel"]),
+                                 ("pads", [None, "daybreakFeedback", "daybreakMix", "daybreakCharacter", "daybreakHPF", "daybreakLPF", "daybreakSpread", "daybreakReturnLevel"])):
+            ctl_page(a, page); a.page.wait_for_timeout(100)
+            marks = a.js("[...document.querySelectorAll('.ctl-eight-mark')].map(m=>m.textContent)")
+            check(sorted(marks) == [str(i) for i in range(1, 9)], f"{page}: markers {marks}")
+            for i, el in enumerate(expect_ids):
+                if not el: continue
+                has = a.js("([id,n])=>{const l=document.getElementById(id).closest('label');return !!l&&[...l.querySelectorAll('.ctl-eight-mark')].some(m=>m.textContent===n)}", [el, str(i + 1)])
+                check(has, f"{page}: marker {i + 1} not on {el}")
+            ctl_sweep(a, MPK, 22 + 4, 0, 127); ctl_sweep(a, MPK, 22 + 4, 127, 0)   # knob 5: whatever it drives goes to its minimum
+            tgt = expect_ids[4]
+            v = a.js("id=>{const e=document.getElementById(id);return [+e.value,+e.min]}", tgt)
+            check(v[0] == v[1], f"{page}: knob 5 left {tgt} at {v[0]}, not its minimum {v[1]}")
+            out.append(f"{page}: knob 5 -> {tgt}")
+        ctl_page(a, "mixer"); a.page.wait_for_timeout(100)
+        marks = a.js("[...document.querySelectorAll('.ctl-eight-mark')].map(m=>[m.textContent,m.closest('.mixer-strip').dataset.mixerChannel])")
+        check(sorted(marks) == sorted([[str(i + 1), c] for i, c in enumerate(["drumBus", "sampler", "synth", "live", "daybreakReturn", "filterReturn", "autoFilterReturn", "master"])]), f"mixer markers {marks}")
+        l0 = ctl_mix(a, "autoFilterReturn"); ctl_sweep(a, MPK, 28, 20, 0)
+        check(ctl_mix(a, "autoFilterReturn") == l0, "mixer knob 7 jumped without pick-up")
+        ctl_sweep(a, MPK, 28, 0, 127)
+        check(ctl_mix(a, "autoFilterReturn") == 12, f"mixer knob 7 -> Auto Filter Return {ctl_mix(a, 'autoFilterReturn')}")
+        out.append("mixer: knob 7 -> Auto Filter Return level (no jump before crossing)")
+        check(not a.errors, f"console errors: {a.errors}")
+        return "; ".join(out) + "; markers 1-8 on the eight controls of each page"
+    finally: a.close()
+
+
+@test("c11.mpk_faders_and_mute_buttons")
+def t_c11(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        strips = ["drumBus", "sampler", "synth", "live", "daybreakReturn", "filterReturn", "master"]
+        before = {s: ctl_mix(a, s) for s in strips}
+        for cc in range(13, 20): ctl_sweep(a, MPK, cc, 0, 20, gap=6)   # wake low: every strip sits above 20 of 127, so nothing moves
+        check({s: ctl_mix(a, s) for s in strips} == before, "a fader jumped on wake")
+        for cc in range(13, 20): ctl_sweep(a, MPK, cc, 20, 0, gap=4); ctl_sweep(a, MPK, cc, 0, 127, gap=4)
+        after = {s: ctl_mix(a, s) for s in strips}
+        check(all(v == 12 for v in after.values()), f"faders 2-8 after crossing to the top: {after}")
+        other = ctl_mix(a, "autoFilterReturn"); ctl_sweep(a, MPK, 12, 0, 127, gap=4)
+        check(ctl_mix(a, "autoFilterReturn") == other and all(ctl_mix(a, s) == 12 for s in strips), "controller 12 moved something")
+        mutes = lambda: {s: a.js("c=>document.querySelector(`.mixer-strip[data-mixer-channel='${c}'] .mute`).classList.contains('active')", s) for s in strips + ["autoFilterReturn"]}
+        m0 = mutes()
+        for cc in range(33, 40): ctl_send(a, MPK, [0xB0, cc, 127]); a.page.wait_for_timeout(30)
+        m1 = mutes()
+        ctl_send(a, MPK, [0xB0, 32, 127]); a.page.wait_for_timeout(150); m2 = mutes()
+        for cc in range(33, 40): ctl_send(a, MPK, [0xB0, cc, 127]); a.page.wait_for_timeout(150)
+        m3 = mutes()
+        check(not any(m0.values()) and all(m1[s] for s in strips) and not m1["autoFilterReturn"] and m2 == m1 and not any(m3.values()), f"mutes {m0} {m1} {m2} {m3}")
+        check(not a.errors, f"console errors: {a.errors}")
+        return "faders 2-8 (controllers 13-19) -> Drum Bus, Sampler, Synth, Live Input, Daybreak Return, Filter Return, Master with pick-up (no jump on wake); controller 12 and button 1 (32) do nothing; buttons 2-8 (33-39) toggle those seven mutes once per 127"
+    finally: a.close()
+
+
+@test("c12.mpk_transport")
+def t_c12(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        st = lambda: a.js("document.getElementById('globalTransportState').textContent.trim()")
+        ctl_send(a, MPK, [0xB0, 118, 127]); a.page.wait_for_function("document.getElementById('globalTransportState').textContent.trim()==='Running'")
+        a.page.wait_for_timeout(1500)
+        pos0 = a.js("document.getElementById('globalPositionReadout').textContent")
+        ctl_send(a, MPK, [0xB0, 115, 127]); a.page.wait_for_timeout(150)
+        pos1 = a.js("document.getElementById('globalPositionReadout').textContent")
+        check(st() == "Running", "rewind stopped the transport")
+        check(pos0.split("·")[1].strip() != "1" and pos1.split("·")[0].strip() == "001" and pos1.split("·")[1].strip() == "1", f"rewind: {pos0} -> {pos1}")
+        ctl_send(a, MPK, [0xB0, 116, 127]); a.page.wait_for_timeout(100); check(st() == "Running", "116 did something")
+        ctl_send(a, MPK, [0xB0, 117, 127]); a.page.wait_for_function("document.getElementById('globalTransportState').textContent.trim()==='Stopped'")
+        r0 = a.js("document.getElementById('seqRecordBtn').getAttribute('aria-pressed')")
+        ctl_send(a, MPK, [0xB0, 119, 127]); a.page.wait_for_timeout(100)
+        r1 = a.js("document.getElementById('seqRecordBtn').getAttribute('aria-pressed')")
+        check(r0 == "false" and r1 == "true", f"record {r0} -> {r1}")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"118 plays, 115 goes back to the start while playing ({pos0.strip()} -> {pos1.strip()}), 116 does nothing, 117 stops, 119 arms Live record"
+    finally: a.close()
+
+
+@test("c13.mpk_fixed_pad_table")
+def t_c13(br, srv):
+    tmp = Path(tempfile.mkdtemp()); d = tmp / "filled"
+    shutil.copytree(ROOT, d, ignore=shutil.ignore_patterns(".git", "tests", "reviews", "probe-reports"))
+    html = (d / "index.html").read_text()
+    marker = "const MPK49_PADS=[ /* FILL FROM OWNER'S RUN */ ];"
+    check(html.count(marker) == 1, "the MPK49 pad table is not where the spec says (top of the profile, marked FILL FROM OWNER'S RUN)")
+    (d / "index.html").write_text(html.replace(marker, "const MPK49_PADS=[{channel:2,note:71,pad:5},{channel:3,note:60,pad:16}];"))
+    fsrv = Server(d)
+    try:
+        a = ctl_app(br, fsrv.url)
+        try:
+            ctl_hit(a, MPK, 71, ch=1); p1 = ctl_played(a)
+            ctl_hit(a, MPK, 60, ch=2); p2 = ctl_played(a)
+            ctl_hit(a, MPK, 64, ch=1); p3 = ctl_played(a)
+            ctl_hit(a, MPK, 60, ch=0); p4 = ctl_played(a)
+            check(p1 == [4] and p2 == [15], f"filled table: ch2 note 71 -> {p1} (want [4]), ch3 note 60 -> {p2} (want [15])")
+            check(p3 == [(64 - 36) % 16] and p4 == [(60 - 36) % 16], f"not in the table: {p3}; key on channel 1: {p4}")
+            n0 = len(a.js("window.__T.starts")); ctl_send(a, MPK, [0xD1, 90]); a.page.wait_for_timeout(100)
+            check(len(a.js("window.__T.starts")) == n0, "pad pressure made a sound")
+        finally: a.close()
+        b = ctl_app(br, srv.url)
+        try:
+            ctl_hit(b, MPK, 71, ch=1); e1 = ctl_played(b)
+            check(e1 == [(71 - 36) % 16], f"shipped (empty) table: ch2 note 71 -> {e1}, want today's behaviour [{(71 - 36) % 16}]")
+        finally: b.close()
+        return f"filled with made-up numbers: ch2/71 -> pad 5, ch3/60 -> pad 16, others fall back; shipped table is empty and ch2/71 plays pad {(71 - 36) % 16 + 1} as today"
+    finally:
+        fsrv.stop(); shutil.rmtree(tmp, ignore_errors=True)
+
+
+@test("c14.learn_map_override_saved_forget")
+def t_c14(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        ctl_page(a, "daybreak")
+        learn = lambda: a.js("document.getElementById('midiLearnBtn').click()")
+        touch = lambda js_el: a.js(f"({js_el}).dispatchEvent(new PointerEvent('pointerdown',{{bubbles:true,cancelable:true}}))")
+        learn()
+        check(a.js("document.getElementById('midiLearnBtn').getAttribute('aria-pressed')") == "true", "Learn did not switch on")
+        # 1 an unassigned MPK knob (controller 41) onto Echo level
+        touch("document.getElementById('daybreakMix').previousElementSibling")
+        ctl_sweep(a, MPK, 41, 30, 60)
+        # 2 override: MPK knob 1 (controller 22, profile: Time) onto LPF
+        touch("document.getElementById('daybreakLPF').previousElementSibling")
+        ctl_sweep(a, MPK, 22, 10, 40)
+        # 3 an empty Push grid pad (note 99, normally silent and dark) onto on-screen pad 6; touching the pad in Learn plays nothing
+        n0 = len(a.js("window.__T.starts"))
+        ctl_page(a, "pads"); a.page.click("#padGrid .pad[data-pad='5']")
+        a.page.wait_for_timeout(150)
+        check(len(a.js("window.__T.starts")) == n0, "touching a pad in Learn played it")
+        for t in (0, 5, 12): ctl_hit(a, PUSH, t, wait=20)   # finger-touch notes must never be learned
+        ctl_hit(a, PUSH, 99)
+        # 4 an MPK button onto the drum bus mute
+        ctl_page(a, "mixer"); touch("document.querySelector(\".mixer-strip[data-mixer-channel='drumBus'] .mute\")")
+        ctl_send(a, MPK, [0xB0, 32, 127])
+        learn(); ctl_played(a)
+        st = ctl_store(a)["devices"]
+        mpk, push = st["Akai MPK49"]["learned"], st["Ableton Push 2"]["learned"]
+        check(mpk.get("c0:41") == {"t": "id", "id": "daybreakMix"} and mpk.get("c0:22") == {"t": "id", "id": "daybreakLPF"} and mpk.get("c0:32") == {"t": "mix", "ch": "drumBus", "part": "mute"}, f"MPK49 learned {mpk}")
+        check(push == {"n0:99": {"t": "pad", "i": 5}}, f"Push learned {push}")
+        def run_checks(tag):
+            ctl_page(a, "daybreak")
+            ctl_sweep(a, MPK, 41, 127, 0); m = ctl_val(a, "daybreakMix")
+            t0 = ctl_val(a, "daybreakSubdivision"); ctl_sweep(a, MPK, 22, 0, 127); ctl_sweep(a, MPK, 22, 127, 0)
+            lpf, t1 = ctl_val(a, "daybreakLPF"), ctl_val(a, "daybreakSubdivision")
+            ctl_hit(a, PUSH, 99); p = ctl_played(a)
+            mute0 = a.js("document.querySelector(\".mixer-strip[data-mixer-channel='drumBus'] .mute\").classList.contains('active')")
+            ctl_send(a, MPK, [0xB0, 32, 127]); a.page.wait_for_timeout(100)
+            mute1 = a.js("document.querySelector(\".mixer-strip[data-mixer-channel='drumBus'] .mute\").classList.contains('active')")
+            return m, lpf, t0, t1, p, mute0, mute1
+        m, lpf, t0, t1, p, mu0, mu1 = run_checks("learned")
+        check(m == 0 and lpf == 0 and t0 == t1 and p == [5] and mu1 != mu0, f"learned: echo {m}, LPF {lpf}, time {t0}->{t1}, note 99 -> {p}, mute {mu0}->{mu1}")
+        a.page.close(); a.open(); a.start_audio(); ctl_enable(a)   # a fresh page in the same browser profile (the project has unsaved changes, so a reload would ask first)
+        a.js("""()=>{window.__played=[];new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList.contains('playing')&&!(m.oldValue||'').includes('playing'))window.__played.push(+m.target.dataset.pad)})).observe(document.getElementById('padGrid'),{subtree:true,attributes:true,attributeFilter:['class'],attributeOldValue:true})}""")
+        ctl_played(a)
+        ctl_set(a, "daybreakMix", 50); ctl_set(a, "daybreakLPF", 50)
+        m, lpf, t0, t1, p, mu0, mu1 = run_checks("after reload")
+        check(m == 0 and lpf == 0 and t0 == t1 and p == [5], f"after reload: echo {m}, LPF {lpf}, time {t0}->{t1}, note 99 -> {p}")
+        for dev in ("Akai MPK49", "Ableton Push 2"):
+            a.js(f"document.querySelector(\"#midiDeviceList .midi-device[data-device='{dev}'] .midi-device-forget\").click()")
+        st = ctl_store(a)["devices"]
+        check(not st["Akai MPK49"]["learned"] and not st["Ableton Push 2"]["learned"], f"Forget left {st}")
+        ctl_set(a, "daybreakLPF", 50)
+        ctl_page(a, "daybreak"); ctl_sweep(a, MPK, 22, 0, 127); ctl_sweep(a, MPK, 22, 127, 0)
+        lpf2, t2 = ctl_val(a, "daybreakLPF"), ctl_val(a, "daybreakSubdivision")
+        ctl_hit(a, PUSH, 99); p2 = ctl_played(a)
+        check(lpf2 == 50 and t2 == 0 and p2 == [], f"after Forget: LPF {lpf2}, Time {t2}, note 99 -> {p2}")
+        check(not a.errors, f"console errors: {a.errors}")
+        return "Learn mapped an unassigned knob to Echo level, overrode knob 1 (Time) with LPF, put an empty Push pad on pad 6 and an MPK button on the Drum Bus mute; touching the pad in Learn played nothing; all saved on the device and working after a reload; Forget cleared them and the profile came back"
+    finally: a.close()
+
+
+@test("c15.full_level")
+def t_c15(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        vel = lambda i: a.js("i=>document.querySelector(`#padGrid .pad[data-pad='${i}']`).style.getPropertyValue('--vel')", i)
+        slot = push_expected_slots(a)[36]
+        ctl_hit(a, PUSH, 36, vel=20); v0 = float(vel(slot))
+        a.js("()=>{const c=document.querySelector(\"#midiDeviceList .midi-device[data-device='Ableton Push 2'] .midi-device-full\");c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));}")
+        ctl_hit(a, PUSH, 36, vel=20); v1 = float(vel(slot))
+        ctl_hit(a, MPK, 40, vel=20, ch=1); v2 = float(vel((40 - 36) % 16))   # MPK49 (Full level off) through today's mapping
+        check(abs(v0 - 20 / 127) < .01 and v1 == 1 and abs(v2 - 20 / 127) < .01, f"velocity {v0}, with Full level {v1}, other controller {v2}")
+        check(ctl_store(a)["devices"]["Ableton Push 2"]["full"] is True, "Full level not saved")
+        return f"Push hit at 20 plays at {v0:.3f}; with Full level on, at {v1}; the MPK49 (switch off) still at {v2:.3f}"
+    finally: a.close()
+
+
+@test("c16.panic")
+def t_c16(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        a.utility(True); a.page.select_option("#performanceTarget", "synth"); a.utility(False)
+        o0 = a.js("window.__T.liveOsc()")
+        for n in (60, 64, 67): ctl_send(a, MPK, [0x90, n, 100])
+        a.page.wait_for_timeout(200); o1 = a.js("window.__T.liveOsc()")
+        check(o1 > o0, "held keys started no synth voices")
+        a.js("window.__T.sent.length=0")
+        a.js("document.getElementById('midiPanicBtn').click()"); a.page.wait_for_timeout(200)
+        o2 = a.js("window.__T.liveOsc()")
+        check(o2 <= o0, f"voices still on after Panic: {o2} (before the notes {o0})")
+        names = {s[0] for s in ctl_sent(a)}
+        check(names <= PUSH_NAMES, f"Panic sent to {names}")
+        check(all(s[1][0] in (0x90, 0xB0) for s in ctl_sent(a)), "Panic sent something other than lights")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"three held Synth notes ({o1 - o0} oscillators) all released by Panic; it sent only light redraws to the Push and nothing to the MPK49"
+    finally: a.close()
+
+
+@test("c17.nothing_in_project_file")
+def t_c17(br, srv):
+    tmp = Path(tempfile.mkdtemp())
+    a = ctl_app(br, srv.url)
+    try:
+        a.tab("sequencer"); a.click_step(3, 2); a.click_step(3, 6)
+        a.js("()=>{const c=document.querySelector(\"#midiDeviceList .midi-device[data-device='Ableton Push 2'] .midi-device-full\");c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));}")
+        a.js("document.getElementById('midiLearnBtn').click()"); a.js("document.getElementById('daybreakMix').previousElementSibling.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))")
+        ctl_sweep(a, MPK, 41, 30, 60); a.js("document.getElementById('midiLearnBtn').click()")
+        f1 = a.download_project(tmp / "with.ovslab"); txt = f1.read_text()
+        for word in ("MPK49", "Push", "shmungControllers", "learned", "midiDevice", "fullLevel"):
+            check(word not in txt, f"project file mentions {word}")
+        data1 = json.loads(txt)
+    finally: a.close()
+    try:
+        b = App(br, srv.url).open()   # a computer with no controller and MIDI never enabled
+        try:
+            b.start_audio(kit=False); open_project_file(b, f1)
+            data2 = json.loads(b.download_project(tmp / "without.ovslab").read_text())
+            check(not b.errors, f"console errors: {b.errors}")
+        finally: b.close()
+        c = ctl_app(br, srv.url, kit=False)   # the same file opened with both controllers plugged in and MIDI enabled
+        try:
+            open_project_file(c, f1)
+            data3 = json.loads(c.download_project(tmp / "withagain.ovslab").read_text())
+        finally: c.close()
+        for d in (data1, data2, data3): d.pop("savedAt", None)
+        diff = [k for k in set(data2) | set(data3) if data2.get(k) != data3.get(k)]
+        check(not diff, f"the same project saved again differs with and without a controller: {diff}")
+        # against the original file, only the re-encoded sounds may differ (every open-and-save re-encodes them, controller or not)
+        strip = lambda d: {**d, "pads": [{k: v for k, v in p.items() if k != "audio"} for p in d["pads"]]}
+        diff = [k for k in set(data1) | set(data2) if strip(data1).get(k) != strip(data2).get(k)]
+        check(not diff, f"project differs after opening without a controller: {diff}")
+        return "project file made with two controllers, a learned knob and Full level carries none of it; opened and saved again with no controller and with both controllers on, the two files are identical (and match the original apart from the save time and re-encoded sounds)"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+@test("c18.no_controller_or_midi_off_as_before")
+def t_c18(br, srv):
+    a = App(br, srv.url, cfg=CTL_CFG).open()   # controllers plugged in, MIDI not enabled
+    try:
+        a.start_audio()
+        for page in ("daybreak", "pads", "synth", "mixer"):
+            a.tab(page)
+            check(a.js("document.querySelectorAll('.ctl-eight-mark').length") == 0, f"markers on {page} before Enable MIDI")
+        check(a.js("document.getElementById('midiManager').hidden"), "MIDI manager shown before Enable MIDI")
+        a.js("document.getElementById('performanceSetupMenu').open=true"); a.page.wait_for_timeout(100)
+        vis = a.js("['midiManager','midiDeviceList','midiLearnBtn','midiPanicBtn','midiOffBtn'].filter(id=>{const e=document.getElementById(id);return e&&e.getClientRects().length>0})")
+        check(not vis, f"visible before Enable MIDI: {vis}")
+        check(a.js("window.__T.listening()") == [] and a.js("window.__T.sent") == [], "listened to or sent MIDI before Enable MIDI")
+        check(a.js("document.getElementById('midiBtn').textContent") == "Enable MIDI", "button label")
+    finally: a.close()
+    b = App(br, srv.url).open()   # only an unprofiled controller ("Test MIDI"): as before, no markers
+    try:
+        b.start_audio(); b.enable_midi()
+        for page in ("daybreak", "synth", "mixer"):
+            b.tab(page); b.page.wait_for_timeout(100)
+            check(b.js("document.querySelectorAll('.ctl-eight-mark').length") == 0, f"markers with an unprofiled controller on {page}")
+        b.tab("pads")
+        b.js("window.__played=[];new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList.contains('playing'))window.__played.push(+m.target.dataset.pad)})).observe(document.getElementById('padGrid'),{subtree:true,attributes:true,attributeFilter:['class']})")
+        b.js("window.__T.midi([0x90,38,100])"); b.page.wait_for_timeout(150); b.js("window.__T.midi([0x80,38,0])")
+        check(2 in b.js("window.__played"), "Test MIDI note 38 did not play pad 3")
+        check(b.js("document.getElementById('midiBtn').textContent") == "MIDI: Test MIDI", "button label")
+        check(not b.errors, f"console errors: {b.errors}")
+        return "before Enable MIDI: no markers on any page, nothing new visible even in the open MIDI menu, nothing listened to or sent; an unprofiled controller plays as before with no markers"
+    finally: b.close()
+
+
+@test("c19.guide_entry")
+def t_c19(br, srv):
+    a = App(br, srv.url).open()
+    try:
+        txt = a.js("document.getElementById('sg-keys').textContent")
+        for w in ("Enable MIDI", "Push 2", "MPK49", "Learn", "Panic", "Forget", "Full level", "Safari has no MIDI for web pages", "MIDI target"):
+            check(w in txt, f"Guide 'Keys & MIDI' does not mention {w}")
+        check("—" not in txt, "an em dash in the Guide entry")
+        return "Keys & MIDI covers Enable MIDI, the list, Push 2 and MPK49, Learn, Forget, Full level, Panic, the MIDI target and Safari"
+    finally: a.close()
+
+
+@test("c20.no_midi_browser")
+def t_c20(br, srv):
+    a = App(br, srv.url, cfg={"noMidi": True}).open()
+    try:
+        a.start_audio()
+        a.js("document.getElementById('midiBtn').click()"); a.page.wait_for_timeout(200)
+        t = a.toast()
+        check("Safari" in t and "MIDI" in t, f"toast: {t}")
+        check(a.js("document.getElementById('midiManager').hidden"), "manager shown with no MIDI")
+        n0 = len(a.js("window.__T.starts")); a.page.click("#padGrid .pad[data-pad='3']"); a.page.wait_for_timeout(200)
+        check(len(a.js("window.__T.starts")) > n0, "pads stopped working")
+        check(not a.errors and a.js("window.__T.dialogs") == 0, f"errors {a.errors}, dialogs {a.js('window.__T.dialogs')}")
+        return f"said plainly: '{t}'; pads still play; no errors, no pop-ups"
+    finally: a.close()
+
+
 
 if __name__ == "__main__":
     sys.exit(main())

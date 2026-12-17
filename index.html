@@ -6039,7 +6039,14 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
             <ul>
               <li><b>Computer keyboard:</b> switch it on beside the Sampling keyboard or Synth keys. <b>Z</b> to <b>,</b> and <b>Q</b> to <b>I</b> play two chromatic octaves.</li>
               <li><b>Space</b> starts and stops the transport (not while you're typing in a box).</li>
-              <li><b>MIDI:</b> open <b>MIDI</b> → <b>Enable MIDI</b> and plug in a controller. Choose what it plays under <b>Project → MIDI target</b>: Drum pads, Sampler or Synth.</li>
+              <li><b>MIDI:</b> open <b>MIDI &amp; Keys</b> → <b>Enable MIDI</b> and plug in a controller. Every controller you plug in shows in a list there, and every one that's <b>On</b> plays at the same time. Each has a <b>Channel</b> (All, or 1 to 16), <b>Full level</b> (every pad hit plays at full strength, good for soft pads) and <b>Forget</b>.</li>
+              <li><b>Ableton Push 2 and Akai MPK49</b> are ready to play with no setting up. Push 2: the bottom-left 16 pads are the 16 drum pads, in the same places as on screen and lit in their colours; Play, Record and Metronome work; the eight knobs above the screen change the page you're on (small numbers 1 to 8 show which controls); Tempo, Swing and Master do what they say. MPK49: the keys play what <b>Project → MIDI target</b> chooses, the eight knobs change the page you're on, faders 2 to 8 and the buttons under them are mixer levels and mutes, and the transport buttons play, stop, go back to the start and record. Its pads play by note number for now.</li>
+              <li><b>Knobs and faders wait for a real move</b>, so a knob that wobbles by itself changes nothing. Once you move one, it takes over when it reaches the place the control on screen is set to.</li>
+              <li><b>Any other controller</b> plays what <b>Project → MIDI target</b> chooses: Drum pads, Sampler or Synth.</li>
+              <li><b>Learn:</b> press <b>Learn</b>, touch a fader, knob, pad, mute or transport button on screen, then move or press a control on your controller. It's remembered on this computer. <b>Forget</b> clears everything one controller has learned.</li>
+              <li><b>Panic</b> stops every note that's stuck on.</li>
+              <li>Controller settings stay on this computer, never in your project, so a project opens the same with or without a controller.</li>
+              <li>Safari has no MIDI for web pages. Use Chrome or Edge on a computer.</li>
               <li><b>Undo / Redo</b> are in the MIDI menu.</li>
             </ul>
           </div>
@@ -10121,7 +10128,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
       row.querySelector(".midi-device-full").addEventListener("change",e=>{dev.settings.full=e.target.checked;ctlSave(dev);});
       row.querySelector(".midi-device-forget").addEventListener("click",()=>{dev.settings.learned={};ctlSave(dev);ctlRenderDevices();toast(`Learned controls cleared for ${dev.profile?dev.profile.name:dev.key}`);});
       list.appendChild(row);}}
-  function ctlPanic(){stopAllSynth();stopAllSamples();for(const key of [...state.midiPadVoices.keys()])releaseMidiPadVoices(key);CTL.devices.forEach(dev=>{dev.held.clear();dev.heldPads.clear();});CTL.flash.clear();ctlLightsAll(true);toast("Panic: every note released");}
+  function ctlPanic(){CTL.colours=null;stopAllSynth();stopAllSamples();for(const key of [...state.midiPadVoices.keys()])releaseMidiPadVoices(key);CTL.devices.forEach(dev=>{dev.held.clear();dev.heldPads.clear();});CTL.flash.clear();ctlLightsAll(true);toast("Panic: every note released");}
   async function enableMidi(){if(!navigator.requestMIDIAccess){toast("This browser has no MIDI for web pages (Safari has none). Use Chrome or Edge on a computer.");return;}
     try{const access=CTL.access||await navigator.requestMIDIAccess();CTL.access=access;state.midi.access=access;const first=!CTL.enabled;CTL.enabled=true;access.onstatechange=()=>{if(CTL.enabled)ctlScan();};ctlScan();
       if(first)toast(CTL.devices.size?"MIDI enabled":"MIDI enabled. No controller found yet: plug one in.");}
@@ -10137,7 +10144,8 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     if(!CTL.colourCtx){try{CTL.colourCtx=document.createElement("canvas").getContext("2d");}catch(_){}}const cx=CTL.colourCtx;if(!cx||!raw)return 123;cx.fillStyle="#000";cx.fillStyle=raw;const m=String(cx.fillStyle).match(/^#([0-9a-f]{6})$/i)||null;let r,g,b;if(m){const n=parseInt(m[1],16);r=n>>16&255;g=n>>8&255;b=n&255;}else{const q=String(cx.fillStyle).match(/[\d.]+/g);if(!q||q.length<3)return 123;[r,g,b]=q.map(Number);}
     const max=Math.max(r,g,b),min=Math.min(r,g,b);if(max===0||(max-min)/max<.25)return 123;let h;if(max===r)h=((g-b)/(max-min)+6)%6;else if(max===g)h=(b-r)/(max-min)+2;else h=(r-g)/(max-min)+4;h*=60;
     const near=[[0,127],[120,126],[240,125],[360,127]].reduce((a,c)=>Math.abs(c[0]-h)<Math.abs(a[0]-h)?c:a);return near[1];}
-  function ctlWantLights(dev){const want=new Map(),p=dev.profile,now=performance.now();const colour=new Map();
+  /* pad colours are read from the screen at most once a second (Look and pad changes show within a second); state lights every tick */
+  function ctlWantLights(dev){const want=new Map(),p=dev.profile,now=performance.now();if(!CTL.colours||now-CTL.colours.t>1000)CTL.colours={t:now,map:new Map()};const colour=CTL.colours.map;
     for(let i=0;i<64;i++){const slot=p.grid[i];let v=0;if(slot!=null){const f=CTL.flash.get(slot);if(f&&f>now)v=122;else{if(!colour.has(slot))colour.set(slot,ctlPadColourIndex(slot));v=colour.get(slot);}}want.set(`n${p.gridLow+i}`,v);}
     const tr=ensureGlobalTransportState();want.set("c85",tr.running?126:0);want.set("c86",state.sequence.record?127:0);want.set("c9",state.metronome.enabled?127:0);return want;}
   function ctlSendWant(dev,want){if(!dev.output)return;for(const [k,v] of want){if(dev.sent.get(k)===v)continue;const n=+k.slice(1);try{dev.output.send([k[0]==="n"?0x90:0xb0,n,v]);}catch(_){return;}dev.sent.set(k,v);}}
@@ -10146,7 +10154,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   function ctlLightsSoon(){if(CTL.lightTimer)return;CTL.lightTimer=setTimeout(()=>{CTL.lightTimer=0;CTL.devices.forEach(dev=>{if(ctlLightsOn(dev))ctlSendWant(dev,ctlWantLights(dev));});},40);}
   function ctlLightsOff(dev){if(!dev.output||!dev.profile||!dev.profile.lights)return;const off=new Map();for(let i=0;i<64;i++)off.set(`n${dev.profile.gridLow+i}`,0);["c85","c86","c9"].forEach(k=>off.set(k,0));for(const [k] of off)dev.sent.delete(k);ctlSendWant(dev,off);dev.sent.clear();}
   function ctlPadFlashed(index){if(!CTL.enabled)return;let any=false;CTL.devices.forEach(d=>{if(d.profile&&d.profile.lights&&d.output)any=true;});if(!any)return;CTL.flash.set(index,performance.now()+115);ctlLightsSoon();setTimeout(ctlLightsSoon,125);}
-  function ctlPoll(){const need=CTL.enabled&&[...CTL.devices.values()].some(d=>d.input&&d.settings.on&&d.profile);if(need&&!CTL.poll)CTL.poll=setInterval(()=>{ctlMarkers();ctlLightsSoon();},500);else if(!need&&CTL.poll){clearInterval(CTL.poll);CTL.poll=0;}}
+  function ctlPoll(){const need=CTL.enabled&&[...CTL.devices.values()].some(d=>d.input&&d.settings.on&&d.profile);if(need&&!CTL.poll){let n=0;CTL.poll=setInterval(()=>{if(++n%4===0)ctlMarkers();ctlLightsSoon();},150);}else if(!need&&CTL.poll){clearInterval(CTL.poll);CTL.poll=0;}}
   function initControllers(){$("midiOffBtn")?.addEventListener("click",disableMidi);$("midiPanicBtn")?.addEventListener("click",ctlPanic);$("midiLearnBtn")?.addEventListener("click",()=>ctlSetLearn(!CTL.learn.on));
     window.addEventListener("pointerdown",ctlLearnPointer,{capture:true});window.addEventListener("click",ctlLearnClick,{capture:true});
     document.addEventListener("click",ev=>{if(CTL.enabled&&ev.target instanceof Element&&ev.target.closest("nav.tabs .tab,#workspaceSwitch,#workspaceFullBtn"))setTimeout(ctlMarkers,0);});
