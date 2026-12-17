@@ -132,3 +132,32 @@ Daybreak: 1–4 are the four controls the page shows first, left to right; 5–8
 - `sw.js` (cache name and comment)
 - `tests/instrument.js` (fake controllers, no-MIDI browser, oscillator count), `tests/run.py` (VERSION, c1–c20)
 - `tests/reports/controllers/SPEC.md` (spec changes 1–4), this report, `RESULTS.md`
+
+## Follow-up fixes (18 Dec 2026, coordinator's request after reading this report)
+
+Same agent (Claude Opus 5.5, `claude-opus-5-5`). Code commit `41bb37c`. Self-checks only. B1–B10 and B12–B23 above are unchanged.
+
+**1. B11 fixed: staying awake is stricter** (`ctlMove` in `index.html`; SPEC S2 reworded to match).
+- Once awake, a value is followed only if it goes further in the direction of the move than the move has gone so far.
+- The first value that doesn't (a repeat or a step back) means the hand has stopped. From then on nothing the control sends moves the screen, and it falls asleep 0.9 s later (1.2 s at most after the move last went further).
+- While stopped, only a move of 8 or more from where it stopped is followed again. A deliberate turn back still works; a wobble within 8 of the resting point can neither move anything nor wake the control.
+- If a move suddenly slows to less than half its pace (a fast sweep ending in a wobble), the slower values are on probation. They are followed only from the third one in a row that keeps going the same way. A steady slow turn is followed value for value; the start of a wobble is not.
+- Learn uses the same rule: Learn still fires only on a wake, and a wobble after a real move can no longer wake.
+- One side effect: when a fast move slows suddenly to a slow turn, the first two slow values are skipped and the screen catches up on the third. That is a jump of up to 3 controller values (largest seen in c9c: 3.8 values on Feedback's 0–100 scale).
+
+**2. The hidden-tab path is now tested** (c7b). The app code was not changed for this.
+
+**Tests added**
+- **c9b:** after a real sweep to 80, 3 s of wobble within 8 of it (a new value every 30–80 ms; mostly ±1 or the same, now and then ±3), run with 6 seeds fixed before the first run, sweeping up and down. Checks: at most one later change, within 300 ms; and the control is asleep (its change event, which commits the move) within 1.2 s.
+- **c9c:** 10 values a second for 3 s, from asleep (a quick move of 8 wakes it first) and continuing an awake move. Checks: followed value for value from the first followed value, and no on-screen jump over 4 controller values (plus one rounding step of the 0–100 Feedback scale). It also checks a slow turn back after a 200 ms stop.
+- **c7b:** tab hidden → all 64 pad lights and the button lights off, and kept off even when a pad is played; shown again → redrawn.
+
+**Targeted results on `41bb37c`:** `python3 tests/run.py c` (REPORT_BATCH=controllers-dev, not kept) **23 of 23 PASS**: c1–c20, c9b, c9c and c7b. Typical figures:
+- c9b: per seed, 0 or 1 later change at 14–18 ms; asleep after 900–1021 ms.
+- c9c: from asleep, followed value for value from value 53 (third slow value); continuing awake, from the first value; turn back followed from 8 below the stop.
+- Out-of-sample check, not part of the suite: 34 further seeds (7–40) never seen while tuning all met (a). I did tune the slowdown floor (40 ms down to 20 ms) after seed 2 failed on it, so the 6 seeds in c9b are not a blind test; seeds 7–40 are.
+- Full suite not run, as instructed.
+
+**Limits (a to c)**
+- A "wobble" that steps the same way three or more times in a row at a steady pace can't be told apart from a slow deliberate turn, so it is followed. The random wanders tested here never did that.
+- From fully asleep, a turn slower than the wake threshold (8 values in 400 ms, about 20 values a second) still does not wake the control. c9c wakes it with a quick move of 8 first, as the S2 wake rule requires.
