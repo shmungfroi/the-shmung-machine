@@ -25,7 +25,7 @@ def all_hints(a, ccs, sels):
     every second one from above where there is room, so both arrows are in the picture"""
     for i, (cc, sel) in enumerate(zip(ccs, sels)):
         pos = a.js("s=>{const e=document.querySelector(s);if(!e)return .5;if(e.tagName==='SELECT')return e.selectedIndex/Math.max(1,e.options.length-1);return (e.value-e.min)/(e.max-e.min)}", sel)
-        if pos > 0.3 and not (i % 2 and pos < 0.7): ctl_sweep(a, MPK, cc, 0, 14, gap=4)
+        if pos > 0.3 and not (i % 2 and pos < 0.8): ctl_sweep(a, MPK, cc, 0, 14, gap=4)
         else: ctl_sweep(a, MPK, cc, 127, 112, gap=4)
     a.page.wait_for_timeout(80)
 

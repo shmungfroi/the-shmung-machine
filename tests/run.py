@@ -4211,9 +4211,11 @@ def t_c23(br, srv):
 
 
 # ------------------------------------------------------------------ Controllers follow-up after the independent check
+# the button's box is measured from the top bar's own corner: the bar is sticky and sits 1 px lower with the page at the very top than
+# once the page has scrolled (pressing a pad scrolls it), and that must not read as a moved button
 BAR = """()=>{const t=document.querySelector('header.topbar').getBoundingClientRect(),m=document.getElementById('performanceSetupMenu'),s=m.querySelector('summary'),r=s.getBoundingClientRect(),g=s.querySelector('.ctl-learn-sign'),q=g&&g.getBoundingClientRect(),c=g&&getComputedStyle(g);
   let words=null;if(g){const x=document.createRange();x.selectNodeContents(g);const w=x.getBoundingClientRect();words=w.left>=r.left&&w.right<=r.right&&w.top>=r.top&&w.bottom<=r.bottom;}
-  return {bar:Math.round(t.height*100)/100,btn:[r.left,r.top,r.width,r.height].map(v=>Math.round(v*100)/100),wide:document.documentElement.scrollWidth,
+  return {bar:Math.round(t.height*100)/100,btn:[r.left-t.left,r.top-t.top,r.width,r.height].map(v=>Math.round(v*100)/100),at:[Math.round(t.top*100)/100,scrollY],wide:document.documentElement.scrollWidth,
     sign:!!g&&q.width>0&&q.height>0&&c.visibility!=='hidden'&&c.display!=='none'&&+c.opacity>0,text:g?g.innerText.replace(/\\s+/g,' ').trim():null,fits:words,label:s.getAttribute('aria-label'),tip:s.getAttribute('title'),open:m.open,
     learn:document.documentElement.getAttribute('data-midi-learn'),pressed:document.getElementById('midiLearnBtn').getAttribute('aria-pressed')}}"""
 
