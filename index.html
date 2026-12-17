@@ -4792,7 +4792,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
 /* ===================== EXP 0.3.43 Controllers: structure only (the visual finish comes later) ===================== */
 .system-menu-panel .midi-manager{display:grid;gap:8px;max-height:min(60vh,520px);overflow:auto}
 .system-menu-panel .midi-manager[hidden]{display:none}
-.midi-manager .key-map{margin:0;text-align:left}
+.midi-manager .midi-manager-note{margin:0;text-align:left}
 .midi-device-list{display:grid;gap:8px}
 .midi-device{display:grid;gap:6px;padding:8px;border:1px solid var(--line);border-radius:12px}
 .midi-device-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
@@ -4805,7 +4805,9 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
 .midi-device-controls .toggle-row{min-height:36px}
 .midi-manager-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .midi-manager .button{width:100%}
-.ctl-eight-mark{display:inline-block;margin-left:6px;font-size:.6rem;font-weight:600;line-height:1;letter-spacing:0;color:var(--muted);opacity:.75;font-variant-numeric:tabular-nums;pointer-events:none;vertical-align:middle}
+/* the 1-8 marker sits in its control's top-right corner, outside the flow, so no layout moves when it appears */
+.ctl-eight-host{position:relative}
+.ctl-eight-mark{position:absolute;top:3px;right:5px;z-index:1;font-size:.6rem;font-weight:600;line-height:1;letter-spacing:0;text-transform:none;color:var(--muted);opacity:.75;font-variant-numeric:tabular-nums;pointer-events:none}
 .ctl-learn-target{outline:2px dashed var(--ink);outline-offset:2px}
 </style>
 </head>
@@ -4835,7 +4837,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
            .midi-device-full, .midi-device-forget, .midi-manager-actions, #midiLearnBtn, #midiPanicBtn, #midiOffBtn; markers .ctl-eight-mark;
            Learn's chosen control .ctl-learn-target; body.midi-learn-on -->
       <div id="midiManager" class="midi-manager" hidden>
-        <p id="midiManagerNote" class="key-map"></p>
+        <p id="midiManagerNote" class="small-note midi-manager-note"></p>
         <div id="midiDeviceList" class="midi-device-list" role="list" aria-label="MIDI controllers"></div>
         <div class="midi-manager-actions">
           <button id="midiLearnBtn" class="button ghost" type="button" aria-pressed="false">Learn</button>
@@ -10135,8 +10137,8 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     catch(e){console.error(e);toast("MIDI permission was not granted");}}
   function disableMidi(){if(!CTL.enabled)return;CTL.devices.forEach(dev=>{ctlReleaseHeld(dev);ctlLightsOff(dev);if(dev.input)dev.input.onmidimessage=null;});CTL.enabled=false;if(CTL.learn.on)ctlSetLearn(false);if(CTL.access)CTL.access.onstatechange=null;CTL.devices.clear();CTL.access=null;state.midi.input=null;ctlRenderDevices();ctlMidiButton();ctlMarkers();ctlPoll();toast("MIDI off");}
   /* S4 markers 1-8 on the eight controls of the page shown, only while a controller with a ready-made layout is on */
-  function ctlMarkers(){const show=CTL.enabled&&[...CTL.devices.values()].some(d=>d.input&&d.settings.on&&d.profile);const set=show?ctlEightSet():[];const els=set.map(ctlResolve);const sig=show?ctlPage()+"|"+els.map(e=>e&&e.isConnected?1:0).join(""):"";const have=document.querySelectorAll(".ctl-eight-mark");if(sig===CTL.markSig&&have.length===(show?els.filter(Boolean).length:0)&&[...have].every(m=>m.isConnected))return;CTL.markSig=sig;have.forEach(m=>m.remove());if(!show)return;
-    els.forEach((el,i)=>{if(!el)return;const t=set[i];const host=t.t==="mix"?el.closest(".mixer-strip")?.querySelector(".mixer-channel-head"):(el.closest("label")||el.parentElement);if(!host)return;const m=document.createElement("span");m.className="ctl-eight-mark";m.setAttribute("aria-hidden","true");m.textContent=String(i+1);host.appendChild(m);});}
+  function ctlMarkers(){const show=CTL.enabled&&[...CTL.devices.values()].some(d=>d.input&&d.settings.on&&d.profile);const set=show?ctlEightSet():[];const els=set.map(ctlResolve);const sig=show?ctlPage()+"|"+els.map(e=>e&&e.isConnected?1:0).join(""):"";const have=document.querySelectorAll(".ctl-eight-mark");if(sig===CTL.markSig&&have.length===(show?els.filter(Boolean).length:0)&&[...have].every(m=>m.isConnected))return;CTL.markSig=sig;have.forEach(m=>{m.parentElement?.classList.remove("ctl-eight-host");m.remove();});if(!show)return;
+    els.forEach((el,i)=>{if(!el)return;const t=set[i];const host=t.t==="mix"?el.closest(".mixer-strip")?.querySelector(".mixer-channel-head"):(el.closest("label")||el.parentElement);if(!host)return;const m=document.createElement("span");m.className="ctl-eight-mark";m.setAttribute("aria-hidden","true");m.textContent=String(i+1);host.classList.add("ctl-eight-host");host.appendChild(m);});}
   /* Push 2 lights: note-on, channel 1, velocity = index of the Push's published default palette (Ableton push-interface doc, "Default
      Color Palettes"): 0 off, 122 white, 123 light grey, 124 dark grey, 125 blue, 126 green, 127 red. The doc publishes no other
      entries (the rest needs sysex), so no other index is used. */
@@ -10149,7 +10151,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     for(let i=0;i<64;i++){const slot=p.grid[i];let v=0;if(slot!=null){const f=CTL.flash.get(slot);if(f&&f>now)v=122;else{if(!colour.has(slot))colour.set(slot,ctlPadColourIndex(slot));v=colour.get(slot);}}want.set(`n${p.gridLow+i}`,v);}
     const tr=ensureGlobalTransportState();want.set("c85",tr.running?126:0);want.set("c86",state.sequence.record?127:0);want.set("c9",state.metronome.enabled?127:0);return want;}
   function ctlSendWant(dev,want){if(!dev.output)return;for(const [k,v] of want){if(dev.sent.get(k)===v)continue;const n=+k.slice(1);try{dev.output.send([k[0]==="n"?0x90:0xb0,n,v]);}catch(_){return;}dev.sent.set(k,v);}}
-  function ctlLightsOn(dev){return CTL.enabled&&dev.profile&&dev.profile.lights&&dev.output&&dev.input&&dev.settings.on&&!document.hidden;}
+  function ctlLightsOn(dev){return CTL.enabled&&dev.profile&&dev.profile.lights&&dev.output&&dev.input&&dev.settings.on&&!document.hidden&&!CTL.gone;}
   function ctlLightsAll(now){if(now){clearTimeout(CTL.lightTimer);CTL.lightTimer=0;CTL.devices.forEach(dev=>{if(ctlLightsOn(dev))ctlSendWant(dev,ctlWantLights(dev));});return;}ctlLightsSoon();}
   function ctlLightsSoon(){if(CTL.lightTimer)return;CTL.lightTimer=setTimeout(()=>{CTL.lightTimer=0;CTL.devices.forEach(dev=>{if(ctlLightsOn(dev))ctlSendWant(dev,ctlWantLights(dev));});},40);}
   function ctlLightsOff(dev){if(!dev.output||!dev.profile||!dev.profile.lights)return;const off=new Map();for(let i=0;i<64;i++)off.set(`n${dev.profile.gridLow+i}`,0);["c85","c86","c9"].forEach(k=>off.set(k,0));for(const [k] of off)dev.sent.delete(k);ctlSendWant(dev,off);dev.sent.clear();}
@@ -10159,7 +10161,8 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     window.addEventListener("pointerdown",ctlLearnPointer,{capture:true});window.addEventListener("click",ctlLearnClick,{capture:true});
     document.addEventListener("click",ev=>{if(CTL.enabled&&ev.target instanceof Element&&ev.target.closest("nav.tabs .tab,#workspaceSwitch,#workspaceFullBtn"))setTimeout(ctlMarkers,0);});
     document.addEventListener("visibilitychange",()=>{if(!CTL.enabled)return;if(document.hidden)CTL.devices.forEach(ctlLightsOff);else{CTL.devices.forEach(d=>d.sent.clear());ctlLightsAll(true);}});
-    window.addEventListener("pagehide",()=>{if(CTL.enabled)CTL.devices.forEach(ctlLightsOff);});}
+    window.addEventListener("pagehide",()=>{CTL.gone=true;if(CTL.enabled)CTL.devices.forEach(ctlLightsOff);});
+    window.addEventListener("pageshow",()=>{if(!CTL.gone)return;CTL.gone=false;if(CTL.enabled){CTL.devices.forEach(d=>d.sent.clear());ctlLightsAll(true);}});}
   function forgetMidiPadVoice(note, source) {
     const voices = state.midiPadVoices.get(note);
     if (!voices) return;

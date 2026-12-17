@@ -3407,7 +3407,10 @@ def t_c7(br, srv):
         check(ctl_last_lights(ctl_sent(a)).get("n" + str(note5)) == push_palette_index(*cols[5]), "not redrawn on enable")
         a.js("window.__T.sent.length=0"); a.js("window.dispatchEvent(new Event('pagehide'))"); a.page.wait_for_timeout(100)
         off = ctl_last_lights(ctl_sent(a))
-        check(len([k for k in off if k.startswith('n')]) == 64 and set(off.values()) == {0}, "pagehide did not turn lights off")
+        a.page.wait_for_timeout(600)
+        check(len([k for k in off if k.startswith('n')]) == 64 and set(off.values()) == {0} and set(ctl_last_lights(ctl_sent(a)).values()) == {0}, "pagehide did not turn lights off and keep them off")
+        a.js("window.dispatchEvent(new Event('pageshow'))"); a.page.wait_for_timeout(200)
+        check(ctl_last_lights(ctl_sent(a)).get("n" + str(note5)) == push_palette_index(*cols[5]), "not redrawn on pageshow")
         # a switched-off Push goes dark
         a.js("document.dispatchEvent(new Event('visibilitychange'))"); a.page.wait_for_timeout(100)
         a.js("window.__T.sent.length=0"); a.js("document.querySelector(\"#midiDeviceList .midi-device[data-device='Ableton Push 2'] .midi-device-on\").click()"); a.page.wait_for_timeout(100)
