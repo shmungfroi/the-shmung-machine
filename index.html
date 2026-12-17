@@ -4809,6 +4809,9 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
 .ctl-eight-host{position:relative}
 .ctl-eight-mark{position:absolute;top:3px;right:5px;z-index:1;font-size:.6rem;font-weight:600;line-height:1;letter-spacing:0;text-transform:none;color:var(--muted);opacity:.75;font-variant-numeric:tabular-nums;pointer-events:none}
 .ctl-learn-target{outline:2px dashed var(--ink);outline-offset:2px}
+/* the longer version label (EXP 0.3.43 Controllers) wrapped in Daybreak Focus at 761 px in nine Looks (3 px short, test i16);
+   the title block keeps its own width there, as it had with the shorter label. Wider than phones only. */
+@media (min-width:761px){body.daybreak-focus-mode .topbar>div:first-child{flex-shrink:0}}
 </style>
 </head>
 <body class="daybreak-focus-mode">
