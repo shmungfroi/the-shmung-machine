@@ -3465,50 +3465,6 @@ def t_c8(br, srv):
     finally: a.close()
 
 
-def ctl_wander(a, port, cc, seconds, lo=76, hi=83):
-    a.js("""async ([p,cc,s,lo,hi])=>{let v=Math.round((lo+hi)/2);const end=performance.now()+s*1000;let seed=7;while(performance.now()<end){seed=(seed*1103515245+12345)&0x7fffffff;v=Math.max(lo,Math.min(hi,v+(seed%3)-1+((seed>>8)%5===0?(seed%2?3:-3):0)));window.__T.send(p,[0xB0,cc,v]);await new Promise(r=>setTimeout(r,25));}}""", [port, cc, seconds, lo, hi])
-
-
-@test("c9.deliberate_move_and_pick_up")
-def t_c9(br, srv):
-    a = ctl_app(br, srv.url)
-    try:
-        ctl_page(a, "daybreak")
-        ctl_set(a, "daybreakCharacter", 63)   # on screen 80 of 127: inside the wander, so a woken wander would pick it up
-        ctl_wander(a, MPK, 25, 3)
-        c = ctl_val(a, "daybreakCharacter")
-        check(c == 63, f"wandering knob 4 moved Character to {c}")
-        # Learn: the wander cannot be learned
-        a.js("document.getElementById('midiLearnBtn').click()")
-        a.js("document.getElementById('daybreakMix').previousElementSibling.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))")
-        ctl_wander(a, MPK, 25, 2)
-        learned = ctl_store(a).get("devices", {}).get("Akai MPK49", {}).get("learned", {})
-        check(not learned, f"the wander was learned: {learned}")
-        a.js("document.getElementById('midiLearnBtn').click()")
-        # pick-up: knob 2 drives Feedback (on screen 38 of 100 = 48 of 127)
-        f0 = ctl_val(a, "daybreakFeedback")
-        ctl_sweep(a, MPK, 23, 90, 110)   # wakes well above the on-screen value: no jump
-        f1 = ctl_val(a, "daybreakFeedback")
-        check(f1 == f0, f"Feedback jumped on wake: {f0} -> {f1}")
-        ctl_sweep(a, MPK, 23, 110, 20)   # crosses 48: picked up, then followed down to 20
-        f2 = ctl_val(a, "daybreakFeedback")
-        check(f2 == round(20 / 127 * 100), f"after crossing Feedback is {f2}, expected {round(20 / 127 * 100)}")
-        ctl_set(a, "daybreakFeedback", 80)   # moved on screen while the knob is following
-        ctl_sweep(a, MPK, 23, 20, 40)
-        f3 = ctl_val(a, "daybreakFeedback")
-        check(f3 == 80, f"after an on-screen change the knob moved Feedback without picking up: {f3}")
-        ctl_sweep(a, MPK, 23, 40, 115)   # crosses 80% (102): followed again
-        f4 = ctl_val(a, "daybreakFeedback")
-        check(f4 == round(115 / 127 * 100), f"after crossing again Feedback is {f4}")
-        # sleeps after 1.2 s at rest; a small wobble then moves nothing
-        a.page.wait_for_timeout(1400); ctl_set(a, "daybreakFeedback", 90)
-        for v in (114, 116, 113, 117, 115): ctl_send(a, MPK, [0xB0, 23, v]); a.page.wait_for_timeout(30)
-        check(ctl_val(a, "daybreakFeedback") == 90, "a resting knob's wobble moved Feedback")
-        check(not a.errors, f"console errors: {a.errors}")
-        return f"3 s of controller 25 wandering 76-83 left Character at 63 and could not be learned; Feedback {f0}: no jump on wake ({f1}), followed after crossing ({f2}), held at 80 after an on-screen change until crossed ({f3} -> {f4}), asleep after 1.2 s"
-    finally: a.close()
-
-
 @test("c10.mpk_knobs_follow_the_page")
 def t_c10(br, srv):
     a = ctl_app(br, srv.url)
@@ -3867,96 +3823,7 @@ def t_c21(br, srv):
     finally: a.close()
 
 
-# ------------------------------------------------------------------ Controllers follow-up (B11 stricter stay-awake; visibilitychange)
-CTL_TRACE = """async ([p,cc,steps,id])=>{const e=document.getElementById(id);const out=[];const t0=performance.now();
-  for(const [v,gap] of steps){window.__T.send(p,[0xB0,cc,v]);out.push([performance.now()-t0,v,+e.value]);await new Promise(r=>setTimeout(r,gap));}
-  return out;}"""
-
-
-def ctl_trace(a, port, cc, steps, el_id):
-    """send [value, wait ms] pairs, recording [ms since start, value sent, the control's value just after]"""
-    return a.js(CTL_TRACE, [port, cc, steps, el_id])
-
-
-def wobble_steps(seed, rest, lo, hi, seconds):
-    """a wander like MPK49 knob 4's: a new value every 30-80 ms, mostly +-1 or the same, now and then a jump of 3, always within lo..hi"""
-    import random
-    r = random.Random(seed); v, out, t = rest, [], 0
-    while t < seconds * 1000:
-        step = r.choice([-1, 0, 1]) if r.random() > .15 else r.choice([-3, 3])
-        v = max(lo, min(hi, v + step)); gap = r.randint(30, 80); out.append([v, gap]); t += gap
-    return out
-
-
-@test("c9b.wobble_after_a_real_move_moves_nothing")
-def t_c9b(br, srv):
-    a = ctl_app(br, srv.url)
-    try:
-        ctl_page(a, "daybreak")
-        a.js("()=>{window.__chg=[];document.getElementById('daybreakFeedback').addEventListener('change',()=>window.__chg.push(performance.now()))}")
-        rows, bad = [], []
-        for seed in (1, 2, 3, 4, 5, 6):        # seeds fixed before the first run
-            up = seed % 2 == 1
-            a.page.wait_for_timeout(1400)      # asleep
-            ctl_set(a, "daybreakFeedback", 38 if up else 75)  # on screen 48 or 95 of 127: the sweep crosses it and picks up
-            sweep = [[v, 12] for v in (range(30, 81) if up else range(110, 79, -1))]
-            lo, hi = (76, 83) if up else (77, 84)   # the wobble stays within 8 values of the resting point 80
-            tr = ctl_trace(a, MPK, 23, sweep + wobble_steps(seed, 80, lo, hi, 3), "daybreakFeedback")
-            t_end = tr[len(sweep) - 1][0]; at_end = tr[len(sweep) - 1][2]
-            after = [(t - t_end, val) for t, _, val in tr[len(sweep):]]
-            changes = [(round(dt), val) for i, (dt, val) in enumerate(after) if val != (after[i - 1][1] if i else at_end)]
-            settled_ok = len(changes) <= 1 and all(dt <= 300 for dt, _ in changes)
-            chg = a.js("window.__chg.splice(0)")
-            t0 = a.js("performance.now()")   # change events are page times; convert the sweep end to page time
-            sweep_end_page = t0 - (tr[-1][0] - t_end) - 30
-            asleep = [round(c - sweep_end_page) for c in chg if c >= sweep_end_page - 50]
-            asleep_ok = bool(asleep) and asleep[0] <= 1200
-            rows.append(f"seed {seed} {'up' if up else 'down'}: end {at_end}, {len(changes)} later change(s) {changes}, asleep after {asleep[0] if asleep else 'never'} ms")
-            if not settled_ok: bad.append(f"seed {seed}: moved after the sweep ended: {changes}")
-            if not asleep_ok: bad.append(f"seed {seed}: not asleep within 1.2 s ({asleep})")
-            check(at_end == round(80 / 127 * 100), f"seed {seed}: the sweep itself was not followed to 80 ({at_end})")
-        check(not bad, " | ".join(bad) + " || " + "; ".join(rows))
-        check(not a.errors, f"console errors: {a.errors}")
-        return "after a real sweep to 80, 3 s of wobble within 8 of it (new value every 30-80 ms): " + "; ".join(rows)
-    finally: a.close()
-
-
-@test("c9c.slow_turn_followed_smoothly")
-def t_c9c(br, srv):
-    a = ctl_app(br, srv.url)
-    try:
-        ctl_page(a, "daybreak"); a.page.wait_for_timeout(1400)
-        ctl_set(a, "daybreakFeedback", 38)   # 48 of 127
-        def follow_check(tr, label, before):
-            """followed value for value from the first followed value on, and no jump of more than 4 controller values on screen
-            (Feedback runs 0-100, so one screen step is 1.27 controller values: 4 values plus one rounding step is allowed)"""
-            vals = [val for _, _, val in tr]; sent = [v for _, v, _ in tr]; want = [round(v / 127 * 100) for v in sent]
-            first = next((i for i in range(len(vals)) if vals[i] == want[i] and vals[i] != before), None)
-            check(first is not None and first <= 3, f"{label}: not followed within 3 values: {list(zip(sent, vals))[:8]}")
-            check(vals[first:] == want[first:], f"{label}: not followed value for value after value {sent[first]}: {list(zip(sent, vals))[first:first + 10]}…")
-            seq = [before] + vals
-            gaps = [abs(seq[i] - seq[i - 1]) * 127 / 100 for i in range(1, len(seq))]
-            check(max(gaps) <= 4 + 1.27, f"{label}: a jump of {max(gaps):.1f} values")
-            return max(gaps), sent[first]
-        # from asleep: a quick move of 8 (the wake threshold, crossing the on-screen 48), then 10 values a second for 3 s
-        wake = [[v, 12] for v in range(40, 50)]
-        tr = ctl_trace(a, MPK, 23, wake + [[v, 100] for v in range(50, 80)], "daybreakFeedback")
-        (g1, f1) = follow_check(tr[len(wake):], "slow turn from asleep", tr[len(wake) - 1][2])
-        # continuing the same awake move, 10 values a second for 3 s more
-        tr2 = ctl_trace(a, MPK, 23, [[v, 100] for v in range(80, 110)], "daybreakFeedback")
-        (g2, f2) = follow_check(tr2, "slow turn continuing", tr[-1][2])
-        # and turning back down slowly after a pause of 200 ms (a deliberate turn back: followed once it is 8 away)
-        a.page.wait_for_timeout(200)
-        tr3 = ctl_trace(a, MPK, 23, [[v, 100] for v in range(109, 79, -1)], "daybreakFeedback")
-        followed_from = next((v for _, v, val in tr3 if val == round(v / 127 * 100) and v < 109), None)
-        check(tr3[-1][2] == round(80 / 127 * 100), f"slow turn back: ended at {tr3[-1][2]}")
-        check(not a.errors, f"console errors: {a.errors}")
-        return (f"10 values/s for 3 s, from asleep (after a quick move of 8 wakes it): followed value for value from value {f1} (largest on-screen jump {g1:.1f} values); "
-                f"continuing awake: followed from value {f2} ({g2:.1f}); "
-                f"a slow turn back after a 200 ms stop is followed from value {followed_from} on (8 below where it stopped) to the end")
-    finally: a.close()
-
-
+# ------------------------------------------------------------------ Controllers follow-up: visibilitychange
 @test("c7b.push_lights_off_when_tab_hidden")
 def t_c7b(br, srv):
     a = ctl_app(br, srv.url)
@@ -3977,6 +3844,345 @@ def t_c7b(br, srv):
         check({s[0] for s in ctl_sent(a)} <= PUSH_NAMES, "something went to another port")
         check(not a.errors, f"console errors: {a.errors}")
         return "tab hidden: all 64 pad lights and the button lights off and kept off (even with a pad played); shown again: redrawn"
+    finally: a.close()
+
+
+# ------------------------------------------------------------------ Controllers fix round 2 (after the independent check): the slack filter
+# Every knob/fader test drives fixed value sequences and compares the screen after EVERY message with a model of the same rule
+# (Slack + Follow below), so the result cannot depend on message timing.
+import math as _m
+def _jsround(x): return _m.floor(x + .5)
+
+
+class Slack:
+    """the app's S2 slack filter (ctlFilter): returns (changed, filtered, filtered before)"""
+    def __init__(self, B): self.B, self.lo, self.mn, self.mx, self.f = B, None, None, None, None
+    def fo(self, lo): return lo * 127 / (127 - self.B)
+    def feed(self, raw):
+        B, top, fp = self.B, 127 - self.B, self.f
+        if self.lo is None:
+            if self.mn is None:
+                self.mn, self.mx = max(0, raw - B), min(top, raw)
+                if self.mn == self.mx: self.lo = self.mn; self.f = self.fo(self.lo)
+                return False, self.f, fp
+            a, b = max(self.mn, raw - B), min(self.mx, raw)
+            if a < b: self.mn, self.mx = a, b; return False, None, None
+            if a == b: self.lo = a; self.f = self.fo(a); return True, self.f, None
+            up = raw - B > self.mx; self.lo = raw - B if up else raw; fp = self.fo(self.mx if up else self.mn); self.f = self.fo(self.lo); return True, self.f, fp
+        lo = raw - B if raw > self.lo + B else raw if raw < self.lo else self.lo
+        if lo == self.lo: return False, self.f, fp
+        self.lo = lo; self.f = self.fo(lo); return True, self.f, fp
+
+
+class Follow:
+    """the app's pick-up (ctlFollow) for one slider: min, max, step; screen = the slider's value"""
+    def __init__(self, B, mn, mx, step, screen):
+        self.s, self.mn, self.mx, self.step, self.screen, self.picked, self.written = Slack(B), mn, mx, step, screen, False, None
+    def cv(self, v): return (v - self.mn) / (self.mx - self.mn) * 127
+    def write(self, f):
+        raw = self.mn + max(0, min(127, f)) / 127 * (self.mx - self.mn)
+        return min(self.mx, max(self.mn, _jsround((raw - self.mn) / self.step) * self.step + self.mn))
+    def set_screen(self, v): self.screen = v
+    def feed(self, raw):
+        ch, f, fp = self.s.feed(raw); hint = None
+        if ch:
+            sv = self.cv(self.screen)
+            if self.picked and self.written is not None and abs(sv - self.written) > 1.01: self.picked = False
+            if not self.picked and (abs(f - sv) <= 3 or (fp is not None and (fp - sv) * (f - sv) <= 0)): self.picked = True
+            if self.picked: self.screen = self.write(f); self.written = self.cv(self.screen)
+            else: hint = "up" if f < sv else "down"
+        return self.screen, hint
+
+
+# send [value, wait ms] pairs on one controller number; after each: [value sent, the control's value, pick-up hint direction or None]
+CTL_RUN = """async ([p,cc,steps,sel])=>{const e=document.querySelector(sel),out=[];
+  for(const [v,w] of steps){window.__T.send(p,[0xB0,cc,v]);const h=document.querySelector('.ctl-pickup');out.push([v,+e.value,h?h.dataset.dir:null]);if(w)await new Promise(r=>setTimeout(r,w));}
+  return out;}"""
+FB_SEL, MIX = "#daybreakFeedback", lambda ch: f".mixer-strip[data-mixer-channel='{ch}'] .mix-level"
+
+
+def ctl_run(a, cc, steps, sel, port=None):
+    return a.js(CTL_RUN, [port or MPK, cc, [[v, w] for v, w in steps], sel])
+
+
+def ctl_compare(got, model, steps, label):
+    """the app's screen value after every message must equal the model's (and the hint must agree)"""
+    bad = []
+    for i, ((v, w), (gv, sc, gh)) in enumerate(zip(steps, got)):
+        mv, mh = model.feed(v)
+        if abs(gv - mv) > 1e-6 or gh != mh: bad.append(f"#{i} raw {v}: screen {gv} hint {gh} (model {mv} {mh})")
+        sc_ = sc
+    check(not bad, f"{label}: {len(bad)} of {len(steps)} messages differ from the rule: " + "; ".join(bad[:6]))
+    return [g[1] for g in got]
+
+
+def ctl_set_sel(a, sel, v):
+    a.js("([s,v])=>{const e=document.querySelector(s);e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));}", [sel, v])
+
+
+def ctl_hint_watch(a):
+    a.js("()=>{window.__hints=0;new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.classList&&n.classList.contains('ctl-pickup'))window.__hints++;}))).observe(document.body,{childList:true})}")
+
+
+def ctl_learned(a, dev="Akai MPK49"):
+    return ctl_store(a).get("devices", {}).get(dev, {}).get("learned", {})
+
+
+@test("c9a.wobble_only_moves_nothing_never_hints_never_learned")
+def t_c9a(br, srv):
+    import random
+    a = ctl_app(br, srv.url)
+    try:
+        ctl_page(a, "daybreak"); ctl_hint_watch(a)
+        ctl_set(a, "daybreakCharacter", 63)   # on screen 80 of 127: inside the wobble
+        before = {i: ctl_val(a, i) for i in ("daybreakCharacter", "daybreakFeedback", "daybreakMix", "daybreakHPF", "daybreakLPF")}
+        sw = "document.querySelector(\"#midiDeviceList .midi-device[data-device='Akai MPK49'] .midi-device-on\").click()"
+        out = []
+        for seed in range(1, 7):   # the controller is switched off and on before each seed, so every seed starts a fresh filter
+            a.js(sw); a.js(sw)
+            r = random.Random(seed); vals = [r.randint(76, 83) for _ in range(2000)]
+            if seed == 4:   # Learn waiting on Echo level for this whole run
+                a.js("document.getElementById('midiLearnBtn').click()"); a.js("document.getElementById('daybreakMix').previousElementSibling.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))")
+            ctl_run(a, 25 if seed != 5 else 27, [[v, 0] for v in vals], "#daybreakCharacter")
+            if seed == 4: a.js("document.getElementById('midiLearnBtn').click()")
+            out.append(f"seed {seed} first value {vals[0]}")
+        after = {i: ctl_val(a, i) for i in before}
+        check(after == before, f"the wobble moved something: {before} -> {after}")
+        check(a.js("window.__hints") == 0, f"the pick-up hint showed {a.js('window.__hints')} times for an untouched knob")
+        check(not ctl_learned(a), f"the wobble was learned: {ctl_learned(a)}")
+        # Learn waiting on a pad; a knob resting at the top of its travel wobbling 121-127 must not be taken as a button press (S3)
+        ctl_page(a, "pads"); a.js("document.getElementById('midiLearnBtn').click()")
+        a.js("document.querySelector(\"#padGrid .pad[data-pad='5']\").dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))")
+        r = random.Random(9); ctl_run(a, 28, [[r.randint(121, 127), 0] for _ in range(2000)], "#daybreakCharacter")
+        check(not ctl_learned(a), f"a knob wobbling 121-127 was learned onto a pad: {ctl_learned(a)}")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"6 x 2000 messages of a 76-83 wobble (knob 4 on Character, on-screen value inside the wobble; one run on knob 6 on LPF; one run with Learn waiting; a fresh filter for each run, first values ' + ', '.join(o.split()[-1] for o in out) + '): nothing moved, hint never shown, nothing learned; 2000 messages of 121-127 on knob 7 with Learn waiting on a pad: not learned"
+    finally: a.close()
+
+
+@test("c9b.rest_of_any_length_then_turn_is_followed")
+def t_c9b(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        ctl_page(a, "daybreak"); ctl_set(a, "daybreakFeedback", 38)
+        m = Follow(8, 0, 100, 1, 38)
+        steps = [[v, 0] for v in range(20, 81)]
+        ctl_compare(ctl_run(a, 23, steps, FB_SEL), m, steps, "follow to 80")
+        check(m.picked, "not picked up on the way to 80")
+        rows = []
+        for rest in (300, 1300, 2000, 5000):
+            for name, vals in (("down", range(79, 39, -1)), ("up", range(41, 81))):
+                a.page.wait_for_timeout(rest)
+                st = [[v, 0] for v in vals]; got = ctl_compare(ctl_run(a, 23, st, FB_SEL), m, st, f"rest {rest} ms then {name}")
+                moved = sum(1 for i in range(1, len(got)) if got[i] != got[i - 1])
+                rows.append(f"rest {rest} ms {name}: {got[0]} -> {got[-1]}")
+        # the whole run against the model above also proves: no hint at any point after pick-up
+        # fader: MPK49 fader 2 (Drum Bus), follow from the top, 2 s rest, a full fade-out reaches the bottom
+        ctl_page(a, "mixer"); mf = Follow(3, -60, 12, .5, ctl_mix(a, "drumBus"))
+        st = [[v, 0] for v in range(127, 99, -1)]; ctl_compare(ctl_run(a, 13, st, MIX("drumBus")), mf, st, "fader 2 to 100")
+        a.page.wait_for_timeout(2000)
+        st = [[v, 0] for v in range(99, -1, -1)]; ctl_compare(ctl_run(a, 13, st, MIX("drumBus")), mf, st, "fader 2 fade-out after 2 s")
+        check(ctl_mix(a, "drumBus") == -60, f"fade-out ended at {ctl_mix(a, 'drumBus')} dB, not the bottom")
+        check(not a.errors, f"console errors: {a.errors}")
+        return "; ".join(rows) + ". Knob 2 followed to 80, then rests of 0.3, 1.3, 2 and 5 s each followed by a 40-value turn down and up: every message matched the rule (followed as soon as the 8-value slack was taken up, no hint); fader 2 after a 2 s rest faded Drum Bus to -60 dB"
+    finally: a.close()
+
+
+@test("c9c.steady_turns_at_any_speed_followed")
+def t_c9c(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        ctl_page(a, "daybreak"); m = Follow(8, 0, 100, 1, ctl_val(a, "daybreakFeedback")); rows = []
+        for gap in (15, 60, 100, 200):
+            ctl_set(a, "daybreakFeedback", 38); m.set_screen(38)
+            st = [[v, gap] for v in range(40, 90)] + [[v, gap] for v in range(88, 39, -1)]
+            got = ctl_compare(ctl_run(a, 23, st, FB_SEL), m, st, f"{gap} ms a value")
+            up, down = got[:50], got[50:]
+            check(up[-1] == _jsround(m.s.fo(89 - 8) / 127 * 100) and down[-1] == _jsround(m.s.fo(40) / 127 * 100), f"{gap} ms: turn ends at {up[-1]} / {down[-1]}")
+            rows.append(f"{gap} ms: up ends {up[-1]}, down ends {down[-1]}, screen moved on {sum(1 for i in range(1, len(got)) if got[i] != got[i-1])} of 99 messages")
+        check(not a.errors, f"console errors: {a.errors}")
+        return "40 to 89 and back, from a resting knob: " + "; ".join(rows) + " (every message as the rule says)"
+    finally: a.close()
+
+
+@test("c9d.ends_reachable_and_short_moves")
+def t_c9d(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        out = []
+        # a fader resting at raw 6 pulled to 0 ends at the minimum (fader 3, Sampler)
+        ctl_page(a, "mixer"); mf = Follow(3, -60, 12, .5, ctl_mix(a, "sampler"))
+        st = [[v, 0] for v in range(127, 5, -1)]; ctl_compare(ctl_run(a, 14, st, MIX("sampler")), mf, st, "fader to raw 6")
+        st = [[v, 0] for v in (5, 4, 3, 2, 1, 0)]; ctl_compare(ctl_run(a, 14, st, MIX("sampler")), mf, st, "fader 6 to 0")
+        check(ctl_mix(a, "sampler") == -60, f"fader pulled shut ends at {ctl_mix(a, 'sampler')}")
+        out.append("fader at raw 6 pulled to 0: -60 dB")
+        # a move of B (3) up from rest does nothing, B+1 moves it
+        st = [[1, 0], [2, 0], [3, 0]]; got = ctl_compare(ctl_run(a, 14, st, MIX("sampler")), mf, st, "fader up 3")
+        check(got[-1] == -60, "a move of 3 (the slack) moved the fader")
+        st = [[4, 0]]; got = ctl_compare(ctl_run(a, 14, st, MIX("sampler")), mf, st, "fader up 4")
+        check(got[-1] > -60, "a move of 4 (slack + 1) did not move the fader")
+        out.append("fader +3 from rest: nothing; +4: moves")
+        # a knob at 121 turned to 127 ends at the maximum
+        ctl_page(a, "daybreak"); ctl_set(a, "daybreakFeedback", 38); m = Follow(8, 0, 100, 1, 38)
+        st = [[v, 0] for v in range(20, 122)]; ctl_compare(ctl_run(a, 23, st, FB_SEL), m, st, "knob to 121")
+        st = [[v, 0] for v in range(122, 128)]; ctl_compare(ctl_run(a, 23, st, FB_SEL), m, st, "knob 121 to 127")
+        check(ctl_val(a, "daybreakFeedback") == 100, f"knob turned to full ends at {ctl_val(a, 'daybreakFeedback')}")
+        out.append("knob at 121 turned to 127: 100%")
+        # resting at 127: back 8 (the slack) does nothing, 9 moves it
+        st = [[v, 0] for v in range(126, 118, -1)]; got = ctl_compare(ctl_run(a, 23, st, FB_SEL), m, st, "knob back 8")
+        check(got[-1] == 100, "a move of 8 back moved the knob")
+        st = [[118, 0]]; got = ctl_compare(ctl_run(a, 23, st, FB_SEL), m, st, "knob back 9")
+        check(got[-1] < 100, "a move of 9 back did not move the knob")
+        out.append("knob back 8 from rest: nothing; back 9: moves")
+        # a single jump 0 to 127 is followed (crossing the on-screen value), on a fresh knob (knob 5, HPF)
+        ctl_set(a, "daybreakHPF", 50); mh = Follow(8, 0, 100, 1, 50)
+        st = [[0, 0], [127, 0]]; ctl_compare(ctl_run(a, 26, st, "#daybreakHPF"), mh, st, "jump 0 to 127")
+        check(ctl_val(a, "daybreakHPF") == 100, f"jump 0 -> 127 left HPF at {ctl_val(a, 'daybreakHPF')}")
+        out.append("one jump 0 -> 127: HPF 50 -> 100")
+        check(not a.errors, f"console errors: {a.errors}")
+        return "; ".join(out)
+    finally: a.close()
+
+
+@test("c9e.sweep_then_wobble_never_moves_after_the_stop")
+def t_c9e(br, srv):
+    import random
+    a = ctl_app(br, srv.url)
+    try:
+        rows, n0 = [], 0
+        for run in range(30):
+            r = random.Random(500 + run)
+            knob = run % 2 == 0
+            if knob: ctl_page(a, "daybreak"); cc, sel, B, mn, mx, step = 23, FB_SEL, 8, 0, 100, 1
+            else: ctl_page(a, "mixer"); cc, sel, B, mn, mx, step = 15, MIX("synth"), 3, -60, 12, .5
+            start, stop = (r.randint(0, 40), r.randint(70, 127)) if r.random() < .5 else (r.randint(87, 127), r.randint(0, 57))
+            if run % 5 == 4: start, stop = r.randint(60, 127), 0          # a pull to raw 0
+            mid = (start + stop) / 2; screen = mn + mid / 127 * (mx - mn); screen = round(screen / step) * step
+            ctl_set_sel(a, sel, screen)
+            m = Follow(B, mn, mx, step, screen)
+            # the knob's history: one far value first, so this run starts from a known window
+            st0 = [[start, 0]]; ctl_compare(ctl_run(a, cc, st0, sel), m, st0, f"run {run} start")
+            d = 1 if stop > start else -1
+            sweep = [[v, 0] for v in range(start + d, stop + d, d)]
+            ctl_compare(ctl_run(a, cc, sweep, sel), m, sweep, f"run {run} sweep")
+            at_stop = ctl_val(a, "daybreakFeedback") if knob else ctl_mix(a, "synth")
+            lo_band, hi_band = (stop - B, stop) if d > 0 else (stop, stop + B)
+            wob = [[r.randint(max(0, lo_band), min(127, hi_band)), 0] for _ in range(300)]
+            got = ctl_compare(ctl_run(a, cc, wob, sel), m, wob, f"run {run} wobble")
+            check(all(g == at_stop for g in got), f"run {run}: the screen moved after the sweep's last value: {sorted(set(got))} (at stop {at_stop})")
+            expect = m.write(m.s.fo(m.s.lo))
+            check(at_stop == expect, f"run {run}: at the stop the screen is {at_stop}, the filtered stopping point gives {expect}")
+            if stop == 0: check(at_stop == mn, f"run {run}: a pull to 0 ends at {at_stop}, not the minimum {mn}"); n0 += 1
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"30 seeded sweep-then-wobble runs (15 on knob 2 with slack 8, 15 on fader 4 with slack 3; 300 wobble values within the slack behind each stop): the screen never moved after the sweep's last value and always showed the filtered stopping point; {n0} pulls to raw 0 ended at exactly the minimum"
+    finally: a.close()
+
+
+@test("c9f.pick_up_both_ways_again_after_screen_change_hint_clears")
+def t_c9f(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        ctl_page(a, "daybreak"); ctl_set(a, "daybreakFeedback", 38); m = Follow(8, 0, 100, 1, 38)
+        hint = lambda: a.js("(()=>{const h=document.querySelector('.ctl-pickup');return h?h.dataset.dir:null})()")
+        st = [[v, 0] for v in range(0, 31)]; got = ctl_run(a, 23, st, FB_SEL); ctl_compare(got, m, st, "below")
+        check(hint() == "up" and ctl_val(a, "daybreakFeedback") == 38, f"below the screen value: hint {hint()}")
+        st = [[v, 0] for v in range(31, 71)]; ctl_compare(ctl_run(a, 23, st, FB_SEL), m, st, "crossing up")
+        check(hint() is None and ctl_val(a, "daybreakFeedback") != 38, "not picked up from below, or the hint stayed")
+        ctl_set(a, "daybreakFeedback", 20); m.set_screen(20)            # moved on screen: pick-up needed again
+        st = [[v, 0] for v in range(71, 81)]; ctl_compare(ctl_run(a, 23, st, FB_SEL), m, st, "after screen change")
+        check(hint() == "down" and ctl_val(a, "daybreakFeedback") == 20, f"after an on-screen change: hint {hint()}, value {ctl_val(a, 'daybreakFeedback')}")
+        st = [[v, 0] for v in range(80, 9, -1)]; ctl_compare(ctl_run(a, 23, st, FB_SEL), m, st, "crossing down")
+        check(hint() is None and ctl_val(a, "daybreakFeedback") < 20, "not picked up from above")
+        # waiting again, then a page change: the hint goes at once
+        ctl_set(a, "daybreakFeedback", 90); st = [[v, 0] for v in range(9, 1, -1)] + [[v, 0] for v in range(2, 30)]; ctl_run(a, 23, st, FB_SEL)
+        check(hint() == "down", f"no hint while waiting: {hint()}")
+        a.tab("mixer"); a.page.wait_for_timeout(50)
+        check(hint() is None, "the hint stayed after a page change")
+        a.tab("daybreak"); a.page.wait_for_timeout(50)
+        # switching the controller off takes a hint away too
+        ctl_run(a, 23, [[v, 0] for v in range(30, 45)], FB_SEL); check(hint() == "down", "no hint before switching off")
+        a.js("document.querySelector(\"#midiDeviceList .midi-device[data-device='Akai MPK49'] .midi-device-on\").click()")
+        check(hint() is None, "the hint stayed after the controller was switched off")
+        check(not a.errors, f"console errors: {a.errors}")
+        return "picked up from below and from above; an on-screen change asks for pick-up again ('Turn down'); the hint goes at pick-up, at a page change and when the controller is switched off"
+    finally: a.close()
+
+
+@test("c22.learn_fixes")
+def t_c22(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        learn_on = lambda: a.js("document.getElementById('midiLearnBtn').getAttribute('aria-pressed')") == "true"
+        root = lambda: a.js("document.documentElement.getAttribute('data-midi-learn')")
+        pick = lambda js: a.js(f"({js}).dispatchEvent(new PointerEvent('pointerdown',{{bubbles:true,cancelable:true}}))")
+        a.js("document.getElementById('midiLearnBtn').click()")
+        check(learn_on() and root() == "on", f"Learn on: root attribute {root()}")
+        a.page.keyboard.press("Escape")
+        check(not learn_on() and root() is None, "Escape did not end Learn")
+        # filtered travel of 10 (an unassigned controller 41, slack 3): not before, yes at
+        ctl_page(a, "daybreak"); a.js("document.getElementById('midiLearnBtn').click()")
+        pick("document.getElementById('daybreakMix').previousElementSibling")
+        s = Slack(3); base = None; learned_at = None
+        for v in range(60, 90):
+            ch, f, fp = s.feed(v)
+            if base is None and f is not None: base = fp if ch and fp is not None else f
+            ctl_send(a, MPK, [0xB0, 41, v])
+            got = ctl_learned(a).get("c0:41")
+            should = f is not None and base is not None and abs(f - base) >= 10
+            check(bool(got) == should, f"raw {v}: learned {bool(got)}, filtered travel {0 if f is None or base is None else abs(f - base):.2f}")
+            if got: learned_at = v; break
+        check(learned_at, "never learned by a real move")
+        # buttons: 127 after 100 is not a press; 127 after 10 is
+        ctl_page(a, "mixer"); pick("document.querySelector(\".mixer-strip[data-mixer-channel='drumBus'] .mute\")")
+        ctl_send(a, MPK, [0xB0, 42, 100]); ctl_send(a, MPK, [0xB0, 42, 127])
+        check("c0:42" not in ctl_learned(a), "127 after 100 was taken as a button press")
+        ctl_send(a, MPK, [0xB0, 42, 10]); ctl_send(a, MPK, [0xB0, 42, 127])
+        check(ctl_learned(a).get("c0:42") == {"t": "mix", "ch": "drumBus", "part": "mute"}, f"a real press was not learned: {ctl_learned(a)}")
+        # the top bar's Play, Stop and Record
+        for sel, cc, want in ((".pro-tp-play", 43, {"t": "act", "a": "play"}), (".pro-tp-stop", 44, {"t": "act", "a": "stop"}), ("#proRecBtn", 45, {"t": "id", "id": "proRecBtn"})):
+            pick(f"document.querySelector('{sel}')"); ctl_send(a, MPK, [0xB0, cc, 127])
+            check(ctl_learned(a).get(f"c0:{cc}") == want, f"top bar {sel}: learned {ctl_learned(a).get(f'c0:{cc}')}")
+        a.js("document.getElementById('midiLearnBtn').click()")
+        ctl_send(a, MPK, [0xB0, 43, 0]); ctl_send(a, MPK, [0xB0, 43, 127])
+        a.page.wait_for_function("document.getElementById('globalTransportState').textContent.trim()==='Running'")
+        ctl_send(a, MPK, [0xB0, 44, 0]); ctl_send(a, MPK, [0xB0, 44, 127])
+        a.page.wait_for_function("document.getElementById('globalTransportState').textContent.trim()==='Stopped'")
+        # keyboard: Enter and Space on a focused control pick it, without operating it
+        ctl_page(a, "pads"); a.js("document.getElementById('midiLearnBtn').click()")
+        n0 = len(a.js("window.__T.starts"))
+        a.js("document.querySelector(\"#padGrid .pad[data-pad='2']\").focus()"); a.page.keyboard.press("Space"); a.page.wait_for_timeout(150)
+        check(a.js("document.querySelector(\"#padGrid .pad[data-pad='2']\").classList.contains('ctl-learn-target')") and len(a.js("window.__T.starts")) == n0, "Space on a pad did not pick it (or it played)")
+        a.js("document.querySelector('.pro-tp-play').focus()"); a.page.keyboard.press("Enter"); a.page.wait_for_timeout(150)
+        check(a.js("document.querySelector('.pro-tp-play').classList.contains('ctl-learn-target')") and a.js("document.getElementById('globalTransportState').textContent.trim()") == "Stopped", "Enter on the top bar's Play did not pick it, or started the transport")
+        # Turn MIDI off ends Learn
+        a.js("document.getElementById('midiOffBtn').click()")
+        check(not learn_on() and root() is None, "Turn MIDI off left Learn on")
+        check(not a.errors, f"console errors: {a.errors}")
+        return f"Escape and Turn MIDI off end Learn; data-midi-learn='on' on the root while on; a knob counts only after 10 of filtered travel (learned at raw {learned_at}); 127 after 100 is not a press, after 10 it is; top bar Play, Stop and Record learnable and Play/Stop work; Space on a pad and Enter on the top bar's Play pick them without playing"
+    finally: a.close()
+
+
+@test("c23.on_off_keeps_focus_channel_change_releases_notes")
+def t_c23(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        a.js("document.getElementById('performanceSetupMenu').open=true"); a.page.wait_for_timeout(100)
+        sw = "#midiDeviceList .midi-device[data-device='Akai MPK49'] .midi-device-on"
+        a.page.focus(sw); a.page.keyboard.press("Enter"); a.page.wait_for_timeout(100)
+        f1 = a.js(f"(()=>{{const e=document.activeElement;return [e===document.querySelector(\"{sw}\"),e.textContent]}})()")
+        a.page.keyboard.press("Enter"); a.page.wait_for_timeout(100)
+        f2 = a.js(f"(()=>{{const e=document.activeElement;return [e===document.querySelector(\"{sw}\"),e.textContent]}})()")
+        check(f1 == [True, "Off"] and f2 == [True, "On"], f"focus after On/Off: {f1}, {f2}")
+        a.js("document.getElementById('performanceSetupMenu').open=false")
+        a.utility(True); a.page.select_option("#performanceTarget", "synth"); a.utility(False)
+        o0 = a.js("window.__T.liveOsc()")
+        ctl_send(a, MPK, [0x90, 60, 100]); a.page.wait_for_timeout(200)
+        o1 = a.js("window.__T.liveOsc()")
+        a.js("()=>{const s=document.querySelector(\"#midiDeviceList .midi-device[data-device='Akai MPK49'] .midi-device-channel\");s.value='2';s.dispatchEvent(new Event('change',{bubbles:true}));}")
+        a.page.wait_for_timeout(100); o2 = a.js("window.__T.liveOsc()")
+        check(o1 > o0 and o2 <= o0, f"held note after a Channel change: oscillators {o0} -> {o1} -> {o2}")
+        check(not a.errors, f"console errors: {a.errors}")
+        return "Enter on a controller's On/Off switch keeps focus on it (Off, then On); a key held while the Channel is changed is released"
     finally: a.close()
 
 
