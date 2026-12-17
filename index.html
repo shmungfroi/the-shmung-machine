@@ -265,7 +265,7 @@ Reference SHA256: 7bb539ca4268a833be098e9dfa7015782018a420cf09190e5d8d5909143a50
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <meta name="theme-color" content="#f3c548" />
-  <meta name="description" content="Shmung Machine EXP 0.3.42 Returns — free browser groovebox: Daybreak live-input delay, pads, sampler, synth, sequencer, mixer and effects." />
+  <meta name="description" content="Shmung Machine EXP 0.3.43 Controllers — free browser groovebox: Daybreak live-input delay, pads, sampler, synth, sequencer, mixer and effects." />
   <style>
 :root {
   --ink: #222125;
@@ -2456,7 +2456,7 @@ body.transport-size-collapsed{padding-bottom:0!important}
 @media(max-width:900px){.sampler-program-actions{grid-template-columns:repeat(3,1fr)}.sampler-transfer-row{grid-template-columns:1fr 1fr}.sampler-program-readout{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.sampler-program-actions,.sampler-transfer-row,.sampler-program-readout{grid-template-columns:1fr}.sampler-wave-shell canvas{height:132px}}
 </style>
-  <title>Shmung Machine — EXP 0.3.42 Returns</title>
+  <title>Shmung Machine — EXP 0.3.43 Controllers</title>
 <style>
 /* Reset 1.18.8 — responsive auto-fit Pad workspace.
    Layout-only checkpoint: the complete 4 × 4 bank and essential waveform workbench
@@ -4789,6 +4789,24 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
 /* overview: five across on wide screens; four buttons then the three facts below; two by two when narrow */
 @media(max-width:1180px){:root:root #tab-mixer .mixer-console-map{grid-template-columns:minmax(0,.62fr) repeat(3,minmax(0,1fr))}:root:root #tab-mixer .mixer-map-status{grid-column:1/-1}}
 @media(max-width:900px){:root:root #tab-mixer .mixer-console-map{grid-template-columns:1fr 1fr}:root:root #tab-mixer .drums-map{grid-column:auto}}
+/* ===================== EXP 0.3.43 Controllers: structure only (the visual finish comes later) ===================== */
+.system-menu-panel .midi-manager{display:grid;gap:8px;max-height:min(60vh,520px);overflow:auto}
+.system-menu-panel .midi-manager[hidden]{display:none}
+.midi-manager .key-map{margin:0;text-align:left}
+.midi-device-list{display:grid;gap:8px}
+.midi-device{display:grid;gap:6px;padding:8px;border:1px solid var(--line);border-radius:12px}
+.midi-device-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+.midi-device-name{font-size:.78rem;overflow-wrap:anywhere}
+.midi-device-profile,.midi-device-folded{color:var(--muted);font-size:.64rem;line-height:1.3}
+.midi-activity{flex:0 0 auto;width:8px;height:8px;border-radius:50%;border:1px solid var(--line-strong);background:transparent}
+.midi-activity.is-on{background:var(--ink)}
+.midi-device-controls{display:grid;grid-template-columns:auto 1fr;gap:6px;align-items:end}
+.midi-device-controls>label{min-width:0}
+.midi-device-controls .toggle-row{min-height:36px}
+.midi-manager-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.midi-manager .button{width:100%}
+.ctl-eight-mark{display:inline-block;margin-left:6px;font-size:.6rem;font-weight:600;line-height:1;letter-spacing:0;color:var(--muted);opacity:.75;font-variant-numeric:tabular-nums;pointer-events:none;vertical-align:middle}
+.ctl-learn-target{outline:2px dashed var(--ink);outline-offset:2px}
 </style>
 </head>
 <body class="daybreak-focus-mode">
@@ -4797,7 +4815,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
 
   <header class="topbar">
     <div>
-      <div class="eyebrow">SHMUNG MACHINE · EXP 0.3.42 Returns</div>
+      <div class="eyebrow">SHMUNG MACHINE · EXP 0.3.43 Controllers</div>
       <h1>Shmung Machine</h1>
       <p class="subtitle">Interactive instrument · drum machine · sampler · synth · sequencer · Daybreak</p>
     </div>
@@ -4811,6 +4829,20 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
         <button id="redoBtn" class="button ghost" type="button" disabled title="Nothing to redo">↷ Redo</button>
       </div>
       <button id="midiBtn" class="button ghost" type="button">Enable MIDI</button>
+      <!-- EXP 0.3.43 Controllers: the MIDI manager, shown only once MIDI is enabled. Hooks for the visual finish:
+           #midiManager .midi-manager, #midiDeviceList .midi-device-list, .midi-device, .midi-device-head, .midi-activity(.is-on),
+           .midi-device-name, .midi-device-profile, .midi-device-folded, .midi-device-controls, .midi-device-on, .midi-device-channel,
+           .midi-device-full, .midi-device-forget, .midi-manager-actions, #midiLearnBtn, #midiPanicBtn, #midiOffBtn; markers .ctl-eight-mark;
+           Learn's chosen control .ctl-learn-target; body.midi-learn-on -->
+      <div id="midiManager" class="midi-manager" hidden>
+        <p id="midiManagerNote" class="key-map"></p>
+        <div id="midiDeviceList" class="midi-device-list" role="list" aria-label="MIDI controllers"></div>
+        <div class="midi-manager-actions">
+          <button id="midiLearnBtn" class="button ghost" type="button" aria-pressed="false">Learn</button>
+          <button id="midiPanicBtn" class="button ghost" type="button">Panic</button>
+        </div>
+        <button id="midiOffBtn" class="button ghost" type="button">Turn MIDI off</button>
+      </div>
         </div>
       </details>
       <span id="audioStatus" class="audio-state-text" role="status" aria-live="polite"></span>
@@ -6075,7 +6107,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   </main>
 
   <footer>
-    <span>Shmung Machine · EXP 0.3.42 Returns</span>
+    <span>Shmung Machine · EXP 0.3.43 Controllers</span>
     <span>No login · no cloud upload · audio remains on the device</span>
   </footer>
 
@@ -6084,7 +6116,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   <script>
 (() => {
   "use strict";
-  const SHMUNG_VERSION = "Shmung Machine EXP 0.3.42 Returns"; /* EXP 0.3.34 B9: one version label everywhere */
+  const SHMUNG_VERSION = "Shmung Machine EXP 0.3.43 Controllers"; /* EXP 0.3.34 B9: one version label everywhere */
 
   const $ = (id) => document.getElementById(id);
   const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -6356,7 +6388,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   function readableControlLabel(el){const map={tempoInput:"tempo",daybreakTempoInput:"tempo",daybreakTimeSignature:"time signature",performanceTarget:"MIDI target",metronomeLevel:"metronome level",globalTimeSignature:"time signature",metronomeInExport:"metronome export",daybreakCharacter:"Daybreak character",daybreakReturnLevel:"Daybreak return level",daybreakFeedback:"Daybreak feedback",daybreakMix:"Daybreak echo level",daybreakHPF:"Daybreak feedback high-pass filter",daybreakLPF:"Daybreak feedback low-pass filter",transformMix:"Daybreak transform mix",padNameInput:"pad name",padGainRange:"pad gain",padPitchRange:"pad pitch",padPanRange:"pad pan",padModeSelect:"pad playback mode"};if(map[el.id])return map[el.id];const label=el.closest("label");const raw=label?Array.from(label.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join(" ").trim():"";return raw||el.getAttribute("aria-label")||el.id||"change";}
   function historyButtonLabel(button){if(HISTORY_BUTTON_LABELS[button.id])return HISTORY_BUTTON_LABELS[button.id];if(button.classList.contains("seq-step"))return "sequencer step";if(button.classList.contains("slice-mode-button"))return "slice mode";if(button.classList.contains("mixer-mini"))return button.classList.contains("mute")?"channel mute":"channel solo";if(button.matches(".prepost-switch button"))return "effect send position";return null;}
   /* EXP 0.3.34: choosing a save in the list or typing a save name is not an edit to the music (it used to count as one) */
-  function initGlobalHistory(){$("undoBtn").addEventListener("click",undoGlobal);$("redoBtn").addEventListener("click",redoGlobal);document.addEventListener("pointerdown",ev=>{const target=ev.target;if(!(target instanceof Element)||target.closest(".history-controls"))return;const button=target.closest("button");if(button){if(HISTORY_EXCLUDED_IDS.has(button.id))return;const label=historyButtonLabel(button);if(label){if(editHistory.pending)commitHistory();beginHistory(label);}return;}const control=target.closest("input,select");if(!control||control.type==="file"||control.disabled||control.closest(".pro-saves,.pro-ask"))return;if(editHistory.pending)commitHistory();beginHistory(readableControlLabel(control));},{capture:true});document.addEventListener("click",ev=>{const button=ev.target instanceof Element?ev.target.closest("button"):null;if(button&&historyButtonLabel(button))commitHistory();});document.addEventListener("focusin",ev=>{const control=ev.target instanceof Element?ev.target.closest("input,select"):null;if(control&&control.type!=="file"&&!control.closest(".pro-saves,.pro-ask")&&!control.disabled)beginHistory(readableControlLabel(control));});document.addEventListener("focusout",ev=>{const control=ev.target instanceof Element?ev.target.closest("input,select"):null;if(control&&control.type!=="file"&&!control.closest(".pro-saves,.pro-ask"))commitHistory();});document.addEventListener("pointerup",ev=>{const control=ev.target instanceof Element?ev.target.closest("input[type=range]"):null;if(control)commitHistory();},{capture:true});document.addEventListener("change",ev=>{const control=ev.target instanceof Element?ev.target.closest("input,select"):null;if(control&&control.type!=="file"&&!control.closest(".pro-saves,.pro-ask"))commitHistory();},{capture:false});document.addEventListener("keydown",ev=>{const active=document.activeElement,typing=active&&["INPUT","TEXTAREA"].includes(active.tagName)&&(!active.type||["text","number","search","email","url"].includes(active.type));if(typing)return;if((ev.ctrlKey||ev.metaKey)&&!ev.shiftKey&&ev.key.toLowerCase()==="z"){ev.preventDefault();undoGlobal();}else if((ev.ctrlKey||ev.metaKey)&&((ev.shiftKey&&ev.key.toLowerCase()==="z")||ev.key.toLowerCase()==="y")){ev.preventDefault();redoGlobal();}});updateHistoryUI();}
+  function initGlobalHistory(){$("undoBtn").addEventListener("click",undoGlobal);$("redoBtn").addEventListener("click",redoGlobal);document.addEventListener("pointerdown",ev=>{const target=ev.target;if(!(target instanceof Element)||target.closest(".history-controls"))return;const button=target.closest("button");if(button){if(HISTORY_EXCLUDED_IDS.has(button.id))return;const label=historyButtonLabel(button);if(label){if(editHistory.pending)commitHistory();beginHistory(label);}return;}const control=target.closest("input,select");if(!control||control.type==="file"||control.disabled||control.closest(".pro-saves,.pro-ask,.midi-manager"))return;if(editHistory.pending)commitHistory();beginHistory(readableControlLabel(control));},{capture:true});document.addEventListener("click",ev=>{const button=ev.target instanceof Element?ev.target.closest("button"):null;if(button&&historyButtonLabel(button))commitHistory();});document.addEventListener("focusin",ev=>{const control=ev.target instanceof Element?ev.target.closest("input,select"):null;if(control&&control.type!=="file"&&!control.closest(".pro-saves,.pro-ask,.midi-manager")&&!control.disabled)beginHistory(readableControlLabel(control));});document.addEventListener("focusout",ev=>{const control=ev.target instanceof Element?ev.target.closest("input,select"):null;if(control&&control.type!=="file"&&!control.closest(".pro-saves,.pro-ask,.midi-manager"))commitHistory();});document.addEventListener("pointerup",ev=>{const control=ev.target instanceof Element?ev.target.closest("input[type=range]"):null;if(control)commitHistory();},{capture:true});document.addEventListener("change",ev=>{const control=ev.target instanceof Element?ev.target.closest("input,select"):null;if(control&&control.type!=="file"&&!control.closest(".pro-saves,.pro-ask,.midi-manager"))commitHistory();},{capture:false});document.addEventListener("keydown",ev=>{const active=document.activeElement,typing=active&&["INPUT","TEXTAREA"].includes(active.tagName)&&(!active.type||["text","number","search","email","url"].includes(active.type));if(typing)return;if((ev.ctrlKey||ev.metaKey)&&!ev.shiftKey&&ev.key.toLowerCase()==="z"){ev.preventDefault();undoGlobal();}else if((ev.ctrlKey||ev.metaKey)&&((ev.shiftKey&&ev.key.toLowerCase()==="z")||ev.key.toLowerCase()==="y")){ev.preventDefault();redoGlobal();}});updateHistoryUI();}
 
   function ensureFxSendState(data) {
     if (!data || typeof data !== "object") return data;
@@ -7743,6 +7775,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
       if (!el) return;
       el.style.setProperty("--vel", String(velocity));
       el.classList.add("playing");
+      ctlPadFlashed(index);   /* EXP 0.3.43 Controllers: the Push pad flashes white with the screen pad */
       clearTimeout(state.padFlashTimers.get(index));
       state.padFlashTimers.set(index,setTimeout(() => {el.classList.remove("playing");state.padFlashTimers.delete(index);},115));
     }, delayMs);
@@ -9901,7 +9934,224 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   }
   function syncInstrumentUI(){ensureMeterSequenceShape();const sm=state.sampler,sy=state.synth;const vals={samplePlayMode:sm.playMode,sampleVoiceMode:sm.voiceMode,sampleGlideTime:sm.glideMs,sampleCoarse:sm.coarse,sampleFine:sm.fineCents,sampleAttack:sm.attackMs,sampleDecay:sm.decayMs,sampleSustain:Math.round(sm.sustain*100),sampleRelease:sm.releaseMs,sampleFilterType:sm.filterType,sampleCutoff:sm.cutoff,sampleQ:sm.q,sampleFilterEnv:Math.round(sm.filterEnvAmount*100),sampleVelocity:Math.round(sm.velocityToLevel*100),sampleLevel:sm.levelDb,samplePosition:Math.round(sm.position*100),sampleSend:Math.round(sm.daybreakSend*100),synthWaveSelect:sy.wave,synthWave2Select:sy.wave2,synthOctaveSelect:sy.octave,synthVoiceMode:sy.voiceMode,synthGlideMode:sy.glideMode,synthGlideTime:sy.glideMs,synthAttack:sy.attackMs,synthDecay:sy.decayMs,synthSustain:Math.round(sy.sustain*100),synthRelease:sy.releaseMs,synthCutoff:sy.cutoff,synthRes:sy.q,synthEnvAmount:Math.round(sy.envAmount*100),synthDetune:sy.detune,synthLfoRate:sy.lfoRate,synthLfoDepth:sy.lfoDepth,synthLevel:sy.levelDb,synthSend:Math.round(sy.daybreakSend*100),sequenceTarget:state.sequence.target,patternLength:state.sequence.bars,swingRange:Math.round(state.sequence.swing*100),sequenceOctave:state.sequence.octave,performanceTarget:state.performanceTarget};for(const[id,v]of Object.entries(vals))if($(id))$(id).value=v;if($("sampleRootSelect"))$("sampleRootSelect").value=String(state.sampleRootMidi);$("sampleGlideEnabled").checked=sm.glideEnabled;if($("samplerReverse"))$("samplerReverse").checked=!!state.samplerProgram.reverse;$("synthGlideEnabled").checked=sy.glideEnabled;$("synthRetrigger").checked=sy.retrigger;$("seqRecordBtn").classList.toggle("seq-recording",state.sequence.record);$("seqRecordBtn").setAttribute("aria-pressed",String(state.sequence.record));$("swingValue").textContent=`${swingPercent(state.sequence.swing)}%`;if($("swingGrid"))$("swingGrid").value=state.sequence.swingGrid==="8"?"8":"16";updateKeyboardSourceUI();updateSamplerLabels();updateSynthLabels();updateComputerKeyboardUI();}
   function currentPerformanceTarget(){return state.performanceTarget||"pads";}
-  async function enableMidi(){if(!navigator.requestMIDIAccess){toast("Web MIDI is not available in this browser");return;}try{const access=await navigator.requestMIDIAccess();state.midi.access=access;const input=[...access.inputs.values()][0];if(!input){$("midiBtn").textContent="MIDI: no device";toast("No MIDI input found");return;}if(state.midi.input)state.midi.input.onmidimessage=null;state.midi.input=input;input.onmidimessage=handleMidi;$("midiBtn").textContent=`MIDI: ${input.name||"connected"}`;$("midiBtn").classList.add("midi-ready");access.onstatechange=()=>{const next=[...access.inputs.values()][0];if(next&&next!==state.midi.input){state.midi.input=next;next.onmidimessage=handleMidi;}};toast("MIDI enabled");}catch(e){console.error(e);toast("MIDI permission was not granted");}}
+  /* ===================== EXP 0.3.43 Controllers (tests/reports/controllers/SPEC.md) =====================
+     MIDI manager (every input listed, all switched-on inputs heard at once), ready-made layouts for the Ableton Push 2 and the
+     Akai MPK49, "the eight" (the eight knobs follow the page), the deliberate-move rule with pick-up, Learn, Panic, Push pad lights.
+     Settings live on this device only (localStorage, keyed by controller name), never in the project file.
+     Nothing is ever sent to a controller unless its layout has lights (only the Push 2), and only to its Live Port. No sysex. */
+  /* Push 2 grid: 64 entries, notes 36-99, rows of 8 from the bottom left (entry = note - 36). Each entry is a pad slot (0-15) or null
+     (silent and dark). Only the bottom-left 4x4 is filled: each Push pad sits where its on-screen pad sits (pad 01 is top left on
+     screen). The later 64-pad option only has to fill in this table. */
+  const PUSH2_GRID=[
+    12,13,14,15,null,null,null,null,   /* bottom row, notes 36-43 */
+     8, 9,10,11,null,null,null,null,   /* notes 44-51 */
+     4, 5, 6, 7,null,null,null,null,   /* notes 52-59 */
+     0, 1, 2, 3,null,null,null,null,   /* notes 60-67 */
+    null,null,null,null,null,null,null,null,   /* notes 68-75 */
+    null,null,null,null,null,null,null,null,   /* notes 76-83 */
+    null,null,null,null,null,null,null,null,   /* notes 84-91 */
+    null,null,null,null,null,null,null,null    /* top row, notes 92-99 */
+  ];
+  /* MPK49 pads: fixed table, {channel (1-16), note, pad (1-16)}. FILL FROM OWNER'S RUN. Empty until the real numbers arrive:
+     until then a pad note (any channel but 1) plays as it does with any other controller (Project -> MIDI target). */
+  const MPK49_PADS=[ /* FILL FROM OWNER'S RUN */ ];
+  /* the eight mixer strips the MPK49 faders and mute buttons drive, and the Mixer page's eight */
+  const CTL_MIXER_EIGHT=["drumBus","sampler","synth","live","daybreakReturn","filterReturn","autoFilterReturn","master"];
+  const CTL_PROFILES=[
+    {id:"push2",name:"Ableton Push 2",lights:true,
+      match:n=>/ableton push 2/i.test(n),fold:n=>/user port|midiin2/i.test(n),out:n=>/ableton push 2/i.test(n)&&!/user port|midiout2/i.test(n),
+      touchNotes:13,grid:PUSH2_GRID,gridLow:36,
+      eight:[71,72,73,74,75,76,77,78],relative:new Set([71,72,73,74,75,76,77,78,14,15,79]),
+      buttons:{85:"playToggle",86:"record",9:"metronome",3:null,59:null},
+      tempo:14,swing:15,master:79},
+    {id:"mpk49",name:"Akai MPK49",lights:false,
+      match:n=>/mpk49/i.test(n),fold:n=>/port [23]\b|midiin[23]/i.test(n),
+      keysChannel:1,pads:MPK49_PADS,
+      eight:[22,23,24,25,26,27,28,29],relative:new Set(),
+      faders:{12:null,13:"drumBus",14:"sampler",15:"synth",16:"live",17:"daybreakReturn",18:"filterReturn",19:"master"},
+      mutes:{32:null,33:"drumBus",34:"sampler",35:"synth",36:"live",37:"daybreakReturn",38:"filterReturn",39:"master"},
+      transport:{115:"rewind",116:null,117:"stop",118:"play",119:"record"}}
+  ];
+  /* "the eight": what the eight encoders/knobs drive on each page (decision C3) */
+  const CTL_EIGHT={
+    daybreak:[{t:"time"},{t:"id",id:"daybreakFeedback"},{t:"id",id:"daybreakMix"},{t:"id",id:"daybreakCharacter"},{t:"id",id:"daybreakHPF"},{t:"id",id:"daybreakLPF"},{t:"id",id:"daybreakSpread"},{t:"id",id:"daybreakReturnLevel"}],
+    synth:["synthAttack","synthDecay","synthSustain","synthRelease","synthCutoff","synthRes","synthEnvAmount","synthLevel"].map(id=>({t:"id",id})),
+    mixer:CTL_MIXER_EIGHT.map(ch=>({t:"mix",ch,part:"level"}))
+  };
+  const CTL_STORE_KEY="shmungControllersV1";
+  const CTL={enabled:false,access:null,devices:new Map(),learn:{on:false,target:null,block:null},markSig:"",poll:0,lightTimer:0,flash:new Map(),colourCtx:null};
+  function ctlStore(){try{const s=JSON.parse(localStorage.getItem(CTL_STORE_KEY)||"{}");return s&&typeof s==="object"&&s.devices&&typeof s.devices==="object"?s:{devices:{}};}catch(_){return{devices:{}};}}
+  function ctlSettings(key){const s=ctlStore().devices[key]||{};return{on:s.on!==false,channel:Math.max(0,Math.min(16,Number(s.channel)||0)),full:!!s.full,learned:s.learned&&typeof s.learned==="object"?s.learned:{}};}
+  function ctlSave(dev){const s=ctlStore();s.devices[dev.key]={on:dev.settings.on,channel:dev.settings.channel,full:dev.settings.full,learned:dev.settings.learned};try{localStorage.setItem(CTL_STORE_KEY,JSON.stringify(s));}catch(_){}}
+  function ctlPage(){if(document.body.classList.contains("daybreak-focus-mode"))return"daybreak";const p=document.querySelector(".tab-page.active");return p?p.id.replace(/^tab-/,""):"daybreak";}
+  function ctlEightSet(){const page=ctlPage();return page==="synth"?CTL_EIGHT.synth:page==="mixer"?CTL_EIGHT.mixer:CTL_EIGHT.daybreak;}
+  function ctlResolve(t){if(!t)return null;if(t.t==="id")return $(t.id);if(t.t==="time")return $("daybreakFreePanel")&&!$("daybreakFreePanel").hidden?$("daybreakFreeTime"):$("daybreakSubdivision");if(t.t==="mix"){const strip=document.querySelector(`.mixer-strip[data-mixer-channel="${t.ch}"]`);return strip?strip.querySelector(t.part==="mute"?".mute":".mix-level"):null;}if(t.t==="pad")return document.querySelector(`#padGrid .pad[data-pad="${t.i}"]`);return null;}
+  function ctlIsContinuous(el){return !!el&&(el.matches("input[type=range]")||el.tagName==="SELECT");}
+  /* the on-screen value of a control on the controller's 0-127 scale */
+  function ctlRead(el){if(el.tagName==="SELECT"){const n=el.options.length;return n>1?el.selectedIndex/(n-1)*127:0;}const min=+el.min||0,max=+el.max||100;return (+el.value-min)/((max-min)||1)*127;}
+  function ctlWrite(el,v){if(el.tagName==="SELECT"){const n=el.options.length,i=Math.round(Math.max(0,Math.min(127,v))/127*(n-1));if(i!==el.selectedIndex&&n){el.selectedIndex=i;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));}return;}const min=+el.min||0,max=+el.max||100,step=+el.step||1;const raw=min+Math.max(0,Math.min(127,v))/127*(max-min);const next=Math.min(max,Math.max(min,Math.round((raw-min)/step)*step+min));if(Math.abs(next-(+el.value))>1e-9){el.value=String(next);el.dispatchEvent(new Event("input",{bubbles:true}));}}
+  function ctlNudge(el,k,clicks){if(el.tagName==="SELECT"){k.acc=(k.acc||0)+clicks;const steps=Math.trunc(k.acc/3);if(!steps)return;k.acc-=steps*3;const i=Math.max(0,Math.min(el.options.length-1,el.selectedIndex+steps));if(i!==el.selectedIndex){el.selectedIndex=i;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));}return;}const min=+el.min||0,max=+el.max||100,step=+el.step||1;let d=clicks*(max-min)/127;if(Math.abs(d)<step)d=Math.sign(clicks)*step;const next=Math.min(max,Math.max(min,Math.round((+el.value+d-min)/step)*step+min));if(Math.abs(next-(+el.value))>1e-9){el.value=String(next);el.dispatchEvent(new Event("input",{bubbles:true}));}}
+  function ctlControlName(el){if(!el)return"control";if(el.classList.contains("pad"))return`pad ${String(+el.dataset.pad+1).padStart(2,"0")}`;const strip=el.closest(".mixer-strip");if(strip){const t=strip.querySelector(".mixer-channel-head b")?.getAttribute("title")||"channel";return el.classList.contains("mute")?`${t} mute`:`${t} level`;}if(el.tagName==="BUTTON")return(el.textContent||"button").replace(/[▶●■]/g,"").trim();try{return readableControlLabel(el);}catch(_){return el.id||"control";}}
+  /* S2 deliberate-move rule: asleep until the value moves 8 or more inside 400 ms; then followed; asleep again after 1.2 s
+     without moving more than 3. Spec change 2 (18 Dec): on waking, pick-up: nothing moves until the controller reaches or crosses
+     the on-screen value (or is within 3 of it). An on-screen change while following asks for pick-up again. */
+  function ctlKnob(dev,key){let k=dev.knobs.get(key);if(!k){k={awake:false,hist:[],anchor:0,anchorT:0,prev:null,picked:false,written:null,el:null,timer:0,began:false,lastBtn:null,lastTrig:0,acc:0};dev.knobs.set(key,k);}return k;}
+  function ctlSleep(k){clearTimeout(k.timer);k.timer=0;const wasAwake=k.awake;k.awake=false;k.hist=[];k.picked=false;k.acc=0;if(wasAwake&&k.began&&k.el&&k.el.isConnected)k.el.dispatchEvent(new Event("change",{bubbles:true}));k.began=false;k.el=null;}
+  function ctlMove(dev,key,v){const now=performance.now(),k=ctlKnob(dev,key);k.woke=false;if(k.awake&&now-k.anchorT>1200)ctlSleep(k);
+    if(!k.awake){k.hist.push([now,v]);while(k.hist.length&&now-k.hist[0][0]>400)k.hist.shift();if(k.hist.some(h=>Math.abs(h[1]-v)>=8)){k.awake=true;k.woke=true;k.anchor=v;k.anchorT=now;k.picked=false;k.hist=[];}}
+    else if(Math.abs(v-k.anchor)>3){k.anchor=v;k.anchorT=now;}
+    if(k.awake){clearTimeout(k.timer);k.timer=setTimeout(()=>ctlSleep(k),Math.max(50,1200-(now-k.anchorT)+20));}
+    k.prevV=k.prev;k.prev=v;return k;}
+  function ctlBegin(k,el){if(k.began&&k.el===el)return;if(k.began&&k.el&&k.el!==el&&k.el.isConnected)k.el.dispatchEvent(new Event("change",{bubbles:true}));k.el=el;k.began=true;try{beginHistory(ctlControlName(el));}catch(_){}}
+  function ctlAbsolute(dev,key,v,target){const k=ctlMove(dev,key,v);if(!k.awake)return k;const el=ctlResolve(target);if(!ctlIsContinuous(el))return k;
+    if(k.el&&k.el!==el){k.picked=false;}
+    const s=ctlRead(el);
+    if(k.picked&&k.written!=null&&Math.abs(s-k.written)>1.01)k.picked=false;   /* moved on screen (mouse, load, another controller) */
+    if(!k.picked){const pv=k.prevV;if(Math.abs(v-s)<=3||(pv!=null&&(pv-s)*(v-s)<=0))k.picked=true;}
+    if(k.picked){ctlBegin(k,el);ctlWrite(el,v);k.written=ctlRead(el);}
+    return k;}
+  function ctlRelative(dev,key,d2,target){const clicks=d2<64?d2:d2-128;if(!clicks)return;const el=ctlResolve(target);if(!ctlIsContinuous(el))return;const k=ctlKnob(dev,key);k.awake=true;k.anchorT=performance.now();clearTimeout(k.timer);k.timer=setTimeout(()=>ctlSleep(k),1200);ctlBegin(k,el);ctlNudge(el,k,clicks);}
+  function ctlButton(dev,key,d2){const k=ctlKnob(dev,key),now=performance.now();let fire=false;if(d2>=64&&(k.lastBtn==null||k.lastBtn<64||(d2===127&&now-k.lastTrig>120))){fire=true;k.lastTrig=now;}k.lastBtn=d2;return fire;}
+  /* pads */
+  function ctlPadOn(dev,index,d2,src){const pad=state.pads[index];if(!pad)return;const vel=dev.settings.full?1:d2/127,key=`${dev.key}|${src}`;dev.heldPads.add(key);
+    initAudio().then(()=>{const mode=state.pads[index].mode;let source=null;source=playPad(index,state.ctx.currentTime,null,{velocity:vel,liveVelocity:vel,performance:true,onended:()=>forgetMidiPadVoice(key,source)});if(source&&mode!=="oneshot"){if(!state.midiPadVoices.has(key))state.midiPadVoices.set(key,new Set());state.midiPadVoices.get(key).add(source);}});}
+  function ctlPadOff(dev,src){const key=`${dev.key}|${src}`;dev.heldPads.delete(key);releaseMidiPadVoices(key);}
+  function ctlReleaseHeld(dev){dev.heldPads.forEach(key=>releaseMidiPadVoices(key));dev.heldPads.clear();dev.held.forEach((target,note)=>{releaseMidiPadVoices(`${dev.key}|${note}`);if(target==="sample")stopSampleNote(+note);if(target==="synth")stopSynthNote(+note);});dev.held.clear();dev.knobs.forEach(k=>ctlSleep(k));}
+  /* actions the profiles' buttons and Learn can press */
+  function ctlAction(a){const tr=ensureGlobalTransportState();
+    if(a==="playToggle"){tr.running?stopGlobalTransport():startGlobalTransport().catch(err=>console.error(err));}
+    else if(a==="play"){if(!tr.running)startGlobalTransport().catch(err=>console.error(err));}
+    else if(a==="stop")stopGlobalTransport();
+    else if(a==="rewind"){if(tr.running)realignGlobalTransport();}
+    else if(a==="record")$("seqRecordBtn")?.click();
+    else if(a==="metronome")$("metronomeBtn")?.click();
+    ctlLightsSoon();}
+  let ctlTempoTimer=0;
+  function ctlTempo(clicks){const t=$("tempoInput");if(!t||!clicks)return;const base=ctlTempoTimer?+t.value:state.tempo;t.value=String(Math.max(40,Math.min(220,(+base||100)+clicks)));clearTimeout(ctlTempoTimer);ctlTempoTimer=setTimeout(()=>{ctlTempoTimer=0;t.dispatchEvent(new Event("change",{bubbles:true}));},250);}
+  /* the message path */
+  function ctlMessage(dev,data){
+    if(!CTL.enabled||!dev.settings.on||!data||!data.length)return;
+    const st=data[0];if(st>=0xf0)return;   /* active sensing, clock, start/stop/continue, sysex: ignored in this build */
+    const type=st&0xf0,ch=st&15,d1=data[1]|0,d2=data[2]|0,p=dev.profile;
+    if(p&&p.touchNotes&&(type===0x90||type===0x80)&&d1<p.touchNotes)return;   /* Push finger-touch notes 0-12: never play, never light */
+    if(dev.settings.channel&&ch!==dev.settings.channel-1)return;
+    ctlActivity(dev);
+    const isNote=type===0x90||type===0x80,on=type===0x90&&d2>0,src=isNote?`n${ch}:${d1}`:type===0xb0?`c${ch}:${d1}`:null;
+    if(CTL.learn.on&&CTL.learn.target&&src&&ctlLearnFrom(dev,src,isNote,on,d1,d2))return;
+    if(src&&dev.settings.learned[src]){ctlRunLearned(dev,src,isNote,on,d1,d2);return;}
+    if(p&&ctlProfileMessage(dev,type,ch,d1,d2,src,on))return;
+    handleMidi({data},dev);
+  }
+  function ctlProfileMessage(dev,type,ch,d1,d2,src,on){const p=dev.profile;
+    if(p.id==="push2"){
+      if(type===0x90||type===0x80){if(d1>=p.gridLow&&d1<p.gridLow+64){const slot=p.grid[d1-p.gridLow];if(slot==null)return true;on?ctlPadOn(dev,slot,d2,src):ctlPadOff(dev,src);}return true;}
+      if(type===0xa0||type===0xd0)return true;
+      if(type===0xb0){const i=p.eight.indexOf(d1);if(i>=0){ctlRelative(dev,src,d2,ctlEightSet()[i]);return true;}
+        if(d1===p.tempo){ctlTempo(d2<64?d2:d2-128);return true;}
+        if(d1===p.swing){ctlRelative(dev,src,d2,{t:"id",id:"swingRange"});return true;}
+        if(d1===p.master){ctlRelative(dev,src,d2,{t:"mix",ch:"master",part:"level"});return true;}
+        if(d1 in p.buttons){if(p.buttons[d1]&&d2>=64)ctlAction(p.buttons[d1]);return true;}
+        return true;}
+      return false;   /* touch strip (pitch bend): Synth pitch bend, as before */
+    }
+    if(p.id==="mpk49"){
+      if(type===0x90||type===0x80){if(ch===p.keysChannel-1)return false;const hit=p.pads.find(x=>x.channel-1===ch&&x.note===d1);if(!hit)return false;on?ctlPadOn(dev,hit.pad-1,d2,src):ctlPadOff(dev,src);return true;}
+      if(type===0xd0||type===0xa0)return ch!==p.keysChannel-1;   /* pad pressure ignored */
+      if(type===0xb0){const i=p.eight.indexOf(d1);if(i>=0){ctlAbsolute(dev,src,d2,ctlEightSet()[i]);return true;}
+        if(d1 in p.faders){if(p.faders[d1])ctlAbsolute(dev,src,d2,{t:"mix",ch:p.faders[d1],part:"level"});return true;}
+        if(d1 in p.mutes){if(p.mutes[d1]&&ctlButton(dev,src,d2))ctlResolve({t:"mix",ch:p.mutes[d1],part:"mute"})?.click();return true;}
+        if(d1 in p.transport){if(p.transport[d1]&&ctlButton(dev,src,d2))ctlAction(p.transport[d1]);return true;}
+        return false;}
+      return false;
+    }
+    return false;}
+  function ctlRunLearned(dev,src,isNote,on,d1,d2){const t=dev.settings.learned[src];
+    if(isNote){if(t.t==="pad"){on?ctlPadOn(dev,t.i,d2,src):ctlPadOff(dev,src);}else if(on)ctlPress(t);return;}
+    if(t.t==="pad"){const fire=ctlButton(dev,src,d2);if(d2<64)ctlPadOff(dev,src);else if(fire)ctlPadOn(dev,t.i,127,src);return;}
+    const el=ctlResolve(t);
+    if(!ctlIsContinuous(el)){if(ctlButton(dev,src,d2))ctlPress(t);return;}
+    if(dev.profile&&dev.profile.relative.has(d1))ctlRelative(dev,src,d2,t);else ctlAbsolute(dev,src,d2,t);}
+  function ctlPress(t){const el=ctlResolve(t);if(!el)return;if(t.t==="id"&&["playBtn","stopBtn","seqRecordBtn","metronomeBtn"].includes(t.id)){if(t.id==="playBtn")ctlAction("play");else if(t.id==="stopBtn")ctlAction("stop");else el.click();ctlLightsSoon();return;}if(el.tagName==="BUTTON")el.click();}
+  /* S5 Learn */
+  function ctlLearnTargetFrom(node){if(!(node instanceof Element)||node.closest("#performanceSetupMenu"))return null;
+    const pad=node.closest("#padGrid .pad[data-pad]");if(pad)return{t:"pad",i:+pad.dataset.pad};
+    const strip=node.closest(".mixer-strip[data-mixer-channel]");
+    if(strip&&node.closest(".mixer-mini.mute"))return{t:"mix",ch:strip.dataset.mixerChannel,part:"mute"};
+    if(strip&&node.closest(".mix-level"))return{t:"mix",ch:strip.dataset.mixerChannel,part:"level"};
+    const btn=node.closest("#playBtn,#stopBtn,#seqRecordBtn,#metronomeBtn");if(btn)return{t:"id",id:btn.id};
+    const knob=node.closest(".pro-knob,.fx-knob[data-rotary-for],.mixer-rotary[data-input-id]");
+    if(knob){const id=knob.dataset.rotaryFor||knob.dataset.inputId||(knob.nextElementSibling&&knob.nextElementSibling.id);const input=id&&$(id);return input&&ctlIsContinuous(input)?{t:"id",id}:null;}
+    const input=node.closest("input[type=range],select");if(input&&input.id&&!input.disabled)return{t:"id",id:input.id};
+    return null;}
+  function ctlLearnFrom(dev,src,isNote,on,d1,d2){const t=CTL.learn.target,el=ctlResolve(t);if(!el)return false;const continuous=ctlIsContinuous(el);
+    if(isNote){if(!on||continuous)return false;}
+    else if(!(dev.profile&&dev.profile.relative.has(d1))){const k=ctlMove(dev,src,d2);if(!k.woke&&!(!continuous&&d2===127))return false;}   /* buttons (127) are exempt from the deliberate-move rule */
+    dev.settings.learned[src]=t;ctlSave(dev);
+    document.querySelectorAll(".ctl-learn-target").forEach(x=>x.classList.remove("ctl-learn-target"));
+    CTL.learn.target=null;toast(`Learned: ${ctlControlName(el)}`);ctlRenderDevices();return true;}
+  function ctlSetLearn(on){CTL.learn.on=!!on;CTL.learn.target=null;document.querySelectorAll(".ctl-learn-target").forEach(x=>x.classList.remove("ctl-learn-target"));const b=$("midiLearnBtn");if(b){b.setAttribute("aria-pressed",String(CTL.learn.on));b.classList.toggle("active",CTL.learn.on);b.textContent=CTL.learn.on?"Learn on":"Learn";}document.body.classList.toggle("midi-learn-on",CTL.learn.on);toast(CTL.learn.on?"Learn is on: touch a control on screen, then move or press a control on your controller":"Learn is off");}
+  function ctlLearnPointer(ev){if(!CTL.learn.on||!CTL.enabled)return;const t=ctlLearnTargetFrom(ev.target);if(!t)return;ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();CTL.learn.target=t;CTL.learn.block=performance.now();document.querySelectorAll(".ctl-learn-target").forEach(x=>x.classList.remove("ctl-learn-target"));const el=ctlResolve(t);const host=el&&(el.classList.contains("pro-knobbed")&&el.previousElementSibling||el);host?.classList.add("ctl-learn-target");toast(`Now move or press a control on your controller for ${ctlControlName(el)}`);}
+  function ctlLearnClick(ev){if(CTL.learn.block&&performance.now()-CTL.learn.block<1500&&ctlLearnTargetFrom(ev.target)){ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();CTL.learn.block=null;}}
+  /* S1 MIDI manager */
+  function ctlScan(){const access=CTL.access;if(!access)return;const groups=new Map();
+    for(const input of access.inputs.values()){if(input.state==="disconnected")continue;const name=input.name||"MIDI input",profile=CTL_PROFILES.find(p=>p.match(name))||null,key=profile?profile.name:name;let g=groups.get(key);if(!g){g={key,profile,main:null,folded:[]};groups.set(key,g);}if(profile&&profile.fold(name))g.folded.push(input);else if(!g.main)g.main=input;else g.folded.push(input);}
+    for(const [key,dev] of CTL.devices)if(!groups.has(key)){ctlReleaseHeld(dev);if(dev.input)dev.input.onmidimessage=null;CTL.devices.delete(key);}
+    for(const [key,g] of groups){let dev=CTL.devices.get(key);if(!dev){dev={key,profile:g.profile,input:null,folded:[],output:null,settings:ctlSettings(key),knobs:new Map(),held:new Map(),heldPads:new Set(),sent:new Map(),actTimer:0};CTL.devices.set(key,dev);}
+      if(dev.input&&dev.input!==g.main){dev.input.onmidimessage=null;dev.sent.clear();}
+      dev.input=g.main;dev.folded=g.folded;g.folded.forEach(i=>{if(i.onmidimessage)i.onmidimessage=null;});
+      dev.output=null;if(g.profile&&g.profile.lights)for(const o of access.outputs.values())if(o.state!=="disconnected"&&g.profile.out(o.name||"")){dev.output=o;break;}
+      if(!dev.output)dev.sent.clear();
+      ctlListen(dev);}
+    state.midi.input=[...CTL.devices.values()].find(d=>d.input&&d.settings.on)?.input||null;
+    ctlRenderDevices();ctlMidiButton();ctlLightsAll();ctlMarkers();ctlPoll();}
+  function ctlListen(dev){if(!dev.input)return;if(CTL.enabled&&dev.settings.on){dev.input.onmidimessage=ev=>ctlMessage(dev,ev.data);}else dev.input.onmidimessage=null;}
+  function ctlMidiButton(){const b=$("midiBtn");if(!b)return;if(!CTL.enabled){b.textContent="Enable MIDI";b.classList.remove("midi-ready");return;}const on=[...CTL.devices.values()].filter(d=>d.input&&d.settings.on);b.textContent=!CTL.devices.size?"MIDI: no device":on.length===1?`MIDI: ${on[0].input.name||"connected"}`:`MIDI: ${on.length} controllers`;b.classList.add("midi-ready");}
+  function ctlActivity(dev){const row=document.querySelector(`.midi-device[data-device="${CSS.escape(dev.key)}"] .midi-activity`);if(!row)return;row.classList.add("is-on");clearTimeout(dev.actTimer);dev.actTimer=setTimeout(()=>row.classList.remove("is-on"),140);}
+  function ctlRenderDevices(){const list=$("midiDeviceList"),box=$("midiManager");if(!list||!box)return;box.hidden=!CTL.enabled;if(!CTL.enabled){list.innerHTML="";return;}
+    const devs=[...CTL.devices.values()];
+    $("midiManagerNote").textContent=devs.length?"Every controller that is on plays at the same time.":"No controller found. Plug one in: it appears here.";
+    list.innerHTML="";
+    for(const dev of devs){const row=document.createElement("div");row.className="midi-device";row.dataset.device=dev.key;row.setAttribute("role","listitem");
+      const learnedCount=Object.keys(dev.settings.learned).length;
+      const folded=dev.folded.length?`<small class="midi-device-folded">Also on this controller: ${dev.folded.map(i=>escapeHtml(i.name||"")).join(", ")}</small>`:"";
+      row.innerHTML=`<div class="midi-device-head"><span class="midi-activity" aria-hidden="true"></span><b class="midi-device-name">${escapeHtml(dev.profile?dev.profile.name:dev.key)}</b><small class="midi-device-profile">${dev.profile?"Ready to play: layout built in":"Plays the MIDI target"}${learnedCount?` · ${learnedCount} learned`:""}</small></div>${folded}<div class="midi-device-controls"><button type="button" class="button ghost midi-device-on" aria-pressed="${dev.settings.on}">${dev.settings.on?"On":"Off"}</button><label>Channel<select class="midi-device-channel" aria-label="${escapeHtml(dev.key)} channel"><option value="0">All</option>${Array.from({length:16},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join("")}</select></label><label class="toggle-row midi-device-full-row"><input type="checkbox" class="midi-device-full" ${dev.settings.full?"checked":""}> Full level</label><button type="button" class="button ghost midi-device-forget" ${learnedCount?"":"disabled"}>Forget</button></div>`;
+      row.querySelector(".midi-device-channel").value=String(dev.settings.channel);
+      row.querySelector(".midi-device-on").addEventListener("click",()=>{dev.settings.on=!dev.settings.on;ctlSave(dev);if(!dev.settings.on){ctlReleaseHeld(dev);ctlLightsOff(dev);}else dev.sent.clear();ctlListen(dev);ctlRenderDevices();ctlMidiButton();ctlLightsAll();ctlMarkers();ctlPoll();});
+      row.querySelector(".midi-device-channel").addEventListener("change",e=>{dev.settings.channel=+e.target.value||0;ctlSave(dev);});
+      row.querySelector(".midi-device-full").addEventListener("change",e=>{dev.settings.full=e.target.checked;ctlSave(dev);});
+      row.querySelector(".midi-device-forget").addEventListener("click",()=>{dev.settings.learned={};ctlSave(dev);ctlRenderDevices();toast(`Learned controls cleared for ${dev.profile?dev.profile.name:dev.key}`);});
+      list.appendChild(row);}}
+  function ctlPanic(){stopAllSynth();stopAllSamples();for(const key of [...state.midiPadVoices.keys()])releaseMidiPadVoices(key);CTL.devices.forEach(dev=>{dev.held.clear();dev.heldPads.clear();});CTL.flash.clear();ctlLightsAll(true);toast("Panic: every note released");}
+  async function enableMidi(){if(!navigator.requestMIDIAccess){toast("This browser has no MIDI for web pages (Safari has none). Use Chrome or Edge on a computer.");return;}
+    try{const access=CTL.access||await navigator.requestMIDIAccess();CTL.access=access;state.midi.access=access;const first=!CTL.enabled;CTL.enabled=true;access.onstatechange=()=>{if(CTL.enabled)ctlScan();};ctlScan();
+      if(first)toast(CTL.devices.size?"MIDI enabled":"MIDI enabled. No controller found yet: plug one in.");}
+    catch(e){console.error(e);toast("MIDI permission was not granted");}}
+  function disableMidi(){if(!CTL.enabled)return;CTL.devices.forEach(dev=>{ctlReleaseHeld(dev);ctlLightsOff(dev);if(dev.input)dev.input.onmidimessage=null;});CTL.enabled=false;if(CTL.learn.on)ctlSetLearn(false);if(CTL.access)CTL.access.onstatechange=null;CTL.devices.clear();CTL.access=null;state.midi.input=null;ctlRenderDevices();ctlMidiButton();ctlMarkers();ctlPoll();toast("MIDI off");}
+  /* S4 markers 1-8 on the eight controls of the page shown, only while a controller with a ready-made layout is on */
+  function ctlMarkers(){const show=CTL.enabled&&[...CTL.devices.values()].some(d=>d.input&&d.settings.on&&d.profile);const set=show?ctlEightSet():[];const els=set.map(ctlResolve);const sig=show?ctlPage()+"|"+els.map(e=>e&&e.isConnected?1:0).join(""):"";const have=document.querySelectorAll(".ctl-eight-mark");if(sig===CTL.markSig&&have.length===(show?els.filter(Boolean).length:0)&&[...have].every(m=>m.isConnected))return;CTL.markSig=sig;have.forEach(m=>m.remove());if(!show)return;
+    els.forEach((el,i)=>{if(!el)return;const t=set[i];const host=t.t==="mix"?el.closest(".mixer-strip")?.querySelector(".mixer-channel-head"):(el.closest("label")||el.parentElement);if(!host)return;const m=document.createElement("span");m.className="ctl-eight-mark";m.setAttribute("aria-hidden","true");m.textContent=String(i+1);host.appendChild(m);});}
+  /* Push 2 lights: note-on, channel 1, velocity = index of the Push's published default palette (Ableton push-interface doc, "Default
+     Color Palettes"): 0 off, 122 white, 123 light grey, 124 dark grey, 125 blue, 126 green, 127 red. The doc publishes no other
+     entries (the rest needs sysex), so no other index is used. */
+  function ctlPadColourIndex(i){const pad=state.pads[i];if(!pad||!pad.buffer)return 124;const el=document.querySelector(`#padGrid .pad[data-pad="${i}"]`);const raw=el?getComputedStyle(el).getPropertyValue("--pc").trim():"";
+    if(!CTL.colourCtx){try{CTL.colourCtx=document.createElement("canvas").getContext("2d");}catch(_){}}const cx=CTL.colourCtx;if(!cx||!raw)return 123;cx.fillStyle="#000";cx.fillStyle=raw;const m=String(cx.fillStyle).match(/^#([0-9a-f]{6})$/i)||null;let r,g,b;if(m){const n=parseInt(m[1],16);r=n>>16&255;g=n>>8&255;b=n&255;}else{const q=String(cx.fillStyle).match(/[\d.]+/g);if(!q||q.length<3)return 123;[r,g,b]=q.map(Number);}
+    const max=Math.max(r,g,b),min=Math.min(r,g,b);if(max===0||(max-min)/max<.25)return 123;let h;if(max===r)h=((g-b)/(max-min)+6)%6;else if(max===g)h=(b-r)/(max-min)+2;else h=(r-g)/(max-min)+4;h*=60;
+    const near=[[0,127],[120,126],[240,125],[360,127]].reduce((a,c)=>Math.abs(c[0]-h)<Math.abs(a[0]-h)?c:a);return near[1];}
+  function ctlWantLights(dev){const want=new Map(),p=dev.profile,now=performance.now();const colour=new Map();
+    for(let i=0;i<64;i++){const slot=p.grid[i];let v=0;if(slot!=null){const f=CTL.flash.get(slot);if(f&&f>now)v=122;else{if(!colour.has(slot))colour.set(slot,ctlPadColourIndex(slot));v=colour.get(slot);}}want.set(`n${p.gridLow+i}`,v);}
+    const tr=ensureGlobalTransportState();want.set("c85",tr.running?126:0);want.set("c86",state.sequence.record?127:0);want.set("c9",state.metronome.enabled?127:0);return want;}
+  function ctlSendWant(dev,want){if(!dev.output)return;for(const [k,v] of want){if(dev.sent.get(k)===v)continue;const n=+k.slice(1);try{dev.output.send([k[0]==="n"?0x90:0xb0,n,v]);}catch(_){return;}dev.sent.set(k,v);}}
+  function ctlLightsOn(dev){return CTL.enabled&&dev.profile&&dev.profile.lights&&dev.output&&dev.input&&dev.settings.on&&!document.hidden;}
+  function ctlLightsAll(now){if(now){clearTimeout(CTL.lightTimer);CTL.lightTimer=0;CTL.devices.forEach(dev=>{if(ctlLightsOn(dev))ctlSendWant(dev,ctlWantLights(dev));});return;}ctlLightsSoon();}
+  function ctlLightsSoon(){if(CTL.lightTimer)return;CTL.lightTimer=setTimeout(()=>{CTL.lightTimer=0;CTL.devices.forEach(dev=>{if(ctlLightsOn(dev))ctlSendWant(dev,ctlWantLights(dev));});},40);}
+  function ctlLightsOff(dev){if(!dev.output||!dev.profile||!dev.profile.lights)return;const off=new Map();for(let i=0;i<64;i++)off.set(`n${dev.profile.gridLow+i}`,0);["c85","c86","c9"].forEach(k=>off.set(k,0));for(const [k] of off)dev.sent.delete(k);ctlSendWant(dev,off);dev.sent.clear();}
+  function ctlPadFlashed(index){if(!CTL.enabled)return;let any=false;CTL.devices.forEach(d=>{if(d.profile&&d.profile.lights&&d.output)any=true;});if(!any)return;CTL.flash.set(index,performance.now()+115);ctlLightsSoon();setTimeout(ctlLightsSoon,125);}
+  function ctlPoll(){const need=CTL.enabled&&[...CTL.devices.values()].some(d=>d.input&&d.settings.on&&d.profile);if(need&&!CTL.poll)CTL.poll=setInterval(()=>{ctlMarkers();ctlLightsSoon();},500);else if(!need&&CTL.poll){clearInterval(CTL.poll);CTL.poll=0;}}
+  function initControllers(){$("midiOffBtn")?.addEventListener("click",disableMidi);$("midiPanicBtn")?.addEventListener("click",ctlPanic);$("midiLearnBtn")?.addEventListener("click",()=>ctlSetLearn(!CTL.learn.on));
+    window.addEventListener("pointerdown",ctlLearnPointer,{capture:true});window.addEventListener("click",ctlLearnClick,{capture:true});
+    document.addEventListener("click",ev=>{if(CTL.enabled&&ev.target instanceof Element&&ev.target.closest("nav.tabs .tab,#workspaceSwitch,#workspaceFullBtn"))setTimeout(ctlMarkers,0);});
+    document.addEventListener("visibilitychange",()=>{if(!CTL.enabled)return;if(document.hidden)CTL.devices.forEach(ctlLightsOff);else{CTL.devices.forEach(d=>d.sent.clear());ctlLightsAll(true);}});
+    window.addEventListener("pagehide",()=>{if(CTL.enabled)CTL.devices.forEach(ctlLightsOff);});}
   function forgetMidiPadVoice(note, source) {
     const voices = state.midiPadVoices.get(note);
     if (!voices) return;
@@ -9914,23 +10164,27 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     voices.forEach(source => releasePadSource(source));
     state.midiPadVoices.delete(note);
   }
-  function handleMidi(e){
-    const[d0,d1,d2]=e.data,type=d0&0xf0,vel=d2/127,target=currentPerformanceTarget();
+  /* today's note mapping (Project -> MIDI target), used for controllers without a layout and for the keys of those with one.
+     EXP 0.3.43: held pad voices are keyed per controller; Full level plays drum pads at full strength. */
+  function handleMidi(e,dev=null){
+    const[d0,d1,d2]=e.data,type=d0&0xf0,vel=d2/127,target=currentPerformanceTarget(),key=dev?`${dev.key}|${d1}`:d1;
     if(type===0x90&&d2>0){
+      if(dev)dev.held.set(String(d1),target);
       initAudio().then(()=>{
         if(target==="pads"){
-          const index=((d1-36)%16+16)%16,mode=state.pads[index].mode;
+          const index=((d1-36)%16+16)%16,mode=state.pads[index].mode,padVel=dev&&dev.settings.full?1:vel;
           let source=null;
-          source=playPad(index,state.ctx.currentTime,null,{velocity:vel,liveVelocity:vel,performance:true,onended:()=>forgetMidiPadVoice(d1,source)});
+          source=playPad(index,state.ctx.currentTime,null,{velocity:padVel,liveVelocity:padVel,performance:true,onended:()=>forgetMidiPadVoice(key,source)});
           if(source&&mode!=="oneshot"){
-            if(!state.midiPadVoices.has(d1))state.midiPadVoices.set(d1,new Set());
-            state.midiPadVoices.get(d1).add(source);
+            if(!state.midiPadVoices.has(key))state.midiPadVoices.set(key,new Set());
+            state.midiPadVoices.get(key).add(source);
           }
         }else if(target==="sample")startSampleNote(d1,vel);
         else startSynthNote(d1,vel);
       });
     }else if(type===0x80||(type===0x90&&d2===0)){
-      releaseMidiPadVoices(d1);
+      if(dev)dev.held.delete(String(d1));
+      releaseMidiPadVoices(key);
       if(target==="sample")stopSampleNote(d1);
       if(target==="synth")stopSynthNote(d1);
     }else if(type===0xe0){
@@ -10882,6 +11136,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     initPadAccordions();
     initMetronomeUI();
     initGlobalHistory();
+    initControllers();
     initExp02();
     initExp03();
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {

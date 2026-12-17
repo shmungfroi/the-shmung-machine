@@ -4,6 +4,15 @@ Approved by Justin 17 Dec 2026 (framework `reviews/spec-controller-automap/frame
 
 Branch `controllers`. Never push to `main`. Commit and push at every milestone. This is the structure-and-engine build; a separate visual finish and an independent check follow.
 
+## Spec changes received during the build (Justin, 18 Dec 2026, 00:37, relayed by the coordinator)
+
+1. **MPK49 pads: fixed layout, not taught.** No Teach pads button or flow. The MPK49 profile holds a fixed pad table ({channel, note} → pad 1–16) as plain data at the top of the profile, marked "FILL FROM OWNER'S RUN". It ships **empty** until Justin's re-run gives the real notes; until then pad notes (any channel but 1) fall back to today's behaviour. Single pads can still be mapped with Learn (S5).
+2. **Pick-up, not jump** (S2). After a knob or fader wakes, the on-screen control does not move until the controller's value reaches or crosses the on-screen value (or is within 3 of it); then it is followed value for value until it sleeps. A change on screen (mouse, touch, project load, another controller) while following asks for pick-up again. Nothing new is shown while waiting to pick up (a quiet hint is an open question for the visual finish). Relative encoders (Push) are unaffected.
+3. **MPK49 fader 1 is missing on Justin's unit.** Faders 2–8 (controllers 13–19), left to right = Drum Bus, Sampler, Synth, Live Input, Daybreak Return, first effect return in mixer order, Master. Controller 12 (fader 1) unassigned. Buttons 2–8 (controllers 33–39) = mute toggles of those seven strips; button 1 (controller 32) unassigned. Unassigned controls stay learnable.
+4. **Full level** switch confirmed as specified.
+
+The sections below are updated to match.
+
 ## Hard limits
 
 - **No change to sound.** The 12-variation same-sound test and the full suite must pass unchanged.
@@ -21,13 +30,13 @@ Branch `controllers`. Never push to `main`. Commit and push at every milestone. 
 - New controllers default to on. Inputs of a recognised device that carry nothing useful are folded under the device (MPK49 Ports 2 and 3, Push 2 User Port): shown as one device, not five lines.
 - The activity light ignores active sensing, clock and Push touch notes.
 - **Panic** button: all notes off on Synth and Sampler, releases held pads, same effect as the existing Release all plus pad voices stopping per existing behaviour. Sends nothing to controllers except re-drawing lights.
-- Settings (on/off, channel, full level, taught pads, learned controls) are saved **on the device** (localStorage), keyed by controller name. Never in the project file. A project made with a controller opens identically without one.
+- Settings (on/off, channel, full level, learned controls) are saved **on the device** (localStorage), keyed by controller name. Never in the project file. A project made with a controller opens identically without one.
 - Incoming clock, start/stop/continue and system messages are ignored in this build.
 - The existing Project → MIDI target (Drum pads, Sampler, Synth) keeps working for controllers with no profile and decides where **keys** go for profiled ones.
 
 ## S2. Deliberate-move rule (all absolute knobs and faders, and Learn)
 
-A controller knob or fader is asleep until its value moves at least 8 away from where it was resting, inside 400 ms. Once awake it is followed value for value. It falls asleep again after 1.2 s without moving more than 3. On waking the on-screen control jumps to the knob's value (no pickup in this build). Relative encoders (Push) and buttons are exempt. Evidence: MPK49 controller 25 wanders across 76–83 untouched.
+A controller knob or fader is asleep until its value moves at least 8 away from where it was resting, inside 400 ms. It falls asleep again after 1.2 s without moving more than 3. **Pick-up (change 2):** once awake, the on-screen control does not move until the controller's value reaches or crosses the on-screen value (or is within 3 of it); from then on it is followed value for value. If the on-screen value changes another way while following, pick-up is needed again. Relative encoders (Push) and buttons are exempt. Evidence: MPK49 controller 25 wanders across 76–83 untouched.
 
 ## S3. Profiles
 
@@ -47,10 +56,10 @@ Recognised by input name. Table-driven, one object per profile, so new profiles 
 ### Akai MPK49 (name contains "MPK49"; Port 1)
 
 - Keys: channel 1 notes → the MIDI target's keyboard instrument (existing behaviour).
-- Pads: any note not on channel 1. **Taught once**: a "Teach pads" button asks "Hit pad 1 … pad 16" in turn (Skip and Done available; works for 12 pads plus bank B), stores note+channel → pad slot on the device. Until taught, these notes fall back to today's behaviour. Pad pressure (channel pressure not on channel 1) is ignored.
+- Pads: any note not on channel 1. **Fixed table (change 1)**: {channel, note} → pad 1–16, plain data at the top of the profile marked "FILL FROM OWNER'S RUN", shipped empty. Notes not in the table fall back to today's behaviour. Pad pressure (channel pressure not on channel 1) is ignored.
 - Knobs: controllers 22–29 → "the eight" (S4), under the deliberate-move rule.
-- Faders: controllers 12–19 → eight mixer levels, left to right: Drum Bus, Sampler, Synth, Live Input, Daybreak Return, the first two effect returns in mixer order, Master. (12 was not seen in the run; mapped by sequence and flagged.) If one of these strips does not exist under that name, use the nearest and report it.
-- Buttons: controllers 32–39 → mute toggle of the same eight strips, one toggle per 127 received.
+- Faders (change 3): controllers 13–19 → seven mixer levels, left to right: Drum Bus, Sampler, Synth, Live Input, Daybreak Return, the first effect return in mixer order, Master. Controller 12 (fader 1, dead on Justin's unit) unassigned and learnable.
+- Buttons (change 3): controllers 33–39 → mute toggle of the same seven strips, one toggle per 127 received. Controller 32 unassigned and learnable.
 - Transport: 115 rewind = back to the start of the pattern; 116 = unassigned; 117 = stop; 118 = play; 119 = same as the Push Record button.
 - Clock from the MPK49 is ignored.
 
@@ -60,11 +69,11 @@ Today's behaviour (MIDI target, existing note mapping), plus Full level, channel
 
 ## S4. "The eight"
 
-Eight on-screen controls per page that the eight encoders/knobs drive, following the page being shown (decision C3): Daybreak page and Pads page → Daybreak's eight main controls; Mixer → levels of the eight strips named above; Synth → the Synth's eight main controls; Sampling keyboard, Sequencer, Effects, Guide → Daybreak's eight. Choose the eight from the controls the page already presents as its main ones, left to right, and **list your choices in the build report as open questions**. While a profiled controller is switched on, each of the eight carries a small plain number marker 1–8 (structure only: a class and an element; the visual finish is a later step, keep it quiet and legible). No markers otherwise.
+Eight on-screen controls per page that the eight encoders/knobs drive, following the page being shown (decision C3): Daybreak page and Pads page → Daybreak's eight main controls; Mixer → levels of eight strips (Drum Bus, Sampler, Synth, Live Input, Daybreak Return, the first two effect returns in mixer order, Master); Synth → the Synth's eight main controls; Sampling keyboard, Sequencer, Effects, Guide → Daybreak's eight. Choose the eight from the controls the page already presents as its main ones, left to right, and **list your choices in the build report as open questions**. While a profiled controller is switched on, each of the eight carries a small plain number marker 1–8 (structure only: a class and an element; the visual finish is a later step, keep it quiet and legible). No markers otherwise.
 
 ## S5. Learn
 
-A Learn switch in the MIDI menu. While on: touch any on-screen fader, knob, pad, mute, or transport button, then move/press a controller control (deliberate-move rule applies) → mapped, a short confirmation, saved on the device for that controller. A learned mapping overrides the profile for that control. Forget (per controller) clears taught pads and learned controls. Learn off on page change is not required; Learn must never fire from touch notes, active sensing, clock, or a sleeping knob.
+A Learn switch in the MIDI menu. While on: touch any on-screen fader, knob, pad, mute, or transport button, then move/press a controller control (deliberate-move rule applies) → mapped, a short confirmation, saved on the device for that controller. A learned mapping overrides the profile for that control. Forget (per controller) clears learned controls. Learn off on page change is not required; Learn must never fire from touch notes, active sensing, clock, or a sleeping knob.
 
 ## S6. Guide
 
@@ -74,7 +83,7 @@ Update the "Keys & MIDI" Guide entry in plain student-and-musician language: Ena
 
 Fake controllers named exactly like the real ones (MPK49 Port 1–3 in, Port 1–2 out; Push 2 Live and User in and out), with active sensing on both Push ports and clock on MPK49 Port 1.
 
-c1 first-device bug gone: MPK49 listed first, a Push pad still plays its pad · c2 two controllers at once · c3 unplug/replug keeps settings and never swaps · c4 channel choice filters · c5 Push touch notes 0–12 sound nothing and don't light activity · c6 Push 4×4 → right pads, matching screen positions; other 48 silent and never lit · c7 lights: only to Push Live Port, correct on load, flash on play, all off on disable and on pagehide, nothing ever sent to MPK49 or an unprofiled output · c8 Push buttons and tempo/master encoders, relative decoding both directions · c9 deliberate-move rule: a wandering controller 25 (76–83, forever) moves nothing and cannot be learned; a real sweep is followed · c10 MPK49 knobs follow the page (S4) · c11 faders and mute buttons · c12 transport 115–119 · c13 Teach pads incl. Skip, saved on device, survives reload; Forget clears · c14 Learn: map, override, saved, Forget · c15 Full level · c16 Panic · c17 nothing saved in the project file; project round-trip identical with and without a controller · c18 no controller / MIDI not enabled: DOM and behaviour as before (no markers, no new visible controls outside the MIDI menu) · c19 Guide entry present · c20 no-MIDI browser (Safari stand-in): said plainly, nothing breaks.
+c1 first-device bug gone: MPK49 listed first, a Push pad still plays its pad · c2 two controllers at once · c3 unplug/replug keeps settings and never swaps · c4 channel choice filters · c5 Push touch notes 0–12 sound nothing and don't light activity · c6 Push 4×4 → right pads, matching screen positions; other 48 silent and never lit · c7 lights: only to Push Live Port, correct on load, flash on play, all off on disable and on pagehide, nothing ever sent to MPK49 or an unprofiled output · c8 Push buttons and tempo/master encoders, relative decoding both directions · c9 deliberate-move rule and pick-up: a wandering controller 25 (76–83, forever) moves nothing and cannot be learned; no jump on wake; a real sweep is followed after it crosses the on-screen value; pick-up needed again after an on-screen change · c10 MPK49 knobs follow the page (S4), with pick-up · c11 faders 13–19 and mute buttons 33–39 (seven strips, 12 and 32 unassigned), with pick-up · c12 transport 115–119 · c13 MPK49 fixed pad table: a filled table (made-up numbers injected by the test) plays the right pads; the shipped empty table falls back to today's behaviour · c14 Learn: map, override, saved, Forget · c15 Full level · c16 Panic · c17 nothing saved in the project file; project round-trip identical with and without a controller · c18 no controller / MIDI not enabled: DOM and behaviour as before (no markers, no new visible controls outside the MIDI menu) · c19 Guide entry present · c20 no-MIDI browser (Safari stand-in): said plainly, nothing breaks.
 
 Then the full suite (all existing tests, including the 12-variation same-sound test) with `REPORT_BATCH=controllers`. Report pass counts and the commit they ran on.
 
