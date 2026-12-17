@@ -3793,12 +3793,21 @@ def t_c21(br, srv):
             lay0 = again
         f0 = ctl_val(a, "daybreakFeedback")
         check(hint() is None, "a hint before any knob was touched")
+        # follow-up after the independent check (S5): the hint's box must not touch the control's value readout or its name
+        clear = lambda sel, val: a.js("""([sel,val])=>{const e=document.querySelector(sel),h=[...document.querySelectorAll('.ctl-pickup')].find(x=>x.ctlEl===e);if(!h)return null;
+          const host=e.closest('.mixer-strip,label'),r=h.getBoundingClientRect(),g=document.createRange(),hit=q=>q.width>0&&r.left<q.right&&q.left<r.right&&r.top<q.bottom&&q.top<r.bottom,v=host.querySelector(val);
+          g.selectNodeContents(v);const vr=g.getBoundingClientRect();const name=host.matches('.mixer-strip')?host.querySelector('.mixer-channel-head b'):[...host.childNodes].find(n=>n.nodeType===3&&n.nodeValue.trim());g.selectNodeContents(name);const nr=g.getBoundingClientRect();
+          const hb=host.getBoundingClientRect(),c=getComputedStyle(h);
+          return {onValue:hit(vr),onName:hit(nr),valueShown:vr.width>0,nameShown:nr.width>0,mark:h.classList.contains('is-mark'),short:h.classList.contains('is-short'),text:h.textContent,dir:h.dataset.dir,role:h.getAttribute('role'),
+            shown:r.width>0&&c.visibility!=='hidden'&&+c.opacity>0,inside:r.left>=hb.left-1&&r.right<=hb.right+1&&r.top>=hb.top-1&&r.bottom<=hb.bottom+1,inWindow:r.left>=0&&r.right<=document.documentElement.clientWidth&&r.top>=0,gap:Math.round(Math.min(Math.abs(r.right-vr.left),Math.abs(r.left-vr.right)))}}""", [sel, val])
         # knob 2 (Feedback) wakes well below the on-screen value: waiting, turn up
         ctl_sweep(a, MPK, 23, 0, 14)
         h = hint()
         check(h and h["n"] == 1, f"no hint while waiting to pick up: {h}")
         check(h["dir"] == "up" and h["attr"] == "up" and h["text"] == "Turn up to pick up", f"wrong direction or words below the on-screen value: {h}")
         check(h["under"] and h["shown"] and h["role"] == "status" and h["font"] >= 12 and not h["inFlow"], f"hint not shown under its control, or part of the layout: {h}")
+        c1 = clear("#daybreakFeedback", "#daybreakFeedbackValue")
+        check(c1 and c1["valueShown"] and c1["nameShown"] and not c1["onValue"] and not c1["onName"], f"the Feedback hint covers its value or its name: {c1}")
         check(ctl_val(a, "daybreakFeedback") == f0, "the control moved while waiting")
         check(layout() == lay0, "the page layout moved when the hint appeared")
         # carry on up through the on-screen value: picked up, and the hint is gone at once
@@ -3817,16 +3826,25 @@ def t_c21(br, srv):
         check(hint() is not None, "the hint went during a rest")
         check(ctl_val(a, "daybreakFeedback") == 20 and layout() == lay0, "value or layout changed by the end")
         a.tab("synth"); a.page.wait_for_timeout(50); check(hint() is None, "the hint stayed after a page change")
+        # a Synth knob: no room for words without covering the value, so the arrow alone sits beside the value, inside the knob's cell
+        a.page.wait_for_timeout(300); slay = a.js("JSON.stringify([...document.querySelectorAll('#tab-synth label, #tab-synth .pro-knob')].map(e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(Math.round)}))")
+        c0 = ctl_val(a, "synthCutoff"); ctl_sweep(a, MPK, 26, 0, 14)
+        c2 = clear("#synthCutoff", "#synthCutoffValue")
+        check(c2 and c2["shown"] and c2["valueShown"] and c2["nameShown"] and not c2["onValue"] and not c2["onName"], f"the Synth knob hint covers its value or its name: {c2}")
+        check(c2["dir"] == "up" and c2["text"] == "Turn up to pick up" and c2["role"] == "status" and c2["inside"] and c2["inWindow"] and c2["gap"] <= 12, f"the Synth knob hint is not beside its value, inside its cell, with the whole sentence for screen readers: {c2}")
+        check(ctl_val(a, "synthCutoff") == c0 and a.js("JSON.stringify([...document.querySelectorAll('#tab-synth label, #tab-synth .pro-knob')].map(e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(Math.round)}))") == slay, "the Synth knob or the Synth page layout moved while waiting")
         # a narrow control (a mixer strip): the short form, with the whole sentence still there for screen readers
         ctl_page(a, "mixer"); l0 = ctl_mix(a, "synth")
         ctl_sweep(a, MPK, 15, 0, 14)
         m = a.js("()=>{const h=document.querySelector('.ctl-pickup');if(!h)return null;const s=document.querySelector(\".mixer-strip[data-mixer-channel='synth']\").getBoundingClientRect(),r=h.getBoundingClientRect();return {dir:h.dataset.dir,text:h.textContent,inside:r.left>=s.left-1&&r.right<=s.right+1,short:h.classList.contains('is-short')}}")
         check(m and m["dir"] == "up" and m["text"] == "Turn up to pick up" and m["inside"], f"mixer fader hint: {m}")
+        c3 = clear(".mixer-strip[data-mixer-channel='synth'] .mix-level", ".mix-level-readout")
+        check(c3 and c3["shown"] and c3["valueShown"] and c3["nameShown"] and not c3["onValue"] and not c3["onName"] and c3["inside"] and c3["inWindow"] and c3["gap"] <= 12, f"the mixer fader hint covers its dB readout or its name, or is not beside the readout: {c3}")
         check(ctl_mix(a, "synth") == l0, "the fader moved while waiting")
         a.js("document.getElementById('midiOffBtn').click()"); a.page.wait_for_timeout(100)
         check(a.js("document.querySelectorAll('.ctl-pickup,[data-ctl-pickup]').length") == 0, "a hint was left behind after Turn MIDI off")
         check(not a.errors, f"console errors: {a.errors}")
-        return f"waiting below: 'Turn up to pick up' under Feedback, nothing moved; gone at pick-up ({f0} -> {f1}); waiting above: 'Turn down to pick up', kept through a rest, gone at a page change; mixer fader: fits its strip ({'short form' if m['short'] else 'full sentence'}); none left after Turn MIDI off"
+        return f"waiting below: 'Turn up to pick up' under Feedback, nothing moved; gone at pick-up ({f0} -> {f1}); waiting above: 'Turn down to pick up', kept through a rest, gone at a page change; mixer fader: fits its strip ({'arrow beside the dB readout' if c3['mark'] else 'short form' if m['short'] else 'full sentence'}); the hint's box clear of the value readout and the name on Feedback, on Synth Cutoff ({'arrow beside the value' if c2['mark'] else 'tag'}) and on the Synth strip; none left after Turn MIDI off"
     finally: a.close()
 
 
@@ -4189,6 +4207,104 @@ def t_c23(br, srv):
         check(o1 > o0 and o2 <= o0, f"held note after a Channel change: oscillators {o0} -> {o1} -> {o2}")
         check(not a.errors, f"console errors: {a.errors}")
         return "Enter on a controller's On/Off switch keeps focus on it (Off, then On); a key held while the Channel is changed is released"
+    finally: a.close()
+
+
+# ------------------------------------------------------------------ Controllers follow-up after the independent check
+BAR = """()=>{const t=document.querySelector('header.topbar').getBoundingClientRect(),m=document.getElementById('performanceSetupMenu'),s=m.querySelector('summary'),r=s.getBoundingClientRect(),g=s.querySelector('.ctl-learn-sign'),q=g&&g.getBoundingClientRect(),c=g&&getComputedStyle(g);
+  let words=null;if(g){const x=document.createRange();x.selectNodeContents(g);const w=x.getBoundingClientRect();words=w.left>=r.left&&w.right<=r.right&&w.top>=r.top&&w.bottom<=r.bottom;}
+  return {bar:Math.round(t.height*100)/100,btn:[r.left,r.top,r.width,r.height].map(v=>Math.round(v*100)/100),wide:document.documentElement.scrollWidth,
+    sign:!!g&&q.width>0&&q.height>0&&c.visibility!=='hidden'&&c.display!=='none'&&+c.opacity>0,text:g?g.innerText.replace(/\\s+/g,' ').trim():null,fits:words,label:s.getAttribute('aria-label'),tip:s.getAttribute('title'),open:m.open,
+    learn:document.documentElement.getAttribute('data-midi-learn'),pressed:document.getElementById('midiLearnBtn').getAttribute('aria-pressed')}}"""
+
+
+def bar_settled(a):
+    a.page.mouse.move(4, 500)   # off the button: a button under the pointer lifts by 1 px
+    last = None
+    for _ in range(20):
+        a.page.wait_for_timeout(150); m = a.js(BAR)
+        if m == last: return m
+        last = m
+    return last
+
+
+@test("c24.learn_sign_on_the_top_bar")
+def t_c24(br, srv):
+    """Follow-up (check finding S4): while Learn is on, the top bar's MIDI & Keys button says "Learn on" on every page; a press on it
+    ends Learn; the top bar and the button keep their size."""
+    a = ctl_app(br, srv.url)
+    try:
+        a.full_machine()
+        tabs = a.js("[...document.querySelectorAll('nav.tabs .tab')].map(t=>t.dataset.tab)")
+        check(len(tabs) == 8, f"expected eight pages, found {tabs}")
+        off = {}
+        for t in tabs:
+            a.tab(t); off[t] = bar_settled(a)
+            check(not off[t]["sign"] and off[t]["label"] is None and off[t]["tip"] is None and off[t]["learn"] is None, f"{t}: a Learn sign while Learn is off: {off[t]}")
+        a.js("document.getElementById('midiLearnBtn').click()")
+        for t in tabs:
+            a.tab(t); on = bar_settled(a)
+            check(on["learn"] == "on" and on["sign"] and on["text"] == "Learn on" and on["fits"], f"{t}: no 'Learn on' sign in the top bar, or its words do not fit the button: {on}")
+            check(on["label"] and "Learn is on" in on["label"] and "Escape" in on["label"] and "Press here" in on["label"], f"{t}: the sign's accessible name does not say Learn is on and how to end it: {on['label']}")
+            check(on["bar"] == off[t]["bar"] and on["btn"] == off[t]["btn"] and on["wide"] == off[t]["wide"], f"{t}: the top bar or the button changed size with Learn on: {off[t]} -> {on}")
+        # a pad pressed now is chosen, not played (unchanged behaviour), and the sign's tooltip says so
+        a.tab("pads"); n0 = len(a.js("window.__T.starts")); a.page.click("#padGrid .pad[data-pad='4']"); a.page.wait_for_timeout(200)
+        check(len(a.js("window.__T.starts")) == n0 and a.js("document.querySelector(\"#padGrid .pad[data-pad='4']\").classList.contains('ctl-learn-target')"), "a pad pressed with Learn on played, or was not chosen")
+        check("chosen, not played" in (a.js(BAR)["tip"] or ""), "the sign's tooltip does not say that what you touch is chosen, not played")
+        # one press on the sign ends Learn, and does not open the menu
+        a.page.click("#performanceSetupMenu > summary"); end = bar_settled(a)
+        check(end["learn"] is None and end["pressed"] == "false" and not end["sign"] and end["label"] is None and end["tip"] is None and not end["open"], f"a press on the sign did not end Learn cleanly: {end}")
+        check(end["bar"] == off["pads"]["bar"] and end["btn"] == off["pads"]["btn"], f"the top bar changed size after Learn ended: {off['pads']} -> {end}")
+        check(a.js("document.querySelectorAll('.ctl-learn-target').length") == 0, "a chosen control was left marked after Learn ended")
+        a.page.click("#padGrid .pad[data-pad='4']"); a.page.wait_for_timeout(300)
+        check(len(a.js("window.__T.starts")) > n0, "a pad did not play after Learn ended")
+        # with Learn off the button is the menu again; with the menu open and Learn on, a press closes the menu and Learn stays on
+        a.page.click("#performanceSetupMenu > summary"); a.page.wait_for_timeout(100)
+        check(a.js(BAR)["open"], "the MIDI & Keys menu did not open with Learn off")
+        a.page.click("#midiLearnBtn"); o = bar_settled(a)
+        check(o["open"] and o["learn"] == "on" and o["sign"] and "Escape" in o["label"] and "Press here" not in o["label"], f"menu open with Learn on: {o}")
+        a.page.click("#performanceSetupMenu > summary"); o = bar_settled(a)
+        check(not o["open"] and o["learn"] == "on" and o["sign"] and "Press here" in o["label"], f"closing the menu ended Learn or lost the sign: {o}")
+        # keyboard: Enter on the sign ends Learn; Escape ends it too
+        a.page.focus("#performanceSetupMenu > summary"); a.page.keyboard.press("Enter"); o = bar_settled(a)
+        check(o["learn"] is None and not o["sign"] and not o["open"], f"Enter on the sign did not end Learn: {o}")
+        a.js("document.getElementById('midiLearnBtn').click()"); a.page.keyboard.press("Escape"); o = bar_settled(a)
+        check(o["learn"] is None and not o["sign"] and o["label"] is None, f"Escape left the sign: {o}")
+        check(not a.errors, f"console errors: {a.errors}")
+        bars = sorted({v["bar"] for v in off.values()})
+        return f"sign absent with Learn off and present ('Learn on', named for screen readers) on all {len(tabs)} pages; top bar {bars} px and the button's box the same with Learn on and off; a pad pressed is chosen, not played; one press, Enter or Escape ends Learn; with the menu open a press closes the menu and Learn stays on"
+    finally: a.close()
+
+
+@test("c25.mpk_button_pressed_before_learn_is_still_learned")
+def t_c25(br, srv):
+    """Follow-up: an MPK49 button only ever sends 127, so after one press it could no longer be learned as a button. A control whose
+    every message since it was first seen has carried the same single value of 64 or more now counts. A knob does not."""
+    a = ctl_app(br, srv.url)
+    try:
+        ctl_page(a, "mixer")
+        pick = lambda js: a.js(f"({js}).dispatchEvent(new PointerEvent('pointerdown',{{bubbles:true,cancelable:true}}))")
+        muted = lambda ch: a.js("c=>document.querySelector(`.mixer-strip[data-mixer-channel='${c}'] .mute`).classList.contains('active')", ch)
+        m0 = muted("drumBus")
+        ctl_send(a, MPK, [0xB0, 33, 127]); a.page.wait_for_timeout(200)   # button 2, outside Learn: its built-in job (Drum Bus mute)
+        check(muted("drumBus") != m0, "button 2 (controller 33) did not toggle the Drum Bus mute outside Learn")
+        a.js("document.getElementById('midiLearnBtn').click()")
+        pick("document.querySelector(\".mixer-strip[data-mixer-channel='live'] .mute\")")
+        ctl_send(a, MPK, [0xB0, 33, 127]); a.page.wait_for_timeout(100)
+        check(ctl_learned(a).get("c0:33") == {"t": "mix", "ch": "live", "part": "mute"}, f"an MPK49 button pressed once before Learn was not learned: {ctl_learned(a)}")
+        check(muted("drumBus") != m0, "the press that was learned also ran the button's old job")
+        # a knob near the top that has sent two different values is still never a button
+        pick("document.querySelector(\".mixer-strip[data-mixer-channel='sampler'] .mute\")")
+        for v in (126, 127, 127, 125, 127): ctl_send(a, MPK, [0xB0, 46, v])
+        check("c0:46" not in ctl_learned(a), "a knob wobbling 125-127 was learned as a button")
+        for v in (90, 91, 90, 91, 91): ctl_send(a, MPK, [0xB0, 47, v])
+        check("c0:47" not in ctl_learned(a), "a knob wobbling 90-91 was learned as a button")
+        a.js("document.getElementById('midiLearnBtn').click()")
+        a.page.wait_for_timeout(1600)   # the app swallows an on-screen click on a Learn target for 1.5 s after it was chosen (the test chooses without a click)
+        l0 = muted("live"); ctl_send(a, MPK, [0xB0, 33, 127]); a.page.wait_for_timeout(200)
+        check(muted("live") != l0 and muted("drumBus") != m0, f"the learned button does not work the Live Input mute: live {l0} -> {muted('live')}, Drum Bus {m0} -> {muted('drumBus')}")
+        check(not a.errors, f"console errors: {a.errors}")
+        return "MPK49 button 2 (controller 33) pressed once outside Learn, then learned onto the Live Input mute with one more press, and works it; knobs wobbling 125-127 and 90-91 are not learned as buttons"
     finally: a.close()
 
 
