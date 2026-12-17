@@ -3818,6 +3818,119 @@ def t_c20(br, srv):
     finally: a.close()
 
 
+# ------------------------------------------------------------------ Controllers follow-up (B11 stricter stay-awake; visibilitychange)
+CTL_TRACE = """async ([p,cc,steps,id])=>{const e=document.getElementById(id);const out=[];const t0=performance.now();
+  for(const [v,gap] of steps){window.__T.send(p,[0xB0,cc,v]);out.push([performance.now()-t0,v,+e.value]);await new Promise(r=>setTimeout(r,gap));}
+  return out;}"""
+
+
+def ctl_trace(a, port, cc, steps, el_id):
+    """send [value, wait ms] pairs, recording [ms since start, value sent, the control's value just after]"""
+    return a.js(CTL_TRACE, [port, cc, steps, el_id])
+
+
+def wobble_steps(seed, rest, lo, hi, seconds):
+    """a wander like MPK49 knob 4's: a new value every 30-80 ms, mostly +-1 or the same, now and then a jump of 3, always within lo..hi"""
+    import random
+    r = random.Random(seed); v, out, t = rest, [], 0
+    while t < seconds * 1000:
+        step = r.choice([-1, 0, 1]) if r.random() > .15 else r.choice([-3, 3])
+        v = max(lo, min(hi, v + step)); gap = r.randint(30, 80); out.append([v, gap]); t += gap
+    return out
+
+
+@test("c9b.wobble_after_a_real_move_moves_nothing")
+def t_c9b(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        ctl_page(a, "daybreak")
+        a.js("()=>{window.__chg=[];document.getElementById('daybreakFeedback').addEventListener('change',()=>window.__chg.push(performance.now()))}")
+        rows, bad = [], []
+        for seed in (1, 2, 3, 4, 5, 6):        # seeds fixed before the first run
+            up = seed % 2 == 1
+            a.page.wait_for_timeout(1400)      # asleep
+            ctl_set(a, "daybreakFeedback", 38 if up else 75)  # on screen 48 or 95 of 127: the sweep crosses it and picks up
+            sweep = [[v, 12] for v in (range(30, 81) if up else range(110, 79, -1))]
+            lo, hi = (76, 83) if up else (77, 84)   # the wobble stays within 8 values of the resting point 80
+            tr = ctl_trace(a, MPK, 23, sweep + wobble_steps(seed, 80, lo, hi, 3), "daybreakFeedback")
+            t_end = tr[len(sweep) - 1][0]; at_end = tr[len(sweep) - 1][2]
+            after = [(t - t_end, val) for t, _, val in tr[len(sweep):]]
+            changes = [(round(dt), val) for i, (dt, val) in enumerate(after) if val != (after[i - 1][1] if i else at_end)]
+            settled_ok = len(changes) <= 1 and all(dt <= 300 for dt, _ in changes)
+            chg = a.js("window.__chg.splice(0)")
+            t0 = a.js("performance.now()")   # change events are page times; convert the sweep end to page time
+            sweep_end_page = t0 - (tr[-1][0] - t_end) - 30
+            asleep = [round(c - sweep_end_page) for c in chg if c >= sweep_end_page - 50]
+            asleep_ok = bool(asleep) and asleep[0] <= 1200
+            rows.append(f"seed {seed} {'up' if up else 'down'}: end {at_end}, {len(changes)} later change(s) {changes}, asleep after {asleep[0] if asleep else 'never'} ms")
+            if not settled_ok: bad.append(f"seed {seed}: moved after the sweep ended: {changes}")
+            if not asleep_ok: bad.append(f"seed {seed}: not asleep within 1.2 s ({asleep})")
+            check(at_end == round(80 / 127 * 100), f"seed {seed}: the sweep itself was not followed to 80 ({at_end})")
+        check(not bad, " | ".join(bad) + " || " + "; ".join(rows))
+        check(not a.errors, f"console errors: {a.errors}")
+        return "after a real sweep to 80, 3 s of wobble within 8 of it (new value every 30-80 ms): " + "; ".join(rows)
+    finally: a.close()
+
+
+@test("c9c.slow_turn_followed_smoothly")
+def t_c9c(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        ctl_page(a, "daybreak"); a.page.wait_for_timeout(1400)
+        ctl_set(a, "daybreakFeedback", 38)   # 48 of 127
+        def follow_check(tr, label, before):
+            """followed value for value from the first followed value on, and no jump of more than 4 controller values on screen
+            (Feedback runs 0-100, so one screen step is 1.27 controller values: 4 values plus one rounding step is allowed)"""
+            vals = [val for _, _, val in tr]; sent = [v for _, v, _ in tr]; want = [round(v / 127 * 100) for v in sent]
+            first = next((i for i in range(len(vals)) if vals[i] == want[i] and vals[i] != before), None)
+            check(first is not None and first <= 3, f"{label}: not followed within 3 values: {list(zip(sent, vals))[:8]}")
+            check(vals[first:] == want[first:], f"{label}: not followed value for value after value {sent[first]}: {list(zip(sent, vals))[first:first + 10]}…")
+            seq = [before] + vals
+            gaps = [abs(seq[i] - seq[i - 1]) * 127 / 100 for i in range(1, len(seq))]
+            check(max(gaps) <= 4 + 1.27, f"{label}: a jump of {max(gaps):.1f} values")
+            return max(gaps), sent[first]
+        # from asleep: a quick move of 8 (the wake threshold, crossing the on-screen 48), then 10 values a second for 3 s
+        wake = [[v, 12] for v in range(40, 50)]
+        tr = ctl_trace(a, MPK, 23, wake + [[v, 100] for v in range(50, 80)], "daybreakFeedback")
+        (g1, f1) = follow_check(tr[len(wake):], "slow turn from asleep", tr[len(wake) - 1][2])
+        # continuing the same awake move, 10 values a second for 3 s more
+        tr2 = ctl_trace(a, MPK, 23, [[v, 100] for v in range(80, 110)], "daybreakFeedback")
+        (g2, f2) = follow_check(tr2, "slow turn continuing", tr[-1][2])
+        # and turning back down slowly after a pause of 200 ms (a deliberate turn back: followed once it is 8 away)
+        a.page.wait_for_timeout(200)
+        tr3 = ctl_trace(a, MPK, 23, [[v, 100] for v in range(109, 79, -1)], "daybreakFeedback")
+        followed_from = next((v for _, v, val in tr3 if val == round(v / 127 * 100) and v < 109), None)
+        check(tr3[-1][2] == round(80 / 127 * 100), f"slow turn back: ended at {tr3[-1][2]}")
+        check(not a.errors, f"console errors: {a.errors}")
+        return (f"10 values/s for 3 s, from asleep (after a quick move of 8 wakes it): followed value for value from value {f1} (largest on-screen jump {g1:.1f} values); "
+                f"continuing awake: followed from value {f2} ({g2:.1f}); "
+                f"a slow turn back after a 200 ms stop is followed from value {followed_from} on (8 below where it stopped) to the end")
+    finally: a.close()
+
+
+@test("c7b.push_lights_off_when_tab_hidden")
+def t_c7b(br, srv):
+    a = ctl_app(br, srv.url)
+    try:
+        a.page.wait_for_timeout(300)
+        want = push_expected_slots(a)
+        on = ctl_last_lights(ctl_sent(a))
+        check(all(on.get("n" + str(n), 0) > 0 for n in want), "Push not lit before hiding")
+        hide = "h=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>h});Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>h?'hidden':'visible'});document.dispatchEvent(new Event('visibilitychange'));}"
+        a.js("window.__T.sent.length=0"); a.js(hide, True); a.page.wait_for_timeout(700)
+        off = ctl_last_lights(ctl_sent(a))
+        check(len([k for k in off if k.startswith("n")]) == 64 and set(off.values()) == {0}, f"hidden: {len(off)} lights, values {set(off.values())}")
+        ctl_hit(a, PUSH, 36); a.page.wait_for_timeout(300)   # playing while hidden must not light it again
+        check(set(ctl_last_lights(ctl_sent(a)).values()) == {0}, "a light came back on while the tab was hidden")
+        a.js("window.__T.sent.length=0"); a.js(hide, False); a.page.wait_for_timeout(300)
+        back = ctl_last_lights(ctl_sent(a))
+        check(all(back.get("n" + str(n), 0) > 0 for n in want), "not redrawn when shown again")
+        check({s[0] for s in ctl_sent(a)} <= PUSH_NAMES, "something went to another port")
+        check(not a.errors, f"console errors: {a.errors}")
+        return "tab hidden: all 64 pad lights and the button lights off and kept off (even with a pad played); shown again: redrawn"
+    finally: a.close()
+
+
 
 if __name__ == "__main__":
     sys.exit(main())

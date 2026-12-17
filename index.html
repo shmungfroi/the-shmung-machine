@@ -10007,15 +10007,30 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   /* S2 deliberate-move rule: asleep until the value moves 8 or more inside 400 ms; then followed; asleep again after 1.2 s
      without moving more than 3. Spec change 2 (18 Dec): on waking, pick-up: nothing moves until the controller reaches or crosses
      the on-screen value (or is within 3 of it). An on-screen change while following asks for pick-up again. */
-  function ctlKnob(dev,key){let k=dev.knobs.get(key);if(!k){k={awake:false,hist:[],anchor:0,anchorT:0,prev:null,picked:false,written:null,el:null,timer:0,began:false,lastBtn:null,lastTrig:0,acc:0};dev.knobs.set(key,k);}return k;}
-  function ctlSleep(k){clearTimeout(k.timer);k.timer=0;const wasAwake=k.awake;k.awake=false;k.hist=[];k.picked=false;k.acc=0;if(wasAwake&&k.began&&k.el&&k.el.isConnected)k.el.dispatchEvent(new Event("change",{bubbles:true}));k.began=false;k.el=null;}
-  function ctlMove(dev,key,v){const now=performance.now(),k=ctlKnob(dev,key);k.woke=false;if(k.awake&&now-k.anchorT>1200)ctlSleep(k);
-    if(!k.awake){k.hist.push([now,v]);while(k.hist.length&&now-k.hist[0][0]>400)k.hist.shift();if(k.hist.some(h=>Math.abs(h[1]-v)>=8)){k.awake=true;k.woke=true;k.anchor=v;k.anchorT=now;k.picked=false;k.hist=[];}}
-    else if(Math.abs(v-k.anchor)>3){k.anchor=v;k.anchorT=now;}
-    if(k.awake){clearTimeout(k.timer);k.timer=setTimeout(()=>ctlSleep(k),Math.max(50,1200-(now-k.anchorT)+20));}
+  function ctlKnob(dev,key){let k=dev.knobs.get(key);if(!k){k={awake:false,hist:[],anchor:0,anchorT:0,dir:0,front:0,lastExtT:0,holding:false,holdT:0,follow:false,prob:0,lastGap:0,prev:null,picked:false,written:null,el:null,timer:0,began:false,lastBtn:null,lastTrig:0,acc:0};dev.knobs.set(key,k);}return k;}
+  function ctlSleep(k){clearTimeout(k.timer);k.timer=0;const wasAwake=k.awake;k.awake=false;k.hist=[];k.picked=false;k.holding=false;k.follow=false;k.prob=0;k.acc=0;if(wasAwake&&k.began&&k.el&&k.el.isConnected)k.el.dispatchEvent(new Event("change",{bubbles:true}));k.began=false;k.el=null;}
+  /* Follow-up (B11): staying awake is direction-based. Once awake, a value is followed only if it goes further in the direction of
+     the move ("the front"). The first value that does not (a repeat or a step back) means the hand has stopped: the control holds
+     and nothing it sends moves the screen; it falls asleep 900 ms later (or 1.2 s after the front last moved). While holding, only a
+     move of 8 or more away from where it stopped is followed again (that way a deliberate turn back works). A wobble inside 8 of the
+     resting point can therefore never move anything after the hand stops, and can never wake it again. When a move suddenly slows
+     to less than half its pace (a fast sweep ending in a wobble), the slower values are on probation: they are followed only from
+     the third one in a row that keeps going the same way, so a real slow turn carries on and the start of a wobble does not. */
+  function ctlMove(dev,key,v){const now=performance.now(),k=ctlKnob(dev,key);k.woke=false;k.follow=false;
+    if(k.awake&&(now-k.lastExtT>1200||(k.holding&&now-k.holdT>900)))ctlSleep(k);
+    if(!k.awake){k.hist.push([now,v]);while(k.hist.length&&now-k.hist[0][0]>400)k.hist.shift();const far=k.hist.find(h=>Math.abs(h[1]-v)>=8);
+      if(far){const n=k.hist.length;k.lastGap=n>1?k.hist[n-1][0]-k.hist[n-2][0]:0;k.prob=0;k.awake=true;k.woke=true;k.follow=true;k.dir=Math.sign(v-far[1]);k.front=v;k.lastExtT=now;k.holding=false;k.picked=false;k.hist=[];}}
+    else{const d=(v-k.front)*k.dir;
+      if(!k.holding&&d>0){const gap=now-k.lastExtT;k.front=v;k.lastExtT=now;
+        if(k.prob){if(++k.prob>=3){k.prob=0;k.lastGap=gap;k.follow=true;}}
+        else if(k.lastGap&&gap>2*k.lastGap&&gap>20)k.prob=1;
+        else{k.lastGap=gap;k.follow=true;}}
+      else if(Math.abs(v-k.front)>=8){if(d<0)k.dir=-k.dir;k.front=v;k.lastExtT=now;k.holding=false;k.prob=0;k.lastGap=0;k.follow=true;}
+      else if(!k.holding){k.holding=true;k.holdT=now;k.prob=0;}}
+    if(k.awake){clearTimeout(k.timer);const left=k.holding?Math.min(900-(now-k.holdT),1200-(now-k.lastExtT)):1200-(now-k.lastExtT);k.timer=setTimeout(()=>ctlSleep(k),Math.max(20,left+10));}
     k.prevV=k.prev;k.prev=v;return k;}
   function ctlBegin(k,el){if(k.began&&k.el===el)return;if(k.began&&k.el&&k.el!==el&&k.el.isConnected)k.el.dispatchEvent(new Event("change",{bubbles:true}));k.el=el;k.began=true;try{beginHistory(ctlControlName(el));}catch(_){}}
-  function ctlAbsolute(dev,key,v,target){const k=ctlMove(dev,key,v);if(!k.awake)return k;const el=ctlResolve(target);if(!ctlIsContinuous(el))return k;
+  function ctlAbsolute(dev,key,v,target){const k=ctlMove(dev,key,v);if(!k.awake||!k.follow)return k;const el=ctlResolve(target);if(!ctlIsContinuous(el))return k;
     if(k.el&&k.el!==el){k.picked=false;}
     const s=ctlRead(el);
     if(k.picked&&k.written!=null&&Math.abs(s-k.written)>1.01)k.picked=false;   /* moved on screen (mouse, load, another controller) */
