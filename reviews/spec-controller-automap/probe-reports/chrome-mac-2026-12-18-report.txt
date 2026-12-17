@@ -1,0 +1,194 @@
+Shmung Machine · Audio probe 1
+Run: 2026-12-18 00:32 · Chrome 159
+Page: https://audio-midi--the-shmung-machine.netlify.app/probe/
+Browser string: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+System: macOS · 4 processor threads
+
+What this browser offers a web page
+   secure page yes · isolated page yes · microphone yes · device list yes · audio-thread processing yes
+   choose the output device: whole engine yes · single player yes · output picker no
+   MIDI yes · iPhone audio session no · recorder yes (audio/webm;codecs=opus, audio/webm;codecs=pcm, audio/mp4)
+   settings it understands: autoGainControl, channelCount, deviceId, echoCancellation, groupId, latency, noiseSuppression, sampleRate, sampleSize, voiceIsolation
+   engine: 48000 Hz · running · base latency 5.33 ms · output latency 8 ms · output channels 2 (up to 32) · channel counter: audio thread
+
+Inputs (2)
+1. MacBook Pro Microphone (Built-in)
+   Asked for every channel: no audio arrived (2 channels of pure digital silence, which may be the browser's stand-in and is not counted) · browser says 1 · read straight from the track: 1
+      sample rate 48000 Hz · sample size 16 bit · input latency 2.7 ms
+      echo cancellation off · noise suppression off · auto gain off · voice isolation off
+      device offers: channels 1-1 · sample rate 48000-48000 Hz
+   Today's 2-channel request not repeated: 2 or fewer channels were seen, so it would get the same.
+2. Universal Audio Thunderbolt (PCI)
+   Asked for every channel: 2 channels arrived · browser says 2 · read straight from the track: 2
+      sample rate 48000 Hz · sample size 16 bit · input latency 2.7 ms
+      echo cancellation off · noise suppression off · auto gain off · voice isolation off
+      device offers: channels 1-2 · sample rate 48000-48000 Hz
+   Today's 2-channel request not repeated: 2 or fewer channels were seen, so it would get the same.
+   not opened separately (the browser's second name for a device above): Default - MacBook Pro Microphone (Built-in)
+
+Outputs (4)
+1. Default - Universal Audio Thunderbolt (PCI)
+2. E2341 (DisplayPort)
+3. MacBook Pro Speakers (Built-in)
+4. Universal Audio Thunderbolt (PCI)
+
+Listening
+   Universal Audio Thunderbolt (PCI) · listened for 434.1 s
+   audio engine: 2 channels arriving · browser says 2
+   engine channel 1: loudest peak -28.8 dB
+   engine channel 2: loudest peak -61.3 dB
+   loudest engine channel: 1
+   read straight from the track: 2 channels
+   (same channels as the engine's, so not listed twice)
+
+MIDI
+   inputs (5)
+   - Akai MPK49 Port 1 (Akai) · connected · 5818 messages · channel pressure, clock, controller, note, note off · MIDI channel 1, 2, 3
+   - Akai MPK49 Port 2 (Akai) · connected · nothing received yet
+   - Akai MPK49 Port 3 (Akai) · connected · nothing received yet
+   - Ableton Push 2 Live Port (Ableton AG) · connected · 3922 messages · active sensing, controller, note, note off, pitch bend · MIDI channel 1
+   - Ableton Push 2 User Port (Ableton AG) · connected · 1584 messages · active sensing, controller · MIDI channel 1
+   outputs (4)
+   - Akai MPK49 Port 1 (Akai) · connected
+   - Akai MPK49 Port 2 (Akai) · connected
+   - Ableton Push 2 Live Port (Ableton AG) · connected
+   - Ableton Push 2 User Port (Ableton AG) · connected
+
+Light test
+   - Ableton Push 2 Live Port: pads lit
+
+Controller map
+   1. MPK49: hit pads 1 to 12 in order, once each (pad bank A). (skipped)
+      1) controller 25 ch 1 (first 4, range 3 to 5, 4x) · Akai MPK49 Port 1
+      2) note 62 ch 2 (hit at 24) · Akai MPK49 Port 1
+      3) note 64 ch 2 (hit at 31) · Akai MPK49 Port 1
+      4) note 71 ch 2 (hit at 17) · Akai MPK49 Port 1
+      5) channel pressure ch 2 (first 3, range 0 to 47, 8x) · Akai MPK49 Port 1
+      6) note 74 ch 2 (hit at 27) · Akai MPK49 Port 1
+      7) note 76 ch 2 (hit at 18) · Akai MPK49 Port 1
+      8) note 77 ch 2 (hit at 32) · Akai MPK49 Port 1
+      9) note 78 ch 2 (hit at 38) · Akai MPK49 Port 1
+   2. MPK49: press PAD BANK for bank B, hit pads 1 to 4 in order, then go back to bank A.
+      1) note 71 ch 2 (hit at 1) · Akai MPK49 Port 1
+      2) channel pressure ch 2 (first 9, range 4 to 33, 50x) · Akai MPK49 Port 1
+      3) note 77 ch 2 (hit at 1) · Akai MPK49 Port 1
+      4) note 78 ch 2 (hit at 1) · Akai MPK49 Port 1
+      5) controller 23 ch 1 (first 4, range 2 to 5, 5x) · Akai MPK49 Port 1
+      6) controller 25 ch 1 (first 4, range 3 to 4, 6x) · Akai MPK49 Port 1
+      7) note 65 ch 3 (hit at 1) · Akai MPK49 Port 1
+      8) channel pressure ch 3 (first 0, range 0 to 0, 2x) · Akai MPK49 Port 1
+      9) note 60 ch 2 (hit at 1) · Akai MPK49 Port 1
+   3. MPK49: turn the 8 knobs one at a time, left to right.
+      1) controller 22 ch 1 (first 4, range 4 to 56, 45x) · Akai MPK49 Port 1
+      2) controller 23 ch 1 (first 3, range 0 to 61, 30x) · Akai MPK49 Port 1
+      3) controller 24 ch 1 (first 4, range 4 to 60, 31x) · Akai MPK49 Port 1
+      4) controller 25 ch 1 (first 2, range 0 to 82, 67x) · Akai MPK49 Port 1
+      5) controller 26 ch 1 (first 53, range 53 to 124, 30x) · Akai MPK49 Port 1
+      6) controller 27 ch 1 (first 1, range 1 to 82, 45x) · Akai MPK49 Port 1
+      7) controller 28 ch 1 (first 1, range 1 to 89, 51x) · Akai MPK49 Port 1
+      8) controller 29 ch 1 (first 1, range 0 to 108, 46x) · Akai MPK49 Port 1
+   4. MPK49: move the 8 faders one at a time, left to right, right up and right down.
+      1) controller 27 ch 1 (first 77, range 75 to 78, 53x) · Akai MPK49 Port 1
+      2) controller 22 ch 1 (first 54, range 52 to 55, 14x) · Akai MPK49 Port 1
+      3) controller 25 ch 1 (first 82, range 76 to 83, 33x) · Akai MPK49 Port 1
+      4) controller 13 ch 1 (first 3, range 0 to 127, 40x) · Akai MPK49 Port 1
+      5) controller 14 ch 1 (first 1, range 0 to 127, 45x) · Akai MPK49 Port 1
+      6) controller 26 ch 1 (first 123, range 123 to 125, 3x) · Akai MPK49 Port 1
+      7) controller 15 ch 1 (first 2, range 0 to 127, 44x) · Akai MPK49 Port 1
+      8) controller 16 ch 1 (first 1, range 0 to 127, 32x) · Akai MPK49 Port 1
+      9) controller 17 ch 1 (first 3, range 0 to 127, 43x) · Akai MPK49 Port 1
+      10) controller 18 ch 1 (first 4, range 0 to 127, 38x) · Akai MPK49 Port 1
+      11) controller 19 ch 1 (first 1, range 0 to 127, 36x) · Akai MPK49 Port 1
+   5. MPK49: press the 8 buttons under the faders, left to right.
+      1) controller 25 ch 1 (first 83, range 77 to 83, 29x) · Akai MPK49 Port 1
+      2) controller 32 ch 1 (first 127, range 127 to 127, 1x) · Akai MPK49 Port 1
+      3) controller 33 ch 1 (first 127, range 127 to 127, 1x) · Akai MPK49 Port 1
+      4) controller 34 ch 1 (first 127, range 127 to 127, 1x) · Akai MPK49 Port 1
+      5) controller 27 ch 1 (first 76, range 76 to 77, 2x) · Akai MPK49 Port 1
+      6) controller 35 ch 1 (first 127, range 127 to 127, 1x) · Akai MPK49 Port 1
+      7) controller 36 ch 1 (first 127, range 127 to 127, 1x) · Akai MPK49 Port 1
+      8) controller 37 ch 1 (first 127, range 127 to 127, 1x) · Akai MPK49 Port 1
+      9) controller 26 ch 1 (first 124, range 124 to 124, 1x) · Akai MPK49 Port 1
+      10) controller 38 ch 1 (first 127, range 127 to 127, 1x) · Akai MPK49 Port 1
+      11) controller 39 ch 1 (first 127, range 127 to 127, 1x) · Akai MPK49 Port 1
+   6. MPK49: press the transport buttons in this order: rewind, fast forward, stop, play, record.
+      1) controller 27 ch 1 (first 76, range 76 to 76, 1x) · Akai MPK49 Port 1
+      2) controller 25 ch 1 (first 78, range 78 to 83, 20x) · Akai MPK49 Port 1
+      3) controller 115 ch 1 (first 127, range 127 to 127, 1x) · Akai MPK49 Port 1
+      4) controller 116 ch 1 (first 127, range 127 to 127, 1x) · Akai MPK49 Port 1
+      5) controller 117 ch 1 (first 127, range 127 to 127, 1x) · Akai MPK49 Port 1
+      6) controller 118 ch 1 (first 127, range 127 to 127, 1x) · Akai MPK49 Port 1
+      7) controller 119 ch 1 (first 127, range 127 to 127, 1x) · Akai MPK49 Port 1
+   7. MPK49: play the lowest key, then the highest key.
+      1) controller 25 ch 1 (first 80, range 78 to 82, 17x) · Akai MPK49 Port 1
+      2) note 36 ch 1 (hit at 103) · Akai MPK49 Port 1
+      3) note 84 ch 1 (hit at 111) · Akai MPK49 Port 1
+      4) controller 26 ch 1 (first 125, range 125 to 125, 1x) · Akai MPK49 Port 1
+   8. Push 2: hit four pads in this order: bottom-left, bottom-right, top-left, top-right.
+      1) controller 25 ch 1 (first 81, range 80 to 82, 6x) · Akai MPK49 Port 1
+      2) channel pressure ch 2 (first 63, range 0 to 63, 10x) · Akai MPK49 Port 1
+      3) note 60 ch 2 (hit at 51) · Akai MPK49 Port 1
+      4) note 64 ch 2 (hit at 1) · Akai MPK49 Port 1
+      5) note 76 ch 2 (hit at 1) · Akai MPK49 Port 1
+   9. Push 2: turn the 8 encoders above the screen a little to the right, one at a time, left to right.
+      1) controller 25 ch 1 (first 79, range 78 to 83, 24x) · Akai MPK49 Port 1
+      2) note 10 ch 1 (hit at 127) · Ableton Push 2 Live Port
+      3) controller 14 ch 1 (first 1, range 1 to 1, 4x) · Ableton Push 2 Live Port
+      4) note 9 ch 1 (hit at 127) · Ableton Push 2 Live Port
+      5) controller 15 ch 1 (first 1, range 1 to 2, 44x) · Ableton Push 2 Live Port
+      6) note 0 ch 1 (hit at 127) · Ableton Push 2 Live Port
+      7) controller 71 ch 1 (first 1, range 1 to 3, 64x) · Ableton Push 2 Live Port
+      8) note 2 ch 1 (hit at 127) · Ableton Push 2 Live Port
+      9) note 1 ch 1 (hit at 127) · Ableton Push 2 Live Port
+      10) controller 72 ch 1 (first 1, range 1 to 127, 23x) · Ableton Push 2 Live Port
+      11) controller 73 ch 1 (first 1, range 1 to 2, 43x) · Ableton Push 2 Live Port
+      12) note 3 ch 1 (hit at 127) · Ableton Push 2 Live Port
+      13) controller 74 ch 1 (first 1, range 1 to 2, 76x) · Ableton Push 2 Live Port
+      14) note 4 ch 1 (hit at 127) · Ableton Push 2 Live Port
+      15) controller 75 ch 1 (first 1, range 1 to 2, 67x) · Ableton Push 2 Live Port
+      16) note 5 ch 1 (hit at 127) · Ableton Push 2 Live Port
+      17) controller 76 ch 1 (first 127, range 1 to 127, 70x) · Ableton Push 2 Live Port
+      18) note 6 ch 1 (hit at 127) · Ableton Push 2 Live Port
+      19) controller 77 ch 1 (first 1, range 1 to 4, 63x) · Ableton Push 2 Live Port
+      20) note 7 ch 1 (hit at 127) · Ableton Push 2 Live Port
+      21) controller 78 ch 1 (first 1, range 1 to 127, 76x) · Ableton Push 2 Live Port
+   10. Push 2: turn the two small encoders at the top left, left one first, then the Master encoder at the top right.
+      1) controller 25 ch 1 (first 79, range 79 to 82, 7x) · Akai MPK49 Port 1
+      2) note 9 ch 1 (hit at 127) · Ableton Push 2 Live Port
+      3) note 10 ch 1 (hit at 127) · Ableton Push 2 Live Port
+      4) controller 14 ch 1 (first 1, range 1 to 127, 6x) · Ableton Push 2 Live Port
+      5) controller 15 ch 1 (first 1, range 1 to 127, 153x) · Ableton Push 2 Live Port
+      6) controller 72 ch 1 (first 1, range 1 to 127, 17x) · Ableton Push 2 Live Port
+      7) note 0 ch 1 (hit at 127) · Ableton Push 2 Live Port
+      8) note 8 ch 1 (hit at 127) · Ableton Push 2 Live Port
+      9) controller 79 ch 1 (first 1, range 1 to 127, 450x) · Ableton Push 2 Live Port
+   11. Push 2: press Play, Record, Metronome and Tap Tempo, in that order.
+      1) note 8 ch 1 (hit at 127) · Ableton Push 2 Live Port
+      2) controller 25 ch 1 (first 80, range 80 to 82, 10x) · Akai MPK49 Port 1
+      3) controller 85 ch 1 (first 127, range 0 to 127, 2x) · Ableton Push 2 Live Port
+      4) controller 86 ch 1 (first 127, range 0 to 127, 2x) · Ableton Push 2 Live Port
+      5) controller 9 ch 1 (first 127, range 0 to 127, 2x) · Ableton Push 2 Live Port
+      6) controller 72 ch 1 (first 127, range 127 to 127, 5x) · Ableton Push 2 Live Port
+      7) controller 3 ch 1 (first 127, range 0 to 127, 2x) · Ableton Push 2 Live Port
+   12. Push 2: slide a finger up the touch strip.
+      1) controller 25 ch 1 (first 80, range 78 to 82, 16x) · Akai MPK49 Port 1
+      2) note 12 ch 1 (hit at 127) · Ableton Push 2 Live Port
+      3) pitch bend ch 1 (first 0, range 0 to 16320, 230x) · Ableton Push 2 Live Port
+   13. Push 2: press the User button, hit the bottom-left pad, then press User again.
+      1) controller 25 ch 1 (first 80, range 78 to 83, 28x) · Akai MPK49 Port 1
+      2) controller 59 ch 1 (first 127, range 0 to 127, 4x) · Ableton Push 2 Live Port
+      3) controller 59 ch 1 (first 127, range 0 to 127, 4x) · Ableton Push 2 User Port
+      4) note 36 ch 1 (hit at 1) · Ableton Push 2 Live Port
+
+Things that happened while the page was open
+   14.9 s: MIDI input "Akai MPK49 Port 1" is now connected.
+   14.9 s: MIDI input "Akai MPK49 Port 2" is now connected.
+   14.9 s: MIDI input "Akai MPK49 Port 3" is now connected.
+   14.9 s: MIDI input "Ableton Push 2 Live Port" is now connected.
+   14.9 s: MIDI input "Ableton Push 2 User Port" is now connected.
+   49.6 s: MIDI output "Akai MPK49 Port 1" is now connected.
+   58.8 s: MIDI output "Ableton Push 2 Live Port" is now connected.
+   64.2 s: MIDI output "Ableton Push 2 User Port" is now connected.
+
+Detail for Claude
+{"probe":"Audio probe 1","env":{"browser":"Chrome 159","platform":"macOS","page":"https://audio-midi--the-shmung-machine.netlify.app/probe/","secure":true,"isolated":true,"cores":4,"getUserMedia":true,"enumerateDevices":true,"audioContext":true,"audioWorklet":true,"contextSetSinkId":true,"elementSetSinkId":true,"selectAudioOutput":false,"midi":true,"audioSession":false,"mediaRecorder":true,"recorderTypes":["audio/webm;codecs=opus","audio/webm;codecs=pcm","audio/mp4"],"constraints":["aspectRatio","autoGainControl","brightness","channelCount","colorTemperature","contrast","deviceId","displaySurface","echoCancellation","exposureCompensation","exposureMode","exposureTime","facingMode","focusDistance","focusMode","frameRate","groupId","height","iso","latency","noiseSuppression","pan","pointsOfInterest","resizeMode","restrictOwnAudio","sampleRate","sampleSize","saturation","sharpness","suppressLocalAudioPlayback","tilt","torch","voiceIsolation","whiteBalanceMode","width","zoom"]},"engine":{"state":"running","sampleRate":48000,"baseLatencyMs":5.33,"outputLatencyMs":8,"outputChannels":2,"outputChannelsMax":32,"counter":"audio thread"},"inputs":[{"label":"MacBook Pro Microphone (Built-in)","asks":[{"ask":"all","label":"MacBook Pro Microphone (Built-in)","settings":{"channelCount":1,"sampleRate":48000,"sampleSize":16,"latency":0.002666,"echoCancellation":false,"noiseSuppression":false,"autoGainControl":false,"voiceIsolation":false},"capabilities":{"channelCount":{"max":1,"min":1},"sampleRate":{"max":48000,"min":48000},"sampleSize":{"max":16,"min":16},"latency":{"max":0.085333,"min":0.002666},"echoCancellation":[true,false,"remote-only","all"],"noiseSuppression":[true,false],"autoGainControl":[true,false]},"measured":null,"onlyZeros":2,"trackChannels":1}]},{"label":"Universal Audio Thunderbolt (PCI)","asks":[{"ask":"all","label":"Universal Audio Thunderbolt (PCI)","settings":{"channelCount":2,"sampleRate":48000,"sampleSize":16,"latency":0.002666,"echoCancellation":false,"noiseSuppression":false,"autoGainControl":false,"voiceIsolation":false},"capabilities":{"channelCount":{"max":2,"min":1},"sampleRate":{"max":48000,"min":48000},"sampleSize":{"max":16,"min":16},"latency":{"max":0.085333,"min":0.002666},"echoCancellation":[true,false,"remote-only","all"],"noiseSuppression":[true,false],"autoGainControl":[true,false]},"measured":2,"trackChannels":2}]}],"outputs":["Default - Universal Audio Thunderbolt (PCI)","E2341 (DisplayPort)","MacBook Pro Speakers (Built-in)","Universal Audio Thunderbolt (PCI)"],"listen":{"label":"Universal Audio Thunderbolt (PCI)","ask":"all","settingsChannels":2,"channels":2,"seconds":434.1,"heard":true,"track":{"channels":2,"heard":true,"loudest":[0.03623354434967041,0.0008577108383178711]},"loudest":[0.03623354434967041,0.0008577108383178711],"loudestRms":[0.008281685079941972,0.00018620091420374764],"ended":false},"midi":{"sysex":false,"inputs":[{"name":"Akai MPK49 Port 1","manufacturer":"Akai","state":"connected","seen":"5818 messages · channel pressure, clock, controller, note, note off · MIDI channel 1, 2, 3"},{"name":"Akai MPK49 Port 2","manufacturer":"Akai","state":"connected","seen":"nothing received yet"},{"name":"Akai MPK49 Port 3","manufacturer":"Akai","state":"connected","seen":"nothing received yet"},{"name":"Ableton Push 2 Live Port","manufacturer":"Ableton AG","state":"connected","seen":"3922 messages · active sensing, controller, note, note off, pitch bend · MIDI channel 1"},{"name":"Ableton Push 2 User Port","manufacturer":"Ableton AG","state":"connected","seen":"1584 messages · active sensing, controller · MIDI channel 1"}],"outputs":[{"name":"Akai MPK49 Port 1","manufacturer":"Akai","state":"connected"},{"name":"Akai MPK49 Port 2","manufacturer":"Akai","state":"connected"},{"name":"Ableton Push 2 Live Port","manufacturer":"Ableton AG","state":"connected"},{"name":"Ableton Push 2 User Port","manufacturer":"Ableton AG","state":"connected"}]}}

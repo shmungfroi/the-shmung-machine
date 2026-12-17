@@ -6,7 +6,7 @@ Status is always one of: **WAITING FOR CHATGPT** · **WAITING FOR CLAUDE** · **
 | item | folder | branch | status | next |
 |---|---|---|---|---|
 | Whole-machine review of function and efficacy (EXP 0.3.33 Looks) | reviews/spec-machine-review/ | main | WAITING FOR JUSTIN | EXP 0.3.41.1 Bar tidy live (13 Dec) on Netlify and GitHub Pages. Justin tests on iPhone and iPad |
-| Controller auto-map (MPK49, Push 2) and Shmung in a DAW (asked 17 Dec 2026) | reviews/spec-controller-automap/ · reviews/spec-plugin/ | controllers-and-plugin | WAITING FOR JUSTIN | Controllers approved 17 Dec (EXP 0.3.43). Probe add-on (light test, controller map) is on `audio-midi`: Justin runs it and pastes the report, then the build starts. Plug-in and stand-alone HELD. 64-pad option logged in reviews/spec-64-pads/, after Controllers |
+| Controller auto-map (MPK49, Push 2) and Shmung in a DAW (asked 17 Dec 2026) | reviews/spec-controller-automap/ · reviews/spec-plugin/ | controllers | WAITING FOR CLAUDE | T1 report in 18 Dec. EXP 0.3.43 Controllers building on branch `controllers` (spec: tests/reports/controllers/SPEC.md). Then Fable finish, independent check, Justin's preview and "push". E1–E4 open for Justin. Plug-in and stand-alone HELD. 64-pad option after this |
 
 ## Done
 
