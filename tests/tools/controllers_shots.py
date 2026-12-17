@@ -74,6 +74,22 @@ def run(br, url, out, w, h, look, scenes, prefix=""):
                 ctl_sweep(a, MPK, 23 + i, 0 if i == 0 else 127, 14 if i == 0 else 112)
                 pg.screenshot(path=name(f"hint-close{i+1}"), clip=pg.evaluate("id=>{const r=document.getElementById(id).closest('label').getBoundingClientRect();return {x:Math.max(0,r.left-24),y:Math.max(0,r.top-24),width:r.width+48,height:r.height+48}}", el))
             pg.wait_for_timeout(1400); continue
+        if scene == "marks":   # close-ups of every marked control: Daybreak (More open), Character, Synth, Mixer heads
+            U = "sel=>{let a=[1e9,1e9,-1e9,-1e9];document.querySelectorAll(sel).forEach(e=>{const r=e.getBoundingClientRect();if(!r.width)return;a=[Math.min(a[0],r.left),Math.min(a[1],r.top+scrollY),Math.max(a[2],r.right),Math.max(a[3],r.bottom+scrollY)]});return {x:0,y:Math.max(0,a[1]-22),width:innerWidth,height:a[3]-a[1]+44}}"
+            a.tab("daybreak"); pg.evaluate("document.querySelectorAll('#tab-daybreak details').forEach(d=>{if(d.querySelector('.ctl-eight-mark'))d.open=true})"); pg.wait_for_timeout(700)
+            pg.screenshot(path=name("marks-daybreak-a"), full_page=True, clip=pg.evaluate(U, "#tab-daybreak .core-control, #tab-daybreak .input-filter-control"))
+            pg.screenshot(path=name("marks-daybreak-b"), full_page=True, clip=pg.evaluate(U, "#tab-daybreak .daybreak-return-control"))
+            pg.screenshot(path=name("marks-daybreak-c"), full_page=True, clip=pg.evaluate(U, "#tab-daybreak .daybreak-character-control"))
+            a.tab("synth"); pg.wait_for_timeout(600)
+            pg.screenshot(path=name("marks-synth"), full_page=True, clip=pg.evaluate(U, "#tab-synth .knob-cell"))
+            a.tab("mixer"); pg.wait_for_timeout(600)
+            pg.screenshot(path=name("marks-mixer"), full_page=True, clip=pg.evaluate(U, "#tab-mixer .mixer-channel-head"))
+            continue
+        if scene == "hint-synth":
+            a.tab("synth"); pg.wait_for_timeout(700)
+            ctl_sweep(a, MPK, 26, 0, 14); ctl_sweep(a, MPK, 24, 127, 112)
+            pg.wait_for_timeout(60)
+            pg.screenshot(path=name(scene), clip=pg.evaluate("()=>{const r=document.getElementById('synthAttack').closest('label').parentElement.getBoundingClientRect();return {x:0,y:Math.max(0,r.top-20),width:innerWidth,height:Math.min(innerHeight-Math.max(0,r.top-20),r.height+40)}}")); pg.wait_for_timeout(1400); continue
         if scene == "hint-mixer":
             a.tab("mixer"); pg.wait_for_timeout(700)
             ctl_sweep(a, MPK, 15, 0, 14); ctl_sweep(a, MPK, 14, 127, 112)
