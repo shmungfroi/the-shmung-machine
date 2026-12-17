@@ -1,0 +1,134 @@
+# EXP 0.3.43 Controllers — build report (structure and engine)
+
+Branch `controllers`. Built 18 Dec 2026 by one Claude Opus 5.5 agent (`claude-opus-5-5`), started by the coordinator session from `tests/reports/controllers/SPEC.md`. Nothing went to `main`. A separate visual finish and one independent check come next (CLAUDE.md).
+
+Every check below is a **self-check** by the builder. No independent check has been run.
+
+## Spec changes received during the build
+
+Relayed by the coordinator from Justin, 18 Dec 2026 00:37 ("1 fixed. 2 pick up.3 one is missing "1". keep"). All four are built, and `SPEC.md` was updated in the same commit as the first build (9890f92).
+
+1. **MPK49 pads: fixed table, not taught.** No Teach pads button or flow. `MPK49_PADS` at the top of the profile code is plain data marked `FILL FROM OWNER'S RUN`, shipped **empty**. Until it is filled, MPK49 pad notes (any channel but 1) play by today's note mapping. Single pads can be mapped with Learn.
+2. **Pick-up, not jump.** After a knob or fader wakes, nothing moves until the controller reaches or crosses the on-screen value (or comes within 3 of it). An on-screen change while following (mouse, project load, another controller) asks for pick-up again. Nothing new is shown while waiting (see B12).
+3. **MPK49 fader 1 missing.** Faders 2–8 (controllers 13–19) = Drum Bus, Sampler, Synth, Live Input, Daybreak Return, Filter Return (first effect return in mixer order), Master. Buttons 2–8 (33–39) = mutes of those seven strips. Controllers 12 and 32 are unassigned and learnable.
+4. **Full level** kept as specified.
+
+The coordinator's matching edits to `reviews/spec-controller-automap/LOG.md` (D5, E1–E4 answered, P1 opened) were in the working tree and were included in commit 9890f92. I did not write them; I did not change them.
+
+## What was built
+
+All in `index.html`, one block placed where the old `enableMidi`/`handleMidi` were (search `EXP 0.3.43 Controllers`), plus the menu markup, a short structural CSS block, a Guide entry, and version labels.
+
+- **MIDI manager.** Enable MIDI now lists every connected controller in the MIDI & Keys menu, each with an activity light, On/Off, Channel (All, 1–16), Full level and Forget, plus Learn, Panic and Turn MIDI off for all. Every switched-on controller is heard at once. Plug and unplug update the list straight away and never swap controllers. Settings are kept on the device (`localStorage` key `shmungControllersV1`, by controller name) and come back when a controller returns or the page reloads. Ports with nothing useful (MPK49 Ports 2 and 3, Push 2 User Port) are folded under their device and not listened to.
+- **Ignored:** active sensing, clock, start/stop/continue and every other system message; Push touch notes 0–12; Push pad pressure; MPK49 pad pressure.
+- **Push 2 profile.** Live Port only. `PUSH2_GRID` is a 64-entry table (note − 36 → pad slot or `null`); only the bottom-left 4×4 is filled, each Push pad in the same row and column as its on-screen pad. The later 64-pad build only fills this table. Lights: note-on on channel 1, published default palette indices only. Play, Record and Metronome buttons with lights; Tap Tempo and User unassigned; eight encoders drive the eight; Tempo ±1 BPM per click; Swing and Master encoders; touch strip stays Synth pitch bend.
+- **MPK49 profile.** Keys (channel 1) go to Project → MIDI target, as today. Pads: fixed table (empty, see change 1). Knobs 22–29 drive the eight. Faders, mutes and transport per change 3 (115 back to the start while playing, 117 stop, 118 play, 119 Live record, 116 unassigned).
+- **Any other controller.** Today's behaviour (MIDI target, existing note mapping, controller 74 → Synth cutoff, pitch bend), plus channel, Full level and Learn.
+- **Deliberate-move rule and pick-up** for every absolute knob and fader, profiled or learned. Relative encoders and buttons are exempt.
+- **The eight**, with quiet 1–8 markers (`.ctl-eight-mark`) only while a controller with a ready-made layout is on.
+- **Learn.** Learn switch, touch a control on screen (fader, knob, select, pad, mute, Play/Stop/Live record/Metronome), move or press a controller control. Saved on the device per controller. Overrides the profile. Forget clears it.
+- **Panic.** Releases all Synth and Sampler notes (same as Release all) and every held MIDI pad voice. Sends nothing except light redraws to the Push.
+- **Guide.** "Keys & MIDI": the one MIDI line was replaced by eight plain lines. Nothing else was reworded.
+- **Version** `EXP 0.3.43 Controllers` in `SHMUNG_VERSION`, title, description, eyebrow, footer, `sw.js` cache name and `tests/run.py` VERSION.
+
+### The eight controls per page (S4)
+
+| Page | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Daybreak, Pads, Sampling keyboard, Sequencer, Effects, Guide | Time (the note value in Tempo sync, the time slider in Free time) | Feedback | Echo level | Character | HPF | LPF | Width | Whole Daybreak output (Return level) |
+| Synth | Attack | Decay | Sustain | Release | Cutoff | Resonance | Filter envelope | Level |
+| Mixer (levels) | Drum Bus | Sampler | Synth | Live Input | Daybreak Return | Filter Return | Auto Filter Return | Master |
+
+Daybreak: 1–4 are the four controls the page shows first, left to right; 5–8 are the first slider of each group under Echo → More, in its listed order (Tone, Space, Return level). Synth: the eight sliders of the envelope and filter row plus Level, left to right. All of these are builder's choices (B16–B18).
+
+## Self-check against the spec
+
+| Item | Result | How checked |
+|---|---|---|
+| S1 list, on/off, activity, channel, profile name, Full level, Forget | MEETS | c1–c5, c15; screenshot of the open menu (Garden) |
+| S1 all on inputs heard at once; plug/unplug live; never swaps; returning controller gets its settings | MEETS | c2, c3 |
+| S1 folded ports (MPK49 Ports 2–3, Push User Port) | MEETS | c1 (only MPK49 Port 1 and Push Live Port are listened to), menu screenshot |
+| S1 activity ignores sensing, clock, touch notes | MEETS | c5 |
+| S1 Panic | MEETS | c16 |
+| S1 settings on the device only, never in the project | MEETS | c3 (reload), c14, c17 |
+| S1 clock, start/stop/system ignored | MEETS | code (every status ≥ 0xF0 dropped first); c5 for sensing and clock |
+| S1 MIDI target still works, decides keys for profiled controllers | MEETS | c2, c4, c13, c18, existing b1/b7/b8 |
+| S2 deliberate-move rule, pick-up (change 2) | MEETS | c9, c10, c11 |
+| S3 Push touch notes, 4×4 table matching screen, other 48 silent and dark | MEETS | c5, c6 |
+| S3 Push lights: palette, dim when empty, white flash (pads, sequencer, screen), button lights, off on switch-off / MIDI off / pagehide, redraw, throttle | MEETS with B1–B3 | c7, c8. Page **hidden** (visibilitychange) is in the code but not tested in a real hidden tab |
+| S3 Push buttons, encoders (relative both ways), Tempo, Swing, Master, touch strip, User | MEETS (Tap Tempo unassigned: the app has no tap tempo) | c8; pitch bend path unchanged |
+| S3 MPK49 keys, pads (change 1), knobs, faders and buttons (change 3), transport | MEETS | c10–c13 |
+| S4 the eight follow the page; markers only with a profiled controller on | MEETS | c10, c18 |
+| S5 Learn: map, override, saved, Forget; never from touch notes, sensing, clock, sleeping knob | MEETS | c9 (wander not learnable), c14 (incl. touch notes) |
+| S6 Guide | MEETS | c19 |
+| Hard limit: no sound change | MEETS | full suite incl. r10 (12-variation same sound), see below; no audio engine line was changed |
+| Hard limit: no sysex; nothing sent to a controller without lights | MEETS | `requestMIDIAccess()` called with no options; c7 and c16 (MPK49, Push User Port and an unprofiled output never receive anything) |
+| Hard limit: before Enable MIDI / no controller, as 0.3.42 | MEETS | c18; full suite |
+| Hard limit: phones: nothing new unless MIDI enabled | MEETS by construction (manager is `hidden` until enabled, markers only with a profiled controller on) | not run on a phone viewport |
+| Hard limit: no alert/confirm/prompt | MEETS | c20 counts dialogs; code has none |
+| Version label everywhere | MEETS | b9 |
+
+| Test | Result |
+|---|---|
+| c1–c20 | 20 of 20 PASS in the full run on `c30dae7` |
+
+## Full suite
+
+- **Full suite, commit `c30dae7`** (`CHROME=/usr/bin/google-chrome REPORT_BATCH=controllers python3 tests/run.py`, Chrome for Testing 158, headless): **82 of 84 PASS** (`tests/reports/controllers/RESULTS.md`). All 20 new c-tests passed, and so did r10 (the 12-variation same-sound test) and the other unreliable test, b3.cold_start_light_save_keeps_kit.
+  - **a2.inside_the_echoes_shows_the_real_repeats FAIL** ("repeats do not fade: heights [43, 29, 29, 17]"): one of the two tests known to be unreliable on a busy machine. Re-run alone on `a52eb66`: **PASS**.
+  - **i16.top_bar_height_and_title_position_match_main FAIL**, a real regression from this build: in Daybreak Focus at 761 px, in the nine Looks other than Garden, the longer label ("EXP 0.3.43 Controllers") wrapped to two lines because the title block was squeezed 3 px short, making the top bar 58.55 px tall instead of 47. Fixed in `a52eb66` with one CSS rule (from 761 px, in Focus mode, the title block does not shrink; nothing else in the bar moved). Re-run on `a52eb66`: **PASS**.
+- **Re-runs on `a52eb66`** (`REPORT_BATCH=controllers-reruns python3 tests/run.py a2 i`): a2 and all 17 Input-bar and header tests (i1–i16 incl. i10b): **18 of 18 PASS** (`tests/reports/controllers-reruns/RESULTS.md`).
+- **Not run:** the full suite on `a52eb66` itself. The only change after the full run is that one CSS rule for the top bar in Focus mode, so I re-ran every test that measures the top bar and the Input bar, not all 84.
+
+## Builder's choices (open questions for Justin)
+
+- **B1 Push pad colours.** Ableton's published document lists only seven default palette entries (0 off, 122 white, 123 light grey, 124 dark grey, 125 blue, 126 green, 127 red); the rest of the palette can only be read or set with sysex, which this build may not use, and I did not guess other indices. Each on-screen pad colour is matched by hue to red, green or blue (unsaturated colours to light grey). In the Garden Look that gives rows 1–2 red (red and orange pads) and rows 3–4 blue (blue and violet pads). A richer match needs Justin to test more indices on his Push, or sysex. Keep?
+- **B2 Empty pads** are dark grey (124), because no dimmer version of red, green or blue is published. Keep, or leave empty pads dark?
+- **B3 Push button lights.** Play green while playing, Record red while Live record is armed, Metronome white while on; dark when off (no dim "available" glow). Keep?
+- **B4 Tempo encoder.** The number changes at once; the tempo is applied 250 ms after the last click, because every tempo change restarts the pattern while playing (existing behaviour) and per-click changes would stutter. Keep?
+- **B5 Encoder speed.** One Push encoder click moves a control by 1/127 of its range (at least one step); a list (Time) moves one choice per 3 clicks. Faster or slower?
+- **B6 Full level** applies to drum pad hits only, not Sampler or Synth keys. Right?
+- **B7 Activity light** shows messages that pass the channel choice (a controller on the wrong channel stays dark). Or light for everything except the ignored messages?
+- **B8 Learn behaviour.** Touching a control while Learn is on picks it without operating it (a pad doesn't play, Play doesn't start). Learn stays on for the next mapping until switched off. A note can be learned onto pads and buttons, not onto sliders. A knob or button learned onto a button or pad presses it at values of 64 and up; a button sending only 127 works on every press. Buttons (127) are exempt from the deliberate-move rule in Learn.
+- **B9 Learned encoders.** Only the Push's own encoders are treated as relative. An unknown controller's endless encoder learned onto a slider is treated as an ordinary knob.
+- **B10 Turning MIDI off.** "Turn MIDI off" in the manager (needed for "all lights off on MIDI disabled"). MIDI is still not remembered across visits: Enable MIDI is pressed each visit, as today.
+- **B11 Wobble after a real move.** The spec rule keeps a control awake while it moves more than 3 within 1.2 s. MPK49 knob 4 wobbles across 76–83, so after you really turn it and it picks up, the wobble can keep it awake and nudge its control by a few steps until the control is changed on screen. A stricter "stay awake" rule would stop this. Change it?
+- **B12 Pick-up hint** (from change 2): nothing is shown while a woken knob waits to pick up. A quiet "turn up / turn down to pick up" hint is a question for the visual finish.
+- **B13 Panic** does not stop the transport, the Daybreak delay or computer-keyboard notes. Right?
+- **B14 Unplugging** a controller, switching it off or turning MIDI off releases the notes and pads it was holding (no stuck notes).
+- **B15 Two identical controllers** (same name) show as one entry; the second one's ports are folded and not heard.
+- **B16 Daybreak's eight** (table above): Time, Feedback, Echo level, Character, then HPF, LPF, Width, Whole Daybreak output from under More.
+- **B17 Synth's eight**: Attack, Decay, Sustain, Release, Cutoff, Resonance, Filter envelope, Level.
+- **B18 Mixer's eight** follow the spec's list, so 1 is Drum Bus and 8 is Master, but Master is the leftmost strip on screen. Renumber in screen order (Master first)?
+- **B19 Rewind (MPK49 115)** while stopped does nothing (stopping already returns to the start).
+- **B20 Light timing.** State lights (Play, Record, Metronome, flashes) follow within about 150 ms; a Look or pad-sound change reaches the Push within about a second (pad colours are read once a second to keep the page light).
+- **B21 Words** in the menu: "Ready to play: layout built in", "Plays the MIDI target", "Also on this controller: …", "Every controller that is on plays at the same time.", "No controller found. Plug one in: it appears here.", the Learn toasts, "Panic: every note released", and for Safari "This browser has no MIDI for web pages (Safari has none). Use Chrome or Edge on a computer." All for approval.
+- **B22 Undo.** Changing a controller's On, Channel or Full level is a device setting: it is not an Undo step and doesn't mark the project changed. To do this I added `.midi-manager` to the four places the history code already skips `.pro-saves,.pro-ask` (one line, history code only).
+- **B23 Markers** sit in the top-right corner of each control (absolute, so nothing on the page moves). On the Synth at 1400 px, marker 6 sits close to the word "Resonance". Placement and look are for the visual finish.
+
+## Noticed, not changed (rule 4)
+
+- Any `.key-map` paragraph becomes a "?" help bubble (`HELP_SEL`). The MIDI menu's existing note "Computer keyboard switches are beside the Sampler and Synth keyboards." is therefore shown only as a "?". I used `.small-note` for the manager's own note so it stays readable.
+- Controller 74 → Synth cutoff (existing, for controllers without a layout) bypasses the deliberate-move rule and jumps. Kept as today's behaviour.
+- Any tempo change restarts the pattern while playing (existing); see B4.
+- The same-sound baseline in `tests/run.py` is pinned to EXP 0.3.41.1 Bar tidy (b678bf7), not to 0.3.42 Returns (the last release). Left as is.
+- The Push sends pad pressure (polyphonic aftertouch); it was already ignored and still is.
+- **Open item C15b got wider** (Full Machine, 761–965 px, waiting for Justin since 13 Dec): with the longer label, i16 now finds the top bar one label line taller than `main` at 11 of its measured widths (Returns: 2). The test allows exactly one line in that band, so it passes, but more widths are affected. Not changed, because the decision on that band is Justin's.
+- The version label grows with every name; a shorter build name would avoid both the C15b widening and the Focus fix above.
+
+## What was not run
+
+- No physical Push 2 or MPK49 (fakes named exactly like the real ports, with active sensing and clock). Justin's physical checklist still applies, including the Push grid corners other than bottom-left.
+- Windows port names: the fold rules assume Windows calls the extra ports "MIDIIN2 (…)" / "MIDIOUT2 (…)". Not seen on a real Windows machine.
+- A real hidden tab (visibilitychange to hidden) for the lights; only `pagehide`/`pageshow`, MIDI off and switching the Push off were tested.
+- Firefox, Edge, phones, tablets, touch screens (Learn by touch), and Looks other than Garden for the menu (one Garden screenshot of the menu and of the markers on Synth, Daybreak and Mixer).
+- The 64-pad option (not in this build).
+- No independent check.
+- No USAGE.md row yet: the batch is not published.
+
+## Files
+
+- `index.html` (controller block, menu markup, CSS block incl. the Focus title-block rule, flashPad hook, `initControllers()` in `init`, history skip list, Guide, version labels)
+- `sw.js` (cache name and comment)
+- `tests/instrument.js` (fake controllers, no-MIDI browser, oscillator count), `tests/run.py` (VERSION, c1–c20)
+- `tests/reports/controllers/SPEC.md` (spec changes 1–4), this report, `RESULTS.md`
