@@ -4881,12 +4881,28 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
 :root:root .ctl-pickup .ctl-pickup-rest{white-space:pre}
 :root:root .ctl-pickup::before{content:"";flex:none;width:6px;height:6px;margin-right:8px;border-left:1.5px solid currentColor;border-top:1.5px solid currentColor;transform:translateY(2px) rotate(45deg);animation:ctlPickupUp 1.1s ease-in-out infinite}
 :root:root .ctl-pickup[data-dir="down"]::before{transform:translateY(-2px) rotate(225deg);animation-name:ctlPickupDown}
-.ctl-pickup.is-short .ctl-pickup-rest{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ctl-pickup.is-short .ctl-pickup-rest,.ctl-pickup.is-mark .ctl-pickup-word,.ctl-pickup.is-mark .ctl-pickup-rest{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* follow-up after the independent check: on a small control (a Synth knob, a mixer strip) the hint is only its arrow, in a small
+   ring beside the value it is asking you to reach, so the value and the name stay readable */
+:root:root .ctl-pickup.is-mark{justify-content:center;width:18px;height:18px;padding:0;border-radius:50%}
+:root:root .ctl-pickup.is-mark::before{margin-right:0}
+:root:root .ctl-pickup.is-out{visibility:hidden}
+/* ---- Learn is on: the top bar's MIDI & Keys button says so on every page, and one press ends it. The button keeps its own
+   box (the words are swapped inside it), so the bar is the same height and width with Learn on or off. */
+:root:root[data-midi-learn="on"] #performanceSetupMenu>summary{position:relative;color:transparent!important;background:var(--ink)!important;background-image:none!important;border-color:var(--ink)!important;box-shadow:none!important}
+:root:root[data-midi-learn="on"].phone #performanceSetupMenu>summary::after{visibility:hidden}
+/* Daybreak Focus hides this menu; while Learn is on the button shows there too, as the sign, where the bar has room for it */
+@media (min-width:900px){:root:root[data-midi-learn="on"] body.daybreak-focus-mode .top-actions>#performanceSetupMenu:not(#x1):not(#x2):not(#x3){display:block!important}}
+:root:root .ctl-learn-sign{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--s-bg);font-family:inherit;font-size:12px;font-weight:600;line-height:1;letter-spacing:0;text-transform:none;white-space:nowrap;pointer-events:none}
+:root:root .ctl-learn-sign>i{flex:none;width:7px;height:7px;border-radius:50%;background:currentColor;animation:ctlLearnPulse 1.4s ease-in-out infinite}
+:root:root.phone .ctl-learn-sign{font-size:13px}
+:root:root.phone .ctl-learn-sign>i,:root:root.phone .ctl-learn-sign b{display:none}
+:root:root .ctl-learn-sign b{font-weight:inherit}
 @keyframes ctlPickupIn{from{opacity:0}to{opacity:1}}
 @keyframes ctlPickupUp{0%,100%{transform:translateY(3px) rotate(45deg)}50%{transform:translateY(0) rotate(45deg)}}
 @keyframes ctlPickupDown{0%,100%{transform:translateY(-3px) rotate(225deg)}50%{transform:translateY(0) rotate(225deg)}}
 @media (prefers-reduced-motion:reduce){
-  :root:root .ctl-pickup,:root:root .ctl-pickup::before,:root:root #midiLearnBtn[aria-pressed="true"]::before{animation:none}
+  :root:root .ctl-pickup,:root:root .ctl-pickup::before,:root:root #midiLearnBtn[aria-pressed="true"]::before,:root:root .ctl-learn-sign>i{animation:none}
   :root:root #midiManager .midi-activity,:root:root #midiManager .midi-device-on::before,:root:root #midiManager .midi-device-on::after{transition:none}
 }
 </style>
@@ -10108,11 +10124,37 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     if(k.hint&&(!el||k.hintFor!==el||k.hint.dataset.dir!==dir)){k.hint.remove();k.hint=null;if(k.hintFor)k.hintFor.removeAttribute("data-ctl-pickup");k.hintFor=null;}
     if(!el||k.hint)return;
     const a=el.classList.contains("pro-knobbed")&&el.previousElementSibling||el,r=a.getBoundingClientRect();if(!r.width||!r.height)return;
-    const h=document.createElement("span");h.className="ctl-pickup";h.dataset.dir=dir;h.setAttribute("role","status");h.innerHTML=`${dir==="up"?"Turn up":"Turn down"}<span class="ctl-pickup-rest"> to pick up</span>`;
-    document.body.appendChild(h);if(h.offsetWidth>(el.closest(".mixer-strip,label")||a).getBoundingClientRect().width-4)h.classList.add("is-short");   /* a narrow control: the arrow and two words; the whole sentence stays for screen readers */
-    const w=h.offsetWidth,vw=document.documentElement.clientWidth;
-    h.style.left=Math.round(Math.max(w/2+6,Math.min(vw-w/2-6,r.left+r.width/2))+window.scrollX)+"px";h.style.top=Math.round(r.bottom+window.scrollY+5)+"px";
+    const h=document.createElement("span");h.className="ctl-pickup";h.dataset.dir=dir;h.setAttribute("role","status");h.innerHTML=`<span class="ctl-pickup-word">${dir==="up"?"Turn up":"Turn down"}</span><span class="ctl-pickup-rest"> to pick up</span>`;
+    document.body.appendChild(h);h.ctlEl=el;h.ctlAnchor=a;ctlHintPlace(h);
     el.setAttribute("data-ctl-pickup",dir);k.hint=h;k.hintFor=el;}
+  /* Follow-up after the independent check (S5): where the hint sits. Placement only. It must leave the control's own words and
+     numbers readable (its name, its value readout, its 1-8 number) and its other knobs and buttons clear. In order: the tag under the
+     control; the tag above it; on a small control with no clear room (a Synth knob, a mixer strip) just the arrow, in a small ring
+     beside the value it is asking you to reach (the whole sentence stays for screen readers). A control scrolled out of its panel
+     shows no hint until it is scrolled back. */
+  function ctlHintPlace(h){const el=h.ctlEl,a=h.ctlAnchor;if(!el||!el.isConnected||!a||!a.isConnected)return;const r=a.getBoundingClientRect();if(!r.width||!r.height){h.classList.add("is-out");return;}
+    const host=el.closest(".mixer-strip,label")||a,hr=host.getBoundingClientRect(),vw=document.documentElement.clientWidth,keep=[],rg=document.createRange();
+    const seen=e=>!e.checkVisibility||e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true});
+    const w=document.createTreeWalker(host,NodeFilter.SHOW_TEXT);for(let n=w.nextNode();n;n=w.nextNode()){if(!n.nodeValue.trim()||!seen(n.parentElement))continue;rg.selectNodeContents(n);for(const q of rg.getClientRects())if(q.width>1&&q.height>1)keep.push(q);}
+    host.querySelectorAll("button,select,input,.pro-knob,.mixer-rotary,.mixer-meter").forEach(e=>{if(e===a||e===el||e.contains(a)||!seen(e))return;const q=e.getBoundingClientRect();if(q.width>1&&q.height>1)keep.push(q);});
+    const clear=b=>!keep.some(q=>b.left<q.right-.5&&q.left<b.right-.5&&b.top<q.bottom-.5&&q.top<b.bottom-.5);
+    h.classList.remove("is-short","is-mark","is-out");h.style.left=h.style.top="0px";
+    if(h.offsetWidth>hr.width-4)h.classList.add("is-short");   /* a narrow control: the arrow and two words */
+    let W=h.offsetWidth,H=h.offsetHeight,x=Math.max(W/2+6,Math.min(vw-W/2-6,r.left+r.width/2)),box=y=>({left:x-W/2,right:x+W/2,top:y,bottom:y+H}),spot=null;
+    const fits=b=>clear(b)&&(!h.classList.contains("is-short")||(b.left>=hr.left-1&&b.right<=hr.right+1));
+    for(const y of [r.bottom+5,r.top-5-H])if(!spot&&y>=0&&fits(box(y)))spot={x,y};
+    if(!spot){const strip=el.closest(".mixer-strip"),val=strip?strip.querySelector(".mix-level-readout"):(el.id&&document.getElementById(el.id+"Value"))||host.querySelector("strong,output");let vr=null;
+      if(val&&seen(val)){rg.selectNodeContents(val);const q=rg.getBoundingClientRect();if(q.width>1&&q.height>1)vr=q;}
+      if(vr){h.classList.add("is-mark");W=h.offsetWidth;H=h.offsetHeight;const y=vr.top+vr.height/2-H/2;
+        for(const cx of [vr.left-5-W/2,vr.right+5+W/2]){x=cx;const b=box(y);if(!spot&&b.left>=hr.left+1&&b.right<=hr.right-1&&clear(b))spot={x,y};}
+        if(!spot){h.classList.remove("is-mark");W=h.offsetWidth;H=h.offsetHeight;x=Math.max(W/2+6,Math.min(vw-W/2-6,r.left+r.width/2));}}}
+    if(!spot)spot={x,y:r.bottom+5};   /* nowhere clear: under the control, as before */
+    const b={left:spot.x-W/2,right:spot.x+W/2,top:spot.y,bottom:spot.y+H};
+    for(let e=host.parentElement;e&&e!==document.body;e=e.parentElement){const c=getComputedStyle(e);if(c.overflowX==="visible"&&c.overflowY==="visible")continue;const q=e.getBoundingClientRect();
+      if((c.overflowX!=="visible"&&(b.left<q.left||b.right>q.right))||(c.overflowY!=="visible"&&(b.top<q.top||b.bottom>q.bottom))){h.classList.add("is-out");break;}}
+    h.style.left=Math.round(spot.x+window.scrollX)+"px";h.style.top=Math.round(spot.y+window.scrollY)+"px";}
+  let ctlHintFrame=0;
+  function ctlHintsMoved(){if(ctlHintFrame||!document.querySelector(".ctl-pickup"))return;ctlHintFrame=requestAnimationFrame(()=>{ctlHintFrame=0;document.querySelectorAll(".ctl-pickup").forEach(ctlHintPlace);});}
   /* Undo grouping only: a turn is one Undo step, closed 1.2 s after the control last moved something. It never decides what moves. */
   function ctlCommit(k){clearTimeout(k.commitTimer);k.commitTimer=0;k.acc=0;if(k.began&&k.histEl&&k.histEl.isConnected)k.histEl.dispatchEvent(new Event("change",{bubbles:true}));k.began=false;k.histEl=null;}
   function ctlCommitSoon(k){clearTimeout(k.commitTimer);k.commitTimer=setTimeout(()=>ctlCommit(k),1200);}
@@ -10158,7 +10200,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     if(dev.settings.channel&&ch!==dev.settings.channel-1)return;
     ctlActivity(dev);
     const isNote=type===0x90||type===0x80,on=type===0x90&&d2>0,src=isNote?`n${ch}:${d1}`:type===0xb0?`c${ch}:${d1}`:null;
-    let prevRaw;if(type===0xb0){prevRaw=dev.lastRaw.get(src);dev.lastRaw.set(src,d2);}
+    let prevRaw;if(type===0xb0){prevRaw=dev.lastRaw.get(src);dev.lastRaw.set(src,d2);if(prevRaw==null)dev.oneRaw.set(src,true);else if(prevRaw!==d2)dev.oneRaw.set(src,false);}
     if(CTL.learn.on&&CTL.learn.target&&src&&ctlLearnFrom(dev,src,isNote,on,d1,d2,prevRaw))return;
     if(src&&dev.settings.learned[src]){ctlRunLearned(dev,src,isNote,on,d1,d2);return;}
     if(p&&ctlProfileMessage(dev,type,ch,d1,d2,src,on))return;
@@ -10208,16 +10250,25 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
     return null;}
   /* Fix round 2 (S3): a knob or fader counts for Learn only once its filtered value has travelled 10 since Learn was armed on this
      target. Onto a pad, mute or transport button only something that behaves like a button counts: 64 or more after a value under 32
-     (or a first-ever 127). Relative encoders count on any click, onto knobs and faders only. */
+     (or a first-ever 127). Follow-up after the independent check: also a control whose every message since it was first seen has
+     carried the same single value of 64 or more (dev.oneRaw), because an MPK49 button only ever sends 127; a knob that has sent two
+     different values never counts this way. Relative encoders count on any click, onto knobs and faders only. */
   function ctlLearnFrom(dev,src,isNote,on,d1,d2,prevRaw){const t=CTL.learn.target,el=ctlResolve(t);if(!el)return false;const continuous=ctlIsContinuous(el);
     if(isNote){if(!on||continuous)return false;}
     else if(dev.profile&&dev.profile.relative.has(d1)){if(!continuous)return false;}
     else if(continuous){const r=ctlFilter(dev,src,d2,ctlSlack(dev,d1)),k=r.k;if(k.learnArm!==CTL.learn.arm){k.learnArm=CTL.learn.arm;k.learnBase=r.changed?r.fPrev:r.f;}if(k.learnBase==null)k.learnBase=r.f;if(r.f==null||Math.abs(r.f-k.learnBase)<10)return false;}
-    else if(!(d2>=64&&(prevRaw==null?d2===127:prevRaw<32)))return false;
+    else if(!(d2>=64&&(prevRaw==null?d2===127:prevRaw<32||dev.oneRaw.get(src)===true)))return false;
     dev.settings.learned[src]=t;ctlSave(dev);
     document.querySelectorAll(".ctl-learn-target").forEach(x=>x.classList.remove("ctl-learn-target"));
     CTL.learn.target=null;toast(`Learned: ${ctlControlName(el)}`);ctlRenderDevices();return true;}
-  function ctlSetLearn(on){CTL.learn.on=!!on;CTL.learn.target=null;document.querySelectorAll(".ctl-learn-target").forEach(x=>x.classList.remove("ctl-learn-target"));const b=$("midiLearnBtn");if(b){b.setAttribute("aria-pressed",String(CTL.learn.on));b.classList.toggle("active",CTL.learn.on);b.textContent=CTL.learn.on?"Learn on":"Learn";}document.body.classList.toggle("midi-learn-on",CTL.learn.on);if(CTL.learn.on)document.documentElement.setAttribute("data-midi-learn","on");else document.documentElement.removeAttribute("data-midi-learn");toast(CTL.learn.on?"Learn is on: touch a control on screen, then move or press a control on your controller":"Learn is off");}
+  function ctlSetLearn(on){CTL.learn.on=!!on;CTL.learn.target=null;document.querySelectorAll(".ctl-learn-target").forEach(x=>x.classList.remove("ctl-learn-target"));const b=$("midiLearnBtn");if(b){b.setAttribute("aria-pressed",String(CTL.learn.on));b.classList.toggle("active",CTL.learn.on);b.textContent=CTL.learn.on?"Learn on":"Learn";}document.body.classList.toggle("midi-learn-on",CTL.learn.on);if(CTL.learn.on)document.documentElement.setAttribute("data-midi-learn","on");else document.documentElement.removeAttribute("data-midi-learn");ctlLearnSign();toast(CTL.learn.on?"Learn is on: touch a control on screen, then move or press a control on your controller":"Learn is off");}
+  /* Follow-up after the independent check (S4): the sign that Learn is on. Display only: while Learn is on the top bar's MIDI & Keys
+     button reads "Learn on" (its own box, so the bar does not change size), and a press on it with the menu closed ends Learn. */
+  function ctlLearnSign(){const m=$("performanceSetupMenu"),s=m&&m.querySelector("summary");if(!s)return;let g=s.querySelector(".ctl-learn-sign");
+    if(!CTL.learn.on){if(g)g.remove();s.removeAttribute("aria-label");s.removeAttribute("title");return;}
+    if(!g){g=document.createElement("span");g.className="ctl-learn-sign";g.setAttribute("aria-hidden","true");g.innerHTML="<i></i><span>Learn<b> on</b></span>";s.appendChild(g);}
+    s.setAttribute("aria-label",m.open?"MIDI & Keys. Learn is on. Press Escape to end Learn.":"Learn is on. Press here or press Escape to end Learn.");
+    s.setAttribute("title","Learn is on: what you touch is chosen, not played. Press here or press Escape to end Learn.");}
   function ctlLearnPick(node,ev){if(!CTL.learn.on||!CTL.enabled)return false;const t=ctlLearnTargetFrom(node);if(!t)return false;ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();CTL.learn.target=t;CTL.learn.arm++;CTL.learn.block=performance.now();document.querySelectorAll(".ctl-learn-target").forEach(x=>x.classList.remove("ctl-learn-target"));const el=ctlResolve(t);const host=el&&(el.classList.contains("pro-knobbed")&&el.previousElementSibling||el);host?.classList.add("ctl-learn-target");toast(`Now move or press a control on your controller for ${ctlControlName(el)}`);return true;}
   function ctlLearnPointer(ev){ctlLearnPick(ev.target,ev);}
   /* keyboard: with Learn on, Enter or Space on a focused control picks it instead of operating it; Escape ends Learn */
@@ -10227,7 +10278,7 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   function ctlScan(){const access=CTL.access;if(!access)return;const groups=new Map();
     for(const input of access.inputs.values()){if(input.state==="disconnected")continue;const name=input.name||"MIDI input",profile=CTL_PROFILES.find(p=>p.match(name))||null,key=profile?profile.name:name;let g=groups.get(key);if(!g){g={key,profile,main:null,folded:[]};groups.set(key,g);}if(profile&&profile.fold(name))g.folded.push(input);else if(!g.main)g.main=input;else g.folded.push(input);}
     for(const [key,dev] of CTL.devices)if(!groups.has(key)){ctlReleaseHeld(dev);if(dev.input)dev.input.onmidimessage=null;CTL.devices.delete(key);}
-    for(const [key,g] of groups){let dev=CTL.devices.get(key);if(!dev){dev={key,profile:g.profile,input:null,folded:[],output:null,settings:ctlSettings(key),knobs:new Map(),lastRaw:new Map(),held:new Map(),heldPads:new Set(),sent:new Map(),actTimer:0};CTL.devices.set(key,dev);}
+    for(const [key,g] of groups){let dev=CTL.devices.get(key);if(!dev){dev={key,profile:g.profile,input:null,folded:[],output:null,settings:ctlSettings(key),knobs:new Map(),lastRaw:new Map(),oneRaw:new Map(),held:new Map(),heldPads:new Set(),sent:new Map(),actTimer:0};CTL.devices.set(key,dev);}
       if(dev.input&&dev.input!==g.main){dev.input.onmidimessage=null;dev.sent.clear();}
       dev.input=g.main;dev.folded=g.folded;g.folded.forEach(i=>{if(i.onmidimessage)i.onmidimessage=null;});
       dev.output=null;if(g.profile&&g.profile.lights)for(const o of access.outputs.values())if(o.state!=="disconnected"&&g.profile.out(o.name||"")){dev.output=o;break;}
@@ -10281,7 +10332,9 @@ html.knob-held,html.knob-held body{overscroll-behavior:none}
   function ctlPadFlashed(index){if(!CTL.enabled)return;let any=false;CTL.devices.forEach(d=>{if(d.profile&&d.profile.lights&&d.output)any=true;});if(!any)return;CTL.flash.set(index,performance.now()+115);ctlLightsSoon();setTimeout(ctlLightsSoon,125);}
   function ctlPoll(){const need=CTL.enabled&&[...CTL.devices.values()].some(d=>d.input&&d.settings.on&&d.profile);if(need&&!CTL.poll){let n=0;CTL.poll=setInterval(()=>{if(++n%4===0)ctlMarkers();ctlLightsSoon();},150);}else if(!need&&CTL.poll){clearInterval(CTL.poll);CTL.poll=0;}}
   function initControllers(){$("midiOffBtn")?.addEventListener("click",disableMidi);$("midiPanicBtn")?.addEventListener("click",ctlPanic);$("midiLearnBtn")?.addEventListener("click",()=>ctlSetLearn(!CTL.learn.on));
+    $("performanceSetupMenu")?.querySelector("summary")?.addEventListener("click",ev=>{if(CTL.learn.on&&!$("performanceSetupMenu").open){ev.preventDefault();ctlSetLearn(false);}});$("performanceSetupMenu")?.addEventListener("toggle",()=>{if(CTL.learn.on)ctlLearnSign();});
     window.addEventListener("pointerdown",ctlLearnPointer,{capture:true});window.addEventListener("keydown",ctlLearnKey,{capture:true});window.addEventListener("click",ctlLearnClick,{capture:true});
+    document.addEventListener("scroll",ctlHintsMoved,{capture:true,passive:true});window.addEventListener("resize",ctlHintsMoved);   /* a waiting hint keeps its place beside its control */
     document.addEventListener("click",ev=>{if(CTL.enabled&&ev.target instanceof Element&&ev.target.closest("nav.tabs .tab,#workspaceSwitch,#workspaceFullBtn"))setTimeout(ctlMarkers,0);});
     document.addEventListener("visibilitychange",()=>{if(!CTL.enabled)return;if(document.hidden)CTL.devices.forEach(ctlLightsOff);else{CTL.devices.forEach(d=>d.sent.clear());ctlLightsAll(true);}});
     window.addEventListener("pagehide",()=>{CTL.gone=true;if(CTL.enabled)CTL.devices.forEach(ctlLightsOff);});
