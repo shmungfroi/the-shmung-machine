@@ -145,7 +145,7 @@ Already there before this pass (not fixed, outside A to D):
 
 - **Full suite, commit `b470a16`** (`CHROME=/usr/bin/google-chrome REPORT_BATCH=controllers python3 tests/run.py`, headless Chrome, nothing else running on the machine): **88 of 88 PASS** (`RESULTS.md`). That is the builder's 87 (84 in the first build plus c9b, c9c and c7b) and the new c21. Both tests known to be unreliable passed (a2, b3.cold_start_light_save_keeps_kit), and so did r10 (same sound) and c18 (nothing new without a controller). Self-check.
 - `index.html`, `tests/run.py`, `tests/instrument.js` and `sw.js` are byte-for-byte the same in the final commit as in `b470a16`; only the report, spec, log and pictures were added after the run.
-- Earlier, while working: one run of the 24 controller tests gave 23 of 24 (c9b failed once, see below); c9, c9b and c9c were then run five more times in a row and passed every time.
+- Earlier, while working: one run of the 24 controller tests gave 23 of 24 (c9b failed once, see below); c9b was then run five more times (twice alone, three times with c9 and c9c) and passed every time.
 
 ## Questions for Justin
 
