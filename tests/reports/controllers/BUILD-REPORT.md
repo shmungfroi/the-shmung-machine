@@ -161,3 +161,72 @@ Same agent (Claude Opus 5.5, `claude-opus-5-5`). Code commit `41bb37c`. Self-che
 **Limits (a to c)**
 - A "wobble" that steps the same way three or more times in a row at a steady pace can't be told apart from a slow deliberate turn, so it is followed. The random wanders tested here never did that.
 - From fully asleep, a turn slower than the wake threshold (8 values in 400 ms, about 20 values a second) still does not wake the control. c9c wakes it with a quick move of 8 first, as the S2 wake rule requires.
+
+## Fix round 2 (after the independent check)
+
+18 Dec 2026, same builder (Claude Opus 5.5, `claude-opus-5-5`), from the coordinator's fix list after `INDEPENDENT-CHECK.md` (NOT READY). App code: `6e84807`. Tests and docs: up to this commit. Self-checks only. The server behind the session stopped once mid-round; the uncommitted tests survived and were committed as `a6405d8`. Not changed (as instructed): S5 (where the hint sits), S6 (which eight), S8 (top bar), B1–B23, and the other Coulds.
+
+### The timed rule is withdrawn
+
+The deliberate-move rule (asleep until 8 values in 400 ms, asleep again after a time) and my B11 follow-up (holding, probation, sleep timers) are removed completely. They made following depend on time:
+- a control that agreed with the screen stopped being followed after a rest of more than about a second (M1);
+- a turn slower than about 20 values a second never woke (M2);
+- on a busy machine, uneven message gaps changed the result (S2, and c9b's unreliability).
+
+In their place is your time-free slack filter (SPEC S2 rewritten in plain words).
+- Each control keeps a window B wide; values inside it change nothing; values outside drag it.
+- The filtered value is lo × 127 / (127 − B).
+- Pick-up works on the filtered value, and a rest of any length changes nothing.
+- B is profile data: MPK49 knobs 22–29 = 8; faders 12–19 = 3; everything else (and learned controls) = 3.
+- The only timer left closes a turn's Undo step 1.2 s after the control last moved something, which also marks the project changed. It never decides what moves.
+
+**One deviation from your rule, for you to accept or reverse.**
+- Your rule places the window around the first value, with that value in its middle. That makes a wobble that happens to start near the edge of its range drag the window once, by up to 3 values. The hint then shows for an untouched knob, which your own wobble test forbids. It can also move the screen if the drag crosses it.
+- Instead, until a control has shown where its window sits, every window that could still hold all its values so far is kept, and nothing moves. The window becomes known when only one fits, or when a value forces a real drag.
+- It still never acts on the first message and is still time-free.
+- Result: a wobble narrower than B never moves anything and never shows the hint, wherever it starts. c9a checks this with six different first values: 78, 76, 79, 79, 80, 77.
+- Cost: a control's very first move after Enable MIDI takes up to B values before it moves anything. After that it behaves exactly as you specified.
+
+### Finding by finding
+
+| Finding | What changed | Test | Checker's probe, before → after |
+|---|---|---|---|
+| M1 rest, then not followed | No time in the rule; following lasts until something else moves the control | c9b (rests of 0.3, 1.3, 2, 5 s, then turns both ways, every message checked against a model of the rule; fader 2 fade-out after 2 s reaches -60 dB) | K10: turns after rests of 1.3, 2 and 5 s were never followed → every turn now followed (first change 8 values in, the slack). rest-fader: fade-out stuck at -3.5 dB → reaches -60 dB; push-up after a rest now followed |
+| M2 slow turns ignored | Same | c9c (40 → 89 → 40 at 15, 60, 100, 200 ms a value) | K3: never followed at 60, 100, 200 ms → followed at all six speeds, from knob value 50 (the slack) |
+| S1 ends and short moves | The scaling reaches 0 and 127; slack B, not 8, decides | c9d (fader at raw 6 pulled to 0 → minimum; knob at 121 → 127 → maximum; a move of B does nothing and B+1 moves; a single 0 → 127 jump followed) | K4: fader pulled shut, knob to full, the one-message jump, fast pull and push slowing at the end were not followed → all ok |
+| S2 ends short, wobble after a stop | The screen holds the filtered stopping point | c9e (30 seeded sweep-then-wobble runs, knob and fader; the screen never changes after the sweep's last value and equals the filtered stopping point; 6 pulls to raw 0 end at exactly the minimum) | K2: see "not fully met" below |
+| S3 Learn takes an untouched knob as a button | Knobs and faders need 10 of filtered travel since Learn was armed; buttons need 64 or more after a value under 32 (or a first-ever 127); relative encoders can't be learned as buttons | c9a (121–127 wobble with Learn on a pad: not learned; 76–83 wobble with Learn on a slider: not learned), c22 (learned exactly at 10 of filtered travel; 127 after 100 refused, 127 after 10 accepted) | K9b: learned onto pad 06 → not learned; K9 still learns a real turn |
+| S4 Learn | Escape ends Learn, and so does Turn MIDI off; the top bar's Play, Stop and Record are Learn targets; `data-midi-learn="on"` on the root while Learn is on (nothing visual added) | c22 | not re-run (probe_manager G4) |
+| S7 keyboard | On/Off keeps focus on the switch; with Learn on, Enter or Space on a focused control picks it without operating it | c23 (focus), c22 (Space on a pad, Enter on the top bar's Play) | not re-run (probe_a11y) |
+| C1 hint left after a page change | The hint is now a state that clears at pick-up, on a page change (the eight also ask for pick-up again), and when the controller is switched off, unplugged or MIDI is turned off | c9f, c21 | not re-run |
+| C2 stuck note on a Channel change | A Channel change releases that controller's held notes and pads | c23 | not re-run |
+
+Also updated: c21 (the finisher's hint test). Its step "the hint goes when the knob falls asleep" no longer applies, so it now checks that the hint stays through a 1.4 s rest and goes at a page change. c9, c9b and c9c are replaced by c9a–c9f.
+
+### Run counts (targeted only; full suite not run, as instructed)
+
+- **One pass of every c-test** on `d32d47b` (app code as in `6e84807`): c1–c20, c21, c7b, c9a–c9f, c22, c23, **all pass**.
+- **12 runs in a row of c9a–c9f, c21, c22, c23** (`fix-round-2/loop12.txt`): runs 1–6 on an idle machine, runs 7–12 with two `yes > /dev/null` processes loading both CPU cores.
+  - c9a, c9b, c9c, c9d, c9e, c9f, c22 and c23: **12 of 12 each** (6 idle, 6 busy).
+  - c21: **6 of 12**. All 6 idle passed; all 6 busy failed at "the page layout moved when the hint appeared". I reproduced the 1 px shift with no controller message at all: the page is still settling when c21 takes its first layout reading on a busy machine. It is not the hint and not this round's code.
+- **c21 after the test fix** (it now waits for two equal layout readings before its baseline; commit `2420f65`): **12 of 12** (6 idle, 6 busy).
+
+### Not fully met, or open
+
+1. **S2 when the wobble goes past where the hand stopped.**
+   - c9e's wobble stays behind the stopping point, within the slack (for an upward stop at R: R−B to R). There the screen never moves again.
+   - The checker's K2 wobble wanders up to 3 values past the stopping point in the direction of travel. A slack filter follows those values: up to two later changes, at most 2.5 on the 0–127 scale, sometimes seconds later, then nothing more (the rest of the wobble fits the window).
+   - So "never changes again" holds only for a wobble behind the stop.
+   - K2 also reports "30 of 30 runs break 'ends on the knob value'". That probe line expects the screen to show the knob's raw value; under your rule it shows the filtered value, 2.5–5 below or above raw by design.
+2. **Probe lines that judge against the old rule.** These "NOT FOLLOWED" lines are by design under your rule, and c9b and c9d check the intended values:
+   - K10 down-turns end at 43.2 instead of 40 (the slack offset of a downward stop).
+   - K4 "flick up and straight back" ends at 21.6 instead of 20 (same offset).
+   - K4 "a move of 8 from rest": with B = 8 it takes 9, as your list says.
+3. **The button rule can lock out an MPK49 button.**
+   - The rule: 64 or more after a value under 32, or a first-ever 127.
+   - The MPK49's buttons send only 127, one per press (T1). So a button that has been pressed once in this session can never be learned until the controller is unplugged and plugged back in. Switching it off and on doesn't reset it.
+   - I followed the rule as written. Loosening it would let a knob resting at 127 be learned as a button again (S3).
+4. **The deviation in window placement** described above.
+5. **S4 "pads don't work while Learn is on" is unchanged.** Touching a pad while Learn is on picks it as a target; that's how Learn works. The `data-midi-learn` attribute is there for the visual follow-up to show it.
+6. **Not re-run:** the checker's G4 (Learn), a11y, devices, look and untouched probes; c1–c20 only once each; the full suite.
+7. **Noticed, not fixed:** on a busy machine the Daybreak page settles 1 px up after it first opens (no MIDI involved); seen while diagnosing c21.
